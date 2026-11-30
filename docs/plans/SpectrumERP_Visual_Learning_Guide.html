@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpectrumERP – Visual Learning Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+ --bg:#f5f6fb;--card:#fff;--ink:#141a2e;--mute:#5d667d;--line:#e3e7f1;--soft:#eef1fb;
+ --sales:#ff7a45;--plan:#a855f7;--buy:#2f6bff;--recv:#0ea5c6;--make:#f59e0b;--bill:#10b981;--cash:#14b8a6;--acct:#6366f1;--setup:#64748b;
+ --shadow:0 10px 30px -12px rgba(20,26,46,.25);--r:16px
+}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1020;--card:#161a2e;--ink:#eef0fa;--mute:#98a0bb;--line:#272c45;--soft:#1d2240;--shadow:0 10px 30px -12px rgba(0,0,0,.7)}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font:15px/1.65 Inter,system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+/* top bar */
+.top{position:sticky;top:0;z-index:50;backdrop-filter:blur(12px);background:color-mix(in srgb,var(--bg) 82%,transparent);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:6px;height:54px;overflow:auto;white-space:nowrap}
+.top b{margin-right:10px}.top a{font-size:13px;text-decoration:none;padding:6px 11px;border-radius:99px;color:var(--mute)}
+.top a:hover,.top a.on{background:var(--soft);color:var(--ink)}
+.prog{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute)}
+.prog i{display:block;width:90px;height:6px;border-radius:9px;background:var(--line);overflow:hidden}.prog i u{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--buy),var(--bill))}
+/* hero */
+.hero{background:radial-gradient(900px 400px at 85% -10%,#6366f155,transparent),radial-gradient(700px 400px at 0% 0%,#ff7a4544,transparent),var(--bg);padding:64px 0 36px}
+.hero h1{font-size:clamp(32px,5vw,56px);line-height:1.08;margin:0 0 14px;letter-spacing:-.03em;font-weight:800}
+.hero h1 span{background:linear-gradient(90deg,var(--sales),var(--acct));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{max-width:720px;font-size:18px;color:var(--mute);margin:0 0 22px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-size:13px;box-shadow:var(--shadow)}.chip b{font-weight:700}
+.path{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px;align-items:center;font-size:13px;color:var(--mute)}
+.path span{background:var(--ink);color:var(--bg);padding:5px 13px;border-radius:99px;font-weight:600}
+/* sections */
+section.s{padding:56px 0 8px}
+.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.14em;color:var(--buy);font-weight:700}
+h2{font-size:clamp(25px,3.2vw,36px);letter-spacing:-.02em;margin:6px 0 8px;line-height:1.15}
+.sub{color:var(--mute);max-width:760px;margin:0 0 26px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--shadow)}
+.grid{display:grid;gap:16px}.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+/* why */
+.vs{display:grid;grid-template-columns:1fr 70px 1fr;gap:12px;align-items:stretch}
+@media(max-width:820px){.vs{grid-template-columns:1fr}.vs .mid{display:none}}
+.vs h3{margin:0 0 10px;font-size:17px}
+.before{border-top:5px solid #ef4444}.after{border-top:5px solid var(--bill)}
+.vs ul{margin:0;padding-left:0;list-style:none}.vs li{padding:6px 0 6px 28px;position:relative}
+.before li:before{content:"✕";position:absolute;left:0;color:#ef4444;font-weight:800}.after li:before{content:"✓";position:absolute;left:0;color:var(--bill);font-weight:800}
+.mid{display:flex;align-items:center;justify-content:center;font-size:34px;color:var(--mute)}
+.island{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.island span{font-size:12px;border:1.5px dashed var(--line);padding:4px 10px;border-radius:8px;color:var(--mute)}
+/* hub */
+.hubwrap{display:grid;grid-template-columns:1.1fr .9fr;gap:20px;align-items:center}@media(max-width:900px){.hubwrap{grid-template-columns:1fr}}
+svg text{font-family:Inter,system-ui,sans-serif}
+.hub text{fill:var(--ink)}
+/* master flow */
+.flowscroll{overflow:auto;padding:8px 4px 18px}
+.flow{display:flex;align-items:stretch;gap:0;min-width:max-content}
+.node{width:150px;background:var(--card);border:1px solid var(--line);border-top:6px solid var(--c);border-radius:14px;padding:12px;cursor:pointer;transition:.2s;box-shadow:var(--shadow);position:relative}
+.node:hover,.node.on{transform:translateY(-5px);box-shadow:0 18px 34px -14px var(--c);border-color:var(--c)}
+.node .n{width:26px;height:26px;border-radius:50%;background:var(--c);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center;margin-bottom:6px}
+.node h4{margin:0;font-size:14.5px}.node p{margin:4px 0 0;font-size:12px;color:var(--mute);line-height:1.4}
+.node .dept{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--c);font-weight:700}
+.arr{width:34px;display:grid;place-items:center;color:var(--mute);font-size:20px;position:relative}
+.arr:after{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px dashed var(--line);z-index:0}.arr b{position:relative;z-index:1;background:var(--bg);padding:0 2px}
+.loop{margin:6px 4px 0;border:2px dashed var(--line);border-top:0;border-radius:0 0 14px 14px;padding:6px 14px;font-size:12.5px;color:var(--mute);text-align:center;min-width:max-content}
+.detail{margin-top:14px;border-left:6px solid var(--c,var(--buy));min-height:120px}
+.detail h3{margin:0 0 4px}
+.detail .row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.tag{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--ink)}
+.tag.s{background:color-mix(in srgb,var(--bill) 20%,transparent)}.tag.l{background:color-mix(in srgb,var(--acct) 20%,transparent)}
+/* anatomy */
+.anat{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch}
+.anat .a{flex:1 1 170px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;position:relative}
+.anat .a:not(:last-child):after{content:"→";position:absolute;right:-13px;top:50%;transform:translateY(-50%);background:var(--bg);color:var(--mute);width:22px;text-align:center;z-index:2}
+.anat h4{margin:0 0 4px;font-size:14px}.anat p{margin:0;font-size:12.5px;color:var(--mute)}
+.anat .ic{font-size:22px}
+.life{display:flex;gap:0;margin-top:16px;border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.life div{flex:1;text-align:center;padding:10px;font-size:13px;font-weight:600;color:#fff}
+/* stages */
+.stage{margin:24px 0;border-radius:22px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden;scroll-margin-top:70px}
+.shead{padding:22px 26px;background:linear-gradient(120deg,color-mix(in srgb,var(--c) 22%,var(--card)),var(--card));border-bottom:1px solid var(--line);display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.shead .big{width:54px;height:54px;border-radius:16px;background:var(--c);color:#fff;font-weight:800;font-size:24px;display:grid;place-items:center;flex:none}
+.shead h3{margin:0;font-size:24px;letter-spacing:-.02em}.shead p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.shead .wk{margin-left:auto;background:var(--c);color:#fff;border-radius:99px;padding:4px 14px;font-size:12.5px;font-weight:600}
+.sbody{padding:22px 26px 26px}
+.sbody h5{margin:20px 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--mute)}
+.sbody h5:first-child{margin-top:0}
+.io{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}@media(max-width:760px){.io{grid-template-columns:1fr}}
+.io div{background:var(--soft);border-radius:12px;padding:11px 14px;font-size:13.5px}.io b{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--c);margin-bottom:3px}
+/* step chain */
+.chain{display:flex;flex-direction:column;gap:0;margin-left:6px}
+.step{display:grid;grid-template-columns:44px 1fr;gap:14px;position:relative;padding-bottom:16px}
+.step:not(:last-child):before{content:"";position:absolute;left:21px;top:44px;bottom:0;border-left:3px solid color-mix(in srgb,var(--c) 40%,var(--line))}
+.dot{width:44px;height:44px;border-radius:50%;background:var(--card);border:3px solid var(--c);display:grid;place-items:center;font-weight:700;font-size:13px;color:var(--c);z-index:1}
+.sc{background:var(--soft);border-radius:14px;padding:12px 16px}
+.sc .t{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sc b{font-size:15px}
+.code{font:600 11.5px ui-monospace,Consolas,monospace;background:var(--c);color:#fff;padding:2px 8px;border-radius:7px}
+.sc p{margin:5px 0 4px;font-size:13.5px;color:var(--mute)}
+.fx{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.fx span{font-size:11.5px;padding:2px 9px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+.fx .st{border-color:var(--bill);color:var(--bill)}.fx .lg{border-color:var(--acct);color:var(--acct)}.fx .dc{border-color:var(--make);color:var(--make)}
+.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.part{border:1px solid var(--line);border-left:5px solid var(--c);border-radius:12px;padding:12px 14px;background:var(--card)}
+.part b{display:block;margin-bottom:3px}.part span{font-size:13px;color:var(--mute)}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px}
+.ctrl span{font-size:12.5px;background:color-mix(in srgb,var(--make) 16%,transparent);padding:4px 11px;border-radius:9px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin:8px 0 0}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+/* support strip */
+.sup .card h4{margin:0 0 4px}.sup .card p{margin:0;font-size:13px;color:var(--mute)}
+/* roadmap */
+.road{position:relative;margin-top:10px}
+.week{display:grid;grid-template-columns:90px 1fr;gap:18px;margin-bottom:14px}
+.wn{text-align:center}.wn div{width:64px;height:64px;border-radius:20px;background:var(--c);color:#fff;font-size:26px;font-weight:800;display:grid;place-items:center;margin:0 auto;box-shadow:0 10px 20px -8px var(--c)}.wn small{display:block;font-size:11px;color:var(--mute);margin-top:4px}
+.wc{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow)}
+.wc h4{margin:0;font-size:18px}.wc .g{color:var(--mute);font-size:13.5px;margin:2px 0 10px}
+.wcols{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:760px){.wcols{grid-template-columns:1fr;}.week{grid-template-columns:1fr}.wn{text-align:left}}
+.wcols>div{border-radius:12px;padding:10px 13px;font-size:13px}
+.wf{background:color-mix(in srgb,var(--plan) 12%,transparent)}.wa{background:color-mix(in srgb,var(--cash) 14%,transparent)}
+.wcols b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px}.wf b{color:var(--plan)}.wa b{color:var(--cash)}
+.wcols ul{margin:0;padding-left:16px}
+.days{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}@media(max-width:900px){.days{grid-template-columns:1fr 1fr}}
+.days label{display:block;background:var(--soft);border-radius:10px;padding:8px 10px;font-size:12px;cursor:pointer;line-height:1.4}.days label b{display:block;color:var(--c);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.days input,.check input{accent-color:var(--bill);margin-right:5px}
+.out{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:12.5px}.out div{background:var(--soft);padding:6px 11px;border-radius:9px}
+.check{list-style:none;padding:0;margin:0}.check li{padding:4px 0}
+.foot{padding:50px 0 80px;color:var(--mute);font-size:13px}
+.note{background:color-mix(in srgb,var(--make) 14%,transparent);border-radius:12px;padding:11px 15px;font-size:13.5px;margin-top:14px}
+@media print{.top{display:none}.stage,.week{break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<div class="top"><div class="wrap">
+ <b>SpectrumERP</b>
+ <a href="#why">1 Why ERP</a><a href="#big">2 The big picture</a><a href="#anatomy">3 Anatomy</a><a href="#stages">4 Stage by stage</a><a href="#road">5 12-week roadmap</a><a href="#sign">6 Sign-off</a>
+ <div class="prog"><span id="pt">0%</span><i><u id="pb"></u></i></div>
+</div></div>
+
+<header class="hero"><div class="wrap">
+ <div class="eyebrow">Functional learning guide · new employee</div>
+ <h1>Understand the <span>whole business</span><br>before you learn a single screen.</h1>
+ <p>SpectrumERP runs a company on one database. This guide first shows <b>why</b> an ERP exists and how a single order travels through the company – then opens every stage, part by part, and finally turns it into a 12-week plan.</p>
+ <div class="chips">
+  <div class="chip"><b>22</b> working modules</div><div class="chip"><b>1,153</b> menu screens</div><div class="chip"><b>9,824</b> stored procedures</div><div class="chip"><b>3,184</b> tables</div><div class="chip"><b>2,831</b> reports</div>
+ </div>
+ <div class="path"><span>1 Why ERP</span>→<span>2 Whole flow</span>→<span>3 Document anatomy</span>→<span>4 Each stage in parts</span>→<span>5 Weekly plan</span></div>
+</div></header>
+
+<!-- 1 WHY -->
+<section class="s" id="why"><div class="wrap">
+ <div class="eyebrow">Part 1</div><h2>Why does a company need an ERP?</h2>
+ <p class="sub">An ERP (Enterprise Resource Planning) system is one shared database and one set of connected processes for sales, purchase, stores, production, accounts and HR. Every department works on the same facts – instead of each keeping its own.</p>
+ <div class="vs">
+  <div class="card before"><h3>Without an ERP</h3>
+   <ul><li>Sales promises a delivery date without knowing stock or production capacity</li><li>Stores and accounts keep separate records – the numbers never match</li><li>Purchase orders and bills re-typed in 3 places → errors</li><li>Management waits days for month-end reports</li><li>No audit trail – who approved or changed what?</li></ul>
+   <div class="island"><span>Sales Excel</span><span>Store register</span><span>Tally / ledger</span><span>Payroll sheet</span><span>Emails</span></div></div>
+  <div class="mid">⟶</div>
+  <div class="card after"><h3>With SpectrumERP</h3>
+   <ul><li><b>Enter once</b> – each document flows to the next stage (order → challan → invoice)</li><li>Stock and accounts update <b>automatically</b> when a document is authorized</li><li><b>Approvals and locks</b> – Initial → Release → Authorized, with audit trail</li><li>Live reports: ledger, trial balance, stock, ageing, GST</li><li>One master (item, vendor, customer) used by every module</li></ul></div>
+ </div>
+
+ <div class="card hubwrap" style="margin-top:18px">
+  <svg class="hub" viewBox="0 0 520 380" role="img" aria-label="Modules around one shared database">
+   <defs><radialGradient id="g1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#2f6bff"/></radialGradient></defs>
+   <g stroke="var(--line)" stroke-width="2" stroke-dasharray="5 5" fill="none">
+    <path d="M260 190L260 52M260 190L420 100M260 190L460 190M260 190L420 280M260 190L260 332M260 190L100 280M260 190L60 190M260 190L100 100"/></g>
+   <circle cx="260" cy="190" r="62" fill="url(#g1)"/>
+   <text x="260" y="184" text-anchor="middle" fill="#fff" font-weight="800" font-size="15">One shared</text>
+   <text x="260" y="203" text-anchor="middle" fill="#fff" font-weight="800" font-size="15">database</text>
+   <g font-size="12.5" font-weight="700" text-anchor="middle">
+    <g transform="translate(260,36)"><rect x="-52" y="-16" width="104" height="32" rx="16" fill="var(--sales)"/><text y="5" fill="#fff">Sales</text></g>
+    <g transform="translate(432,92)"><rect x="-52" y="-16" width="104" height="32" rx="16" fill="var(--buy)"/><text y="5" fill="#fff">Purchase</text></g>
+    <g transform="translate(468,190)"><rect x="-46" y="-16" width="92" height="32" rx="16" fill="var(--recv)"/><text y="5" fill="#fff">Inventory</text></g>
+    <g transform="translate(432,288)"><rect x="-52" y="-16" width="104" height="32" rx="16" fill="var(--make)"/><text y="5" fill="#fff">Production</text></g>
+    <g transform="translate(260,348)"><rect x="-48" y="-16" width="96" height="32" rx="16" fill="var(--acct)"/><text y="5" fill="#fff">Finance</text></g>
+    <g transform="translate(88,288)"><rect x="-46" y="-16" width="92" height="32" rx="16" fill="var(--cash)"/><text y="5" fill="#fff">Payroll</text></g>
+    <g transform="translate(52,190)"><rect x="-44" y="-16" width="88" height="32" rx="16" fill="var(--plan)"/><text y="5" fill="#fff">Quality</text></g>
+    <g transform="translate(88,92)"><rect x="-44" y="-16" width="88" height="32" rx="16" fill="var(--setup)"/><text y="5" fill="#fff">CRM / EAM</text></g>
+   </g>
+  </svg>
+  <div>
+   <h3 style="margin-top:0">Three ideas to hold on to</h3>
+   <p><b>1 · Integration.</b> A goods receipt in Inventory updates stock <i>and</i> posts the accounting voucher in Finance (confirmed in the graph: GRN → <code>accVoucherMain</code>).</p>
+   <p><b>2 · Master vs transaction.</b> Masters (item, vendor, account) are set up once. Transactions (order, GRN, invoice) use them every day.</p>
+   <p><b>3 · Control.</b> Nothing is final until it is <b>authorized</b>; after that it is locked and corrections are made through documented utilities.</p>
+  </div>
+ </div>
+</div></section>
+
+<!-- 2 BIG PICTURE -->
+<section class="s" id="big"><div class="wrap">
+ <div class="eyebrow">Part 2</div><h2>The big picture: the life of one customer order</h2>
+ <p class="sub">Follow a single order through the company. <b>Click any stage</b> to see what happens there – then Part 4 opens each stage part by part.</p>
+ <div class="flowscroll"><div class="flow" id="flow"></div><div class="loop">⟲ &nbsp;Every stage posts to <b>Stage 8 – Accounts &amp; reports</b>. Stage 0 (masters &amp; control) feeds <b>all</b> stages.</div></div>
+ <div class="card detail" id="detail"></div>
+ <div class="legend"><span><i style="background:var(--bill)"></i>Stock effect</span><span><i style="background:var(--acct)"></i>Ledger / accounts effect</span><span><i style="background:var(--make)"></i>Document link</span></div>
+</div></section>
+
+<!-- 3 ANATOMY -->
+<section class="s" id="anatomy"><div class="wrap">
+ <div class="eyebrow">Part 3</div><h2>Anatomy of any ERP document</h2>
+ <p class="sub">Once you understand one document, you understand ~1,000 screens. Every SpectrumERP document – PO, GRN, challan, invoice, voucher – is built the same way.</p>
+ <div class="anat">
+  <div class="a"><div class="ic">🗂️</div><h4>1 · Masters</h4><p>Pick from item, vendor/customer, warehouse, account, tax. Never typed freely.</p></div>
+  <div class="a"><div class="ic">📄</div><h4>2 · Header</h4><p>Who, when, where: party, date, company/unit, document number (<code>…Main</code> table).</p></div>
+  <div class="a"><div class="ic">📋</div><h4>3 · Lines</h4><p>Items, qty, rate, delivery (<code>…ItemDetail</code>). Plus tax &amp; charge lines.</p></div>
+  <div class="a"><div class="ic">🔗</div><h4>4 · References</h4><p>Link to the earlier document: PO → GRN → bill; order → challan → invoice.</p></div>
+  <div class="a"><div class="ic">✅</div><h4>5 · Authorize</h4><p>Approver releases it. This triggers stock / voucher effects and locks the record.</p></div>
+  <div class="a"><div class="ic">📊</div><h4>6 · Reports</h4><p>Registers, ledgers, ageing, GST – all read the same saved data.</p></div>
+ </div>
+ <div class="life"><div style="background:#64748b">Initial · saved, editable</div><div style="background:#0ea5c6">Release · sent for approval</div><div style="background:#10b981">Authorized · locked, effects posted</div></div>
+ <div class="note"><b>Amendments:</b> an authorized order is never edited – an <b>amendment</b> document is raised, and later documents (GRN, challan, job card) point to the amendment number. <b>Reversal:</b> deleting a document reverses the links and postings it made (e.g. deleting a GRN undoes its gate-entry link and provisions).</div>
+</div></section>
+
+<!-- 4 STAGES -->
+<section class="s" id="stages"><div class="wrap">
+ <div class="eyebrow">Part 4</div><h2>Each stage, part by part</h2>
+ <p class="sub">For every stage: what triggers it, the step-by-step document chain with SpectrumERP screen codes, what each step changes, the controls, and the sub-topics to study.</p>
+ <div id="stagelist"></div>
+
+ <h3 style="margin-top:34px">Supporting cycles (learn after the core flow)</h3>
+ <div class="grid g4 sup">
+  <div class="card" style="border-top:5px solid var(--cash)"><h4>👥 Payroll · Hire-to-Retire</h4><p>Employee master → attendance (P006) → leave (P041) / OT → salary (P031) → PF (P050) / ESI (P025) challans → PF voucher (P051) → Finance.</p></div>
+  <div class="card" style="border-top:5px solid var(--make)"><h4>🛠️ EAM · Maintain</h4><p>Equipment master (EAEM) → schedule (EAMS) / request (EARQ) → maintenance order (EAMO) → reporting (EAMP) → closing (EAOC). Service contracts &amp; calls.</p></div>
+  <div class="card" style="border-top:5px solid var(--plan)"><h4>🏗️ Project</h4><p>Definition (PSPD) → WBS (PWBS) → budget (PSBP) → requirements (WBRQ) → gross requirement (PGRC) → material planning (PSMP) → milestones (PRMS).</p></div>
+  <div class="card" style="border-top:5px solid var(--sales)"><h4>🤝 CRM</h4><p>Lead (CRLM) → opportunity (CROP) → enquiry in Sales. Cases (CRCE), tasks (CRTD), calls, appointments, dashboard (CRDB).</p></div>
+ </div>
+</div></section>
+
+<!-- 5 ROADMAP -->
+<section class="s" id="road"><div class="wrap">
+ <div class="eyebrow">Part 5</div><h2>The 12-week roadmap</h2>
+ <p class="sub">Now that you know the whole picture, learn it in this order. Each week pairs an <span style="color:var(--plan);font-weight:700">ERP concept</span> with the <span style="color:var(--cash);font-weight:700">SpectrumERP flow</span>, with daily tasks, a deliverable and checkpoints. Tick as you go (saved in your browser).</p>
+ <div class="road" id="weeks"></div>
+</div></section>
+
+<section class="s" id="sign"><div class="wrap">
+ <div class="eyebrow">Part 6</div><h2>Sign-off: can you do all of this unaided?</h2>
+ <div class="card"><ul class="check" id="assess"></ul></div>
+ <div class="note"><b>Notes on sources:</b> Screen codes, tables and links come from the SpectrumERP knowledge graph. Links confirmed by foreign keys / code: GRN ↔ gate entry, PO amendment and finance voucher; dispatch challan ↔ sales-order amendment, dispatch planning, invoice and voucher; BOM and job card ↔ sales-order amendment; GRN authorization updates stock lots. Other step-to-step links are the normal business order – verify on a test company. Customer-specific forms (VTPL, EROS, etc.) are excluded from the core flow.</div>
+</div></section>
+<div class="foot wrap">SpectrumERP Visual Learning Guide · generated from the knowledge graph</div>
+
+<script>
+/* ---------- STAGE DATA ---------- */
+var ST=[
+{id:0,c:'var(--setup)',dept:'Platform',name:'Set-up & control',short:'Masters, numbering, approvals, users',wk:'Weeks 1–4',
+ why:'Before any business happens, the company, items, parties, accounts, taxes, numbering and approval rules must exist. Every later stage reads these.',
+ trig:'New company / new item / new vendor / new employee',inp:'Business rules, tax registrations, org structure',out:'Authorized masters and configuration',
+ steps:[
+  ['Company, FY, users & roles','SSUM · SSRM · MUCD','Company/unit and financial year; users get roles that decide which screens they can open.',['Controls menu visibility']],
+  ['Finance masters','FIAM · FMOB · CCCM · MDCC','Ledger accounts, opening balances, cost centers, currencies and exchange rates.',['Ledger: opening balances']],
+  ['Tax & compliance masters','ATTG · GSTR · HSN/SAC','Tax groups, GST rules, HSN/SAC codes and rates.',['Drives tax on every document']],
+  ['Material & party masters','MMMM · Vendor/Customer card','Items (UoM, HSN, type, stock flags), vendors/customers with locations and GST details; warehouses, units, makes.',['Used by every document']],
+  ['Numbering & mappings','SDNS · FIAS · GVNS','Document numbering per company/module; which ledger each transaction hits; voucher narration.',['Auto numbers','Auto posting accounts']],
+  ['Approvals & alerts','MACS · DALS · NRUW','Multi-level approval and amount limits; notification rules; auto-mail.',['Maker-checker control']]],
+ parts:[['Master data quality','Duplicates, mandatory fields, HSN/UoM correctness'],['Numbering','Prefix, start no., padding, yearly reset'],['Roles & rights','Who may create, authorize, delete'],['Approval matrix','Level and limit per document type'],['Custom fields (ADCF)','Extra fields on forms']],
+ ctrl:['Master authorization','Role-based menus','Approval limits','Temp role (UTRA)','Backup/restore (BKRS)']},
+
+{id:1,c:'var(--sales)',dept:'Sales',name:'Sell',short:'Lead → enquiry → quotation → sales order',wk:'Week 8',
+ why:'A customer shows interest; the company prices it, agrees terms and books a firm order.',
+ trig:'Customer lead or enquiry',inp:'Item, price list/discounts, customer, tax, payment terms',out:'Authorized sales order (or agreement) – the demand signal for everything else',
+ steps:[
+  ['Lead & opportunity','CRLM · CROP','Capture and qualify interest in CRM.',['Doc: lead → opportunity']],
+  ['Customer enquiry','ENQR','Record what the customer wants. BOM and costing can reference the enquiry.',['Doc created']],
+  ['Quotation (+ revisions)','Sales Quotation','Price, discount, terms. Revisions keep history.',['Doc created']],
+  ['Sales order / agreement','SDSO','Firm commitment: customer, bill-to, agent, quantity, amounts, bank, payment terms.',['Doc: SalesOrderMain','Authorize to release']],
+  ['Order amendment','SalesOrderAmendment','Changes after authorization. Downstream documents use the amendment.',['Doc: amendment']]],
+ parts:[['Pricing & discount','Rate, discount set-up, approval matrix'],['Taxes & terms','GST, payment terms, delivery terms'],['Agreement vs order','Long-term vs one-off'],['Agents & commission','Agent on order'],['Credit & approval','Authorization before release']],
+ ctrl:['Order authorization (SOUA)','Status change (CSAS)','Approval matrix']},
+
+{id:2,c:'var(--plan)',dept:'Planning',name:'Plan',short:'Order → BOM → material needs → shortages',wk:'Weeks 5, 10',
+ why:'Work out what must be made or bought, how much, and by when, given what is already in stock.',
+ trig:'Authorized sales order or forecast',inp:'Order quantities, BOM, current stock, lead times, consumption pattern',out:'Planned requirements → purchase requests and work orders',
+ steps:[
+  ['Bill of material','PBOM · BOMV · PBOR','What goes into a product (levels, quantities, resources). References the sales-order amendment / enquiry.',['Doc link: SO amendment']],
+  ['BOM revision','BOMR','Versioned change of a BOM; status controlled (CBSU).',['Version history']],
+  ['Planning sheet / material planning','PMPL · PPMP · MMMP','Explode BOM against stock to find shortages.',['Reads stock']],
+  ['Purchase request','MMPR','Shortages become requests with budget check.',['Doc: IndentMain']]],
+ parts:[['BOM levels','Raw → semi-finished → finished'],['Stock check','Free vs reserved stock'],['Lead & safety days','OLSS / OIDS settings'],['Budget','ADBC budget / amendment']],
+ ctrl:['BOM status','Budget check on request','Indent NMI approval (MINA)']},
+
+{id:3,c:'var(--buy)',dept:'Purchase',name:'Buy',short:'Request → RFQ → quotation → comparison → PO',wk:'Week 6',
+ why:'Source the shortage from the best supplier at the right price and terms and commit with a purchase order.',
+ trig:'Authorized purchase request (indent)',inp:'Request, approved vendors, rate contracts',out:'Authorized PO (+ amendments) sent to supplier',
+ steps:[
+  ['Purchase request','MMPR','Internal demand with budget check.',['Doc: IndentMain']],
+  ['RFQ','PRFQ · SRFQ','Ask vendors to quote.',['Doc: RFQMain']],
+  ['Supplier quotation','POMQ · PORQ','Record each reply, including revisions.',['Doc: QuotationMain']],
+  ['Comparative statement','PMCS · EXCS','Compare quotes side-by-side and pick winners.',['Reads quotations']],
+  ['Purchase order','PMPO','Items, rates, taxes, delivery schedule, terms; may follow an agreement (PMPC).',['Doc: POMain / POItemDetail','Authorize']],
+  ['PO amendment','PMPA','Change after authorization; goods receipt later refers to the amendment.',['Doc: POAmendmentMain']]],
+ parts:[['RFQ & quotation','Vendor selection and revisions'],['Rate contracts','Material agreement PMPC'],['Service & subcontract orders','SCSO · SCSA · PSCA'],['Freight orders','PUFO'],['Follow-up','POFU, delivery schedule']],
+ ctrl:['PO authorization (PPOA)','Amendment history','Budget check']},
+
+{id:4,c:'var(--recv)',dept:'Inventory',name:'Receive',short:'Gate entry → goods receipt → inspection → stock',wk:'Weeks 5, 7',
+ why:'Goods arrive. The company records, inspects and adds them to stock; accounts are told what was received.',
+ trig:'Vehicle at the gate against a PO',inp:'PO / amendment, supplier challan/invoice',out:'Stock in lots; GRN posted to finance; input for the supplier bill',
+ steps:[
+  ['Gate entry','IMGE','Register vehicle, transporter and material against the PO.',['Doc: InvGateEntryMain']],
+  ['Material receipt note (GRN)','IGRN','Receive quantities: accepted, rejected, replaceable. Links to gate entry and PO amendment (confirmed).',['Doc: GRNMain','Doc link: gate entry, PO amend.']],
+  ['Inspection','GRII · IMIE','Quality check; accept or reject.',['Quality result']],
+  ['GRN authorization','IGRN (authorize)','Accepted/rejected/replaceable quantities move into stock lots, reserve stock for the sales order if needed, update excise register; blocked if the month is stock-locked.',['STOCK: lot balance up','LEDGER: voucher posted']],
+  ['Deletion / reversal','IGRN (delete)','Reverses gate-entry link, provisions and excise postings.',['Reversal']]],
+ parts:[['Lots & bins','Lot summary and reservation'],['Partial & excess receipt','Quantity vs PO'],['Rejection & replacement','Rejected / replaceable qty'],['Service receipt (SCMR)','Receipts for services / job work'],['Stock lock','Monthly stock locking']],
+ ctrl:['Stock monthly lock','Authorization','Gate entry approval (IGUA)']},
+
+{id:5,c:'var(--make)',dept:'Production',name:'Make',short:'Work order → issue → job card → production entry → QC',wk:'Week 10',
+ why:'Convert raw material into finished goods using the BOM and resources, with quality checks.',
+ trig:'Sales order or planning sheet needing production',inp:'BOM, raw material stock, resources/contractors',out:'Finished goods in stock; consumption and cost recorded',
+ steps:[
+  ['Work order','PSWO','Authorizes production for a BOM revision, batch and division.',['Doc: WorkOrderMain']],
+  ['Material issue','IMMI · IGMI','Raw material leaves stores for production.',['STOCK: down','Doc: MaterialIssueMain']],
+  ['Job card','PPJC · MJCR','Assigns work to a resource/contractor; links to the sales-order amendment (confirmed).',['Doc: JobCardMain','Doc link: SO amendment']],
+  ['Production entry','PSPE · BPPE','Output reported against job cards; rejection and scrap.',['STOCK: FG up','Doc: ProductionEntryMain']],
+  ['Quality inspection','QMIP → QMIO → QMIL → QMIR','Plan, order, lot, result, sampling.',['Quality result']],
+  ['FG valuation','FFGV','Finished goods valued for costing.',['LEDGER: valuation']]],
+ parts:[['Discrete vs process','Work order/job card vs batch order & recipe'],['Subcontracting','Job work through service orders'],['BOM change','Revision and status'],['Yield & rejection','Qty vs accepted'],['Costing','Material + resource + overhead']],
+ ctrl:['Job card authorization (MJCR)','BOM status','Inspection results']},
+
+{id:6,c:'var(--bill)',dept:'Sales',name:'Deliver & bill',short:'Dispatch plan → challan → invoice',wk:'Week 9',
+ why:'Ship the goods and bill the customer with correct taxes.',
+ trig:'Authorized order and available stock',inp:'Order/amendment, finished stock, transport',out:'Dispatch challan, tax invoice, sales voucher',
+ steps:[
+  ['Dispatch planning','DispatchPlanning','Plan what ships when.',['Doc: DispatchPlanningMain']],
+  ['Dispatch challan','SDDC','Goods leave: lot reservation, serials, consignee. Links to the sales-order amendment, planning and voucher (confirmed).',['STOCK: down','Doc link: SO amendment','Doc: DispatchChallan']],
+  ['Invoice','SDEI · SDSI · GECI/ERCI','Tax, service or commercial/export invoice. Challan lines link to the invoice (confirmed).',['Doc: InvoiceMain','Doc link: challan']],
+  ['Sales voucher','ATSV','Accounting entry for the sale; invoice also links to the voucher (confirmed).',['LEDGER: debtor & sales & tax']],
+  ['Returns','Sales return · ATCN','Goods or value returned; credit note.',['STOCK: up','LEDGER: reversal']]],
+ parts:[['Lot reservation','Reserve stock at order'],['E-way bill & transport','Dispatch details'],['Export / LUT','Commercial invoice'],['Service & AMC billing','SDSI, EROS flows'],['Tax calculation','GST on items and charges']],
+ ctrl:['Challan authorization','Document checklist','Invoice → voucher']},
+
+{id:7,c:'var(--cash)',dept:'Finance',name:'Collect & pay',short:'Customer receipts · supplier bills & payments',wk:'Weeks 7, 9',
+ why:'Money in from customers and money out to suppliers, matched to the invoices and bills they settle.',
+ trig:'Invoice due / supplier bill due',inp:'Invoices, bills, bank details, advances',out:'Receipts and payments with references settled',
+ steps:[
+  ['Supplier bill','BNME · ATPV','Book the supplier invoice against PO and GRN (three-way match); TDS.',['LEDGER: creditor, tax']],
+  ['Payment request & advice','FIPR → FIPA','Plan and approve payment; supplier advance FMAP; bank guarantee FMBG.',['Doc: request']],
+  ['Payment','ATPY · FICP','Pay and print cheque.',['LEDGER: bank/cash, creditor']],
+  ['Receipt request','FIRR','Track receipts due; GST advance receipt FARP.',['Doc: request']],
+  ['Receipt','ATRV','Money in from customers.',['LEDGER: bank, debtor']],
+  ['Settlement','FGAA · FBRR','Adjust advances; reconcile references (bill ↔ payment).',['LEDGER: references settled']]],
+ parts:[['Ageing','Debtors and creditors by due date'],['Advances','Supplier/customer advances'],['TDS/TCS','On payments and sales'],['Cheque/DD handling','CDDR · CDDS · FDDP'],['Credit & bank guarantee','Limits and BGs']],
+ ctrl:['Payment approval','Reference reconciliation','Bank reconciliation']},
+
+{id:8,c:'var(--acct)',dept:'Finance',name:'Account & report',short:'Vouchers → ledgers → reconciliation → returns → close',wk:'Weeks 2, 11',
+ why:'Every document above ends here. Vouchers build the ledgers, trial balance and statutory returns.',
+ trig:'Any authorized transaction, or a manual voucher',inp:'Source documents, account mappings, tax rules',out:'Ledgers, trial balance, GST/TDS returns, closed period',
+ steps:[
+  ['Auto-posting','FinancePosting engine','Transaction forms build voucher lines from the source document using account mapping (FIAS) and tax rules.',['LEDGER: accVoucherMain + lines']],
+  ['Manual vouchers','ATPY · ATRV · ATJV · ATCV · ATDN/ATCN','Payment, receipt, journal, contra, debit/credit notes.',['LEDGER']],
+  ['Reconciliation','FBRS · FBRR','Bank and reference reconciliation.',['Matched items']],
+  ['Assets & expenses','AMAO→AMCA→AMAD→AMDA · EXEP→EXEN','Capitalize, depreciate, dispose; expense claims.',['LEDGER']],
+  ['Statutory','FGST · TDS · Statutory reports','Returns and registers.',['Reports']],
+  ['Period close','Stock lock · FCVS','Locks and corrections; reports: Ledger, Trial Balance, Day Book, Cash Flow.',['Locked period']]],
+ parts:[['Voucher components','Cost center, reference, GST, quantity-wise'],['Chart of accounts','Groups and ledgers'],['Multi-currency','Rates and revaluation'],['Audit trail','Authorized vouchers cannot be edited'],['MIS reports','Dashboards by module']],
+ ctrl:['Authorized vouchers locked','Change voucher status (FCVS)','Document cancellation (AUDC)','Stock/period locks']}
+];
+
+/* ---------- master flow ---------- */
+var F=document.getElementById('flow'),D=document.getElementById('detail');
+var order=[1,2,3,4,5,6,7,8];
+function fxClass(t){return t.indexOf('STOCK')===0?'st':t.indexOf('LEDGER')===0?'lg':t.indexOf('Doc')===0?'dc':''}
+function showStage(id){
+ var s=ST[id];[].forEach.call(document.querySelectorAll('.node'),function(n){n.classList.toggle('on',+n.dataset.id===id)});
+ var eff=[];s.steps.forEach(function(x){x[3].forEach(function(e){if(/^(STOCK|LEDGER)/.test(e)&&eff.indexOf(e)<0)eff.push(e)})});
+ D.style.setProperty('--c',s.c);
+ D.innerHTML='<h3>'+(id?'Stage '+id+' · ':'')+s.name+' <span style="font-weight:500;color:var(--mute);font-size:14px">('+s.dept+')</span></h3><p style="margin:0 0 6px">'+s.why+'</p>'+
+ '<div class="row"><span class="tag"><b>Trigger:</b> '+s.trig+'</span><span class="tag"><b>Needs:</b> '+s.inp+'</span><span class="tag"><b>Produces:</b> '+s.out+'</span></div>'+
+ '<div class="row">'+s.steps.map(function(x){return '<span class="tag">'+x[0]+'</span>'}).join('')+'</div>'+
+ (eff.length?'<div class="row">'+eff.map(function(e){return '<span class="tag '+(e.indexOf('STOCK')===0?'s':'l')+'">'+e+'</span>'}).join('')+'</div>':'')+
+ '<a href="#stage'+id+'" style="font-weight:600;font-size:13.5px;color:'+s.c+'">Open this stage in detail →</a>';
+}
+order.forEach(function(i,k){
+ var s=ST[i];
+ F.insertAdjacentHTML('beforeend','<div class="node" data-id="'+i+'" style="--c:'+s.c+'"><div class="n">'+i+'</div><div class="dept">'+s.dept+'</div><h4>'+s.name+'</h4><p>'+s.short+'</p></div>');
+ if(k<order.length-1)F.insertAdjacentHTML('beforeend','<div class="arr"><b>➜</b></div>');
+});
+[].forEach.call(document.querySelectorAll('.node'),function(n){n.onclick=function(){showStage(+n.dataset.id)}});
+showStage(3);
+
+/* ---------- stage sections ---------- */
+var L=document.getElementById('stagelist');
+[0,1,2,3,4,5,6,7,8].forEach(function(i){
+ var s=ST[i];
+ var steps=s.steps.map(function(x,k){
+  return '<div class="step"><div class="dot">'+(k+1)+'</div><div class="sc"><div class="t"><b>'+x[0]+'</b><span class="code">'+x[1]+'</span></div><p>'+x[2]+'</p><div class="fx">'+x[3].map(function(e){return '<span class="'+fxClass(e)+'">'+e+'</span>'}).join('')+'</div></div></div>'}).join('');
+ L.insertAdjacentHTML('beforeend',
+ '<article class="stage" id="stage'+i+'" style="--c:'+s.c+'"><div class="shead"><div class="big">'+i+'</div><div><h3>'+s.name+'</h3><p>'+s.short+' · '+s.dept+'</p></div><span class="wk">'+s.wk+'</span></div><div class="sbody">'+
+ '<h5>What happens</h5><p style="margin:0 0 12px">'+s.why+'</p><div class="io"><div><b>Trigger</b>'+s.trig+'</div><div><b>Needs</b>'+s.inp+'</div><div><b>Produces</b>'+s.out+'</div></div>'+
+ '<h5>Step by step (SpectrumERP screens)</h5><div class="chain">'+steps+'</div>'+
+ '<h5>Break it into parts – study these sub-topics</h5><div class="parts">'+s.parts.map(function(p){return '<div class="part"><b>'+p[0]+'</b><span>'+p[1]+'</span></div>'}).join('')+'</div>'+
+ '<h5>Controls to know</h5><div class="ctrl">'+s.ctrl.map(function(c){return '<span>'+c+'</span>'}).join('')+'</div>'+
+ '</div></article>');
+});
+
+/* ---------- weeks ---------- */
+var WK=[
+[1,'var(--setup)','ERP orientation & navigating SpectrumERP','Understand the whole flow (Parts 1–3) and move around the application.',['What an ERP is; master vs transaction; document flow','Org structure: company, unit, FY, users, roles','Controls: authorization, audit, locks'],['Login, menu, search grid, Save/Authorize/Delete','Initial → Release → Authorized on a test document','Open one screen in each of the 22 modules'],['Welcome + draw the 8-stage flow','Navigation drills (20 screens)','Create & authorize a dummy master','Read Parts 1–3 again; whiteboard them','Quiz with mentor'],'Hand-drawn 8-stage map + 30-term glossary',['Master vs transaction?','Name the 3 statuses?','Draw the flow from memory?'],[0]],
+[2,'var(--acct)','Accounting basics & finance masters','Double entry, chart of accounts and how documents will post.',['Debit/credit, ledgers, trial balance','GST/HSN, TDS/TCS basics','Voucher types'],['FIAM, FMOB, CCCM, MDCC, ATTG, GSTR, FIAS','Post ATPY, ATRV, ATJV, ATCV','Ledger & trial balance reports'],['Accounting workshop','Create ledgers + opening balances','Cost centers, currency, GST set-up','Post 10 vouchers; view ledger','Tie the trial balance'],'15 ledgers, 10 vouchers, trial balance printout',['Debit/credit for sale, purchase, payment?','Purpose of FIAS?'],[0,8]],
+[3,'var(--setup)','Master data: items, parties, locations','Create clean masters that every later stage depends on.',['Material master concepts','Vendor vs customer, GST registration','Master governance'],['MMMM, vendor/customer card, locations, warehouses, units, makes','Terms & conditions, payment terms, custom fields (ADCF)','SDNS document numbering'],['Item concepts; create 10 items','3 vendors + 3 customers','Warehouses, units, terms','SDNS + custom field','Authorize & peer review'],'A mini test-company dataset',['Mandatory fields for a GST invoice?','What does SDNS change?'],[0]],
+[4,'var(--setup)','Control framework: security, approvals, corrections','How SpectrumERP controls who can do what and how to correct mistakes.',['Segregation of duties, maker-checker','Approval workflows and limits','Cancellation vs reversal'],['SSUM, SSRM, UTRA, SBLD','MACS, DALS, SOUA / PPOA / IGUA','NRUW, AMUS, FCVS, AUDC'],['Roles & rights test','Configure 2-level approval on PO','Maker-checker run with two users','Notifications, temp role, cancellations','Write a 1-page control framework'],'Approval matrix + test screenshots',['Why can an authorized document not be edited?','How to correct a wrong authorized voucher?'],[0]],
+[5,'var(--recv)','Inventory fundamentals','How stock moves and is tracked in lots.',['Stock types, valuation, reservation','Lot/batch tracking','Reorder logic, physical verification'],['IOBS/IMIO, IDMR, IMMI, IMMR, IMST, IUST, MGPO/MGPI','IPSV, MMSA, MSVA','Planning settings: MPMS, OIDS, OICP, ADBC'],['Opening stock','Request → issue → return','Transfers & gate passes','Physical verification & adjustment','Planning settings & review'],'Stock reconciliation sheet',['What is reserved stock?','When does an issue reduce stock?'],[2,4]],
+[6,'var(--buy)','Procure-to-Pay (1): request to PO','Run Stage 3 end to end.',['Sourcing process; RFQ vs quotation','Rate contracts, service orders','Budget checks'],['MMPR, PRFQ, POMQ, PMCS, PMPO, PMPA','PMPC, SCSO, PUFO','Statuses & authorization'],['Request with budget check','RFQ to 3 vendors, 3 quotes','Comparative statement & PO','2-level authorize; amend PO','Agreements & service orders'],'Flow diagram with real document numbers',['Which document links a PO to the request?','What do later documents use after an amendment?'],[3]],
+[7,'var(--cash)','Procure-to-Pay (2): receipt to payment','Complete Stages 4 and 7 (purchase side).',['Three-way match','Rejection & replacement','Accruals, input credit, TDS'],['IMGE, IGRN, GRII, IMIE, SCMR','BNME/ATPV, FMAP, FMBG','FIPR → FIPA → ATPY, FICP, FGAA'],['Gate entry & partial GRN','Inspection & authorization – check stock','Book the bill, TDS','Payment, advance','Trace entire PO'],'PO → gate → GRN → bill → payment trail with stock & ledger impact',['What happens at GRN authorization?','What does deleting a GRN reverse?'],[4,7]],
+[8,'var(--sales)','Order-to-Cash (1): enquiry to order','Run Stage 1 and see how it feeds planning.',['Sales process & pricing','Agreement vs order','Credit control'],['CRLM, CROP, ENQR, quotation + revision','SDSO + amendment','SOUA, CSAS, EAPM'],['Lead → opportunity','Enquiry + quotation + revision','Order with terms & taxes','Amend & authorize; order-book report','Role-play negotiation'],'Sales-cycle diagram with approvals',['Quotation revision vs order amendment?','What does the order pass to production?'],[1,2]],
+[9,'var(--bill)','Order-to-Cash (2): dispatch to receipt','Run Stages 6 and 7 (sales side).',['Dispatch, e-way bill','Invoice types, export','Receivables & ageing, returns'],['SDDC, SDEI, SDSI, GECI/ERCI','ATSV, FIRR, ATRV, FBRR, FGAA','Sales return, ATCN'],['Challan & reservation','Invoice → voucher','Part payment & advance adjustment','Return & export invoice','Ageing & GST reports'],'Order-to-cash trail with ledger impact',['What does the challan reduce?','How does a part receipt appear in ageing?'],[6,7]],
+[10,'var(--make)','Plan-to-Produce & Quality','Run Stages 2 and 5 linked to a sales order.',['BOM, planning, work orders','Costing & subcontracting','Inspection'],['PBOM/BOMV, BOMR, PMPL, PPMP','PSWO, IMMI, PPJC, MJCR, PSPE, BPBO','QMIP→QMIO→QMIL→QMIR, FFGV'],['3-level BOM + revision','Planning & shortages','Work order, issue, job cards','Production entry & FG stock','Quality & costing review'],'BOM → WO → issue → job card → entry → FG → dispatch trail',['What does a BOM revision change?','How is production tied to the order?'],[2,5]],
+[11,'var(--acct)','Finance deep-dive & month-end close','See how all documents become accounts and close the books.',['Auto-posting vs manual','Reconciliation, ageing','Fixed assets, statutory, close'],['FBRS, FBRR, FIBP, FICJ, FIRV','AMAO→AMCA→AMAD→AMDA; EXEP→EXEN','FGST, statutory reports, FCVS, stock lock'],['Trace 5 documents to vouchers','Bank reconciliation','Assets & expenses','GST return, TDS','Mock close'],'Month-end close checklist with evidence',['Where is a GRN\'s debit account decided?','What to reconcile before close?'],[8]],
+[12,'var(--plan)','Payroll, EAM, Project & capstone','Support cycles overview and an end-to-end demonstration.',['Payroll cycle','Maintenance & service contracts','Project accounting; UAT'],['P006, P041, P031, P050, P025, P051','EAEM, EAMS, EAMO, EAOC, ESCO','PSPD, PWBS, PSBP, PGRC'],['Payroll for 5 employees','EAM request → closed order','Project WBS & budget','Capstone run','UAT & sign-off'],'Capstone report + 30 test cases + process document',['Where does payroll hit finance?','Can you demo the full cycle alone?'],[0,1,2,3,4,5,6,7,8]]
+];
+var WE=document.getElementById('weeks');
+WK.forEach(function(w){
+ var id='w'+w[0];
+ var chips=w[10].map(function(i){return '<a href="#stage'+i+'" class="tag" style="text-decoration:none;border:1px solid '+ST[i].c+'">Stage '+i+' · '+ST[i].name+'</a>'}).join(' ');
+ var days=w[7].map(function(d,k){return '<label><b>Day '+(k+1)+'</b><input type="checkbox" data-k="'+id+'d'+k+'">'+d+'</label>'}).join('');
+ WE.insertAdjacentHTML('beforeend','<div class="week" style="--c:'+w[1]+'"><div class="wn"><div>'+w[0]+'</div><small>WEEK</small></div><div class="wc"><h4>'+w[2]+'</h4><p class="g">'+w[3]+'</p>'+
+ '<div class="wcols"><div class="wf"><b>ERP fundamentals</b><ul>'+w[4].map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul></div><div class="wa"><b>SpectrumERP flow</b><ul>'+w[5].map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul></div></div>'+
+ '<div class="days">'+days+'</div>'+
+ '<div class="out"><div>📦 <b>Deliverable:</b> '+w[8]+'</div></div>'+
+ '<ul class="check" style="margin-top:10px">'+w[9].map(function(q,k){return '<li><label><input type="checkbox" data-k="'+id+'c'+k+'"> '+q+'</label></li>'}).join('')+'</ul>'+
+ '<div style="margin-top:8px">'+chips+'</div></div></div>');
+});
+var AS=['Draw and explain the 8 stages and the documents in each','Set up masters, numbering and approvals in a test company','Run purchase request → payment and show stock + ledger impact','Run enquiry → receipt incl. a part payment and a return','Run a make-to-order production linked to a sales order','Trace any document to its voucher','Do bank & reference reconciliation and a mock month-end','Choose the right correction utility for a wrong status/posting','Write test cases for a new requirement'];
+var A=document.getElementById('assess');AS.forEach(function(t,i){A.insertAdjacentHTML('beforeend','<li><label><input type="checkbox" data-k="as'+i+'"> '+t+'</label></li>')});
+
+/* ---------- progress ---------- */
+var KEY='spectrum-visual-v1',S={};try{S=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+var boxes=[].slice.call(document.querySelectorAll('input[data-k]'));
+function upd(){var d=boxes.filter(function(b){return b.checked}).length,p=Math.round(100*d/boxes.length);document.getElementById('pb').style.width=p+'%';document.getElementById('pt').textContent=p+'%'}
+boxes.forEach(function(b){b.checked=!!S[b.dataset.k];b.onchange=function(){S[b.dataset.k]=b.checked;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}upd()}});upd();
+/* top nav highlight */
+var links=[].slice.call(document.querySelectorAll('.top a'));
+var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+addEventListener('scroll',function(){var y=scrollY+120,cur=0;secs.forEach(function(s,i){if(s&&s.offsetTop<=y)cur=i});links.forEach(function(a,i){a.classList.toggle('on',i===cur)})});
+</script>
+</body>
+</html>

@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpectrumERP – New Employee Learning Roadmap</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1c2333;--mute:#5b6477;--line:#e1e5ee;--brand:#2f5bea;--brand2:#e8eeff;--ok:#16825d;--warn:#b7791f;--p1:#2f5bea;--p2:#0f9d8a;--p3:#d9822b;--p4:#8a4fd8;--p5:#c2410c;--code:#f0f2f8}
+@media (prefers-color-scheme:dark){:root{--bg:#10131b;--card:#181d29;--ink:#e6e9f2;--mute:#9aa3b8;--line:#2a3142;--brand:#7a9bff;--brand2:#1d2745;--code:#222a3b}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+nav{position:fixed;top:0;left:0;bottom:0;width:250px;background:var(--card);border-right:1px solid var(--line);padding:18px 14px;overflow:auto}
+nav h2{font-size:15px;margin:0 0 4px}nav small{color:var(--mute)}
+nav a{display:block;padding:5px 8px;border-radius:6px;color:var(--ink);text-decoration:none;font-size:13.5px}
+nav a:hover{background:var(--brand2)}
+.bar{height:7px;background:var(--line);border-radius:4px;margin:10px 0 4px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+main{margin-left:250px;max-width:1050px;padding:28px 34px 80px}
+h1{font-size:30px;margin:0 0 6px}h2{font-size:23px;margin:46px 0 10px;padding-top:8px;border-top:2px solid var(--line)}
+h3{font-size:17px;margin:22px 0 6px}
+.lead{color:var(--mute);font-size:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}.stat b{font-size:24px;display:block;color:var(--brand)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;background:var(--card)}th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}th{background:var(--brand2)}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:12.5px}
+.tag{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:10px;background:var(--brand2);color:var(--brand);margin-right:4px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:12px 0}
+.step{background:var(--card);border:1.5px solid var(--c,var(--brand));border-radius:8px;padding:7px 10px;font-size:12.5px;min-width:104px;max-width:150px}
+.step b{display:block;color:var(--c,var(--brand));font-size:12.5px}.step span{color:var(--mute);font-size:11.5px}
+.arrow{align-self:center;color:var(--mute);font-size:18px}
+.phase{border-left:6px solid var(--c);}
+.phase h3{margin-top:0;color:var(--c)}
+ul.chk{list-style:none;padding:0;margin:6px 0}ul.chk li{padding:3px 0}
+ul.chk input{margin-right:8px;accent-color:var(--ok)}
+.note{background:var(--brand2);border-radius:8px;padding:9px 12px;font-size:13.5px;margin:10px 0}
+.warn{background:#fff6e0;color:#6b4a00;border-radius:8px;padding:9px 12px;font-size:13.5px;margin:10px 0}
+@media (prefers-color-scheme:dark){.warn{background:#3a2e10;color:#f1d38a}}
+@media (max-width:860px){nav{position:static;width:auto;border:0}main{margin:0;padding:18px 16px}}
+</style>
+</head>
+<body>
+<nav>
+<h2>SpectrumERP Roadmap</h2><small>Progress (saved in this browser)</small>
+<div class="bar"><i id="pb"></i></div><small id="pt">0%</small>
+<p></p>
+<a href="#overview">1. Big picture</a>
+<a href="#arch">2. Architecture & code map</a>
+<a href="#modules">3. Module atlas</a>
+<a href="#data">4. Database & data model</a>
+<a href="#patterns">5. Form &amp; SP patterns</a>
+<a href="#lifecycle">6. Document lifecycle</a>
+<a href="#cycles">7. End-to-end ERP cycles</a>
+<a href="#roadmap">8. 12-week roadmap</a>
+<a href="#exercises">9. Hands-on exercises</a>
+<a href="#glossary">10. Glossary &amp; form codes</a>
+<a href="#caveats">11. Caveats</a>
+</nav>
+<main>
+
+<section id="overview">
+<h1>SpectrumERP – Learning Roadmap</h1>
+<p class="lead">A structured path for a new employee to understand the application, its code and every major ERP cycle. Built from an analysis of the SpectrumERP knowledge graph (code files, forms, stored procedures, tables, reports, lookups).</p>
+
+<div class="grid">
+<div class="stat"><b>28</b>modules (≈ 22 with content)</div>
+<div class="stat"><b>1,153</b>menu forms (<code>F:</code>) / 1,128 screen classes</div>
+<div class="stat"><b>9,824</b>stored procedures</div>
+<div class="stat"><b>3,184</b>tables · 758 views · 49,515 columns</div>
+<div class="stat"><b>75,832</b>VB/C# methods · 37,458 UI controls</div>
+<div class="stat"><b>2,831</b>reports · 34k lookup values</div>
+</div>
+
+<div class="card"><b>What SpectrumERP is.</b> An on‑premise ERP: a WinForms desktop client (VB.NET and C#, Infragistics controls) plus a small web employee portal (Leave Management), on SQL Server. It covers Finance, Sales, Inventory, Purchase, Production, Payroll, plus a shared platform of masters, security and notifications (<code>SYS:SpectrumERP</code>).</div>
+
+<div class="note"><b>Golden rule to remember:</b> a screen is <b>Form (menu code, e.g. PMPO)</b> → <b>screen class (e.g. fPurchaseOrder)</b> → <b>DataLayer DT* class</b> → <b>stored procedures</b> → <b>tables</b>. Nearly everything you will debug follows that chain.</div>
+</section>
+
+<section id="arch">
+<h2>2. Architecture &amp; code map</h2>
+<table>
+<tr><th>Layer / project</th><th>Role</th></tr>
+<tr><td><code>SpectrumERP/SpectrumERP</code></td><td>Main WinForms application hosting ≈960 screens (e.g. <code>fPurchaseOrder</code>, <code>fGRN</code>). Startup class <code>My.MyApplication</code>, <code>Login</code> screen.</td></tr>
+<tr><td><code>SpectrumERP/DataLayer</code></td><td>Data access. Large <code>DT*</code> classes per document – <code>DTSalesOrder</code> (250 methods), <code>DTPurchaseOrder</code>, <code>DTGRN</code>, <code>DTDispatchChallan</code>, <code>DTExciseInvoice</code>… and <code>DAO*</code> classes for masters (e.g. <code>DAOMenuMaster</code>).</td></tr>
+<tr><td><code>BaseArchitecture</code> (MiddleLayerArchitecture)</td><td>Shared middle-layer base classes used by the app.</td></tr>
+<tr><td><code>DLLs/*</code> (≈28 projects)</td><td>Reusable control libraries dropped into many forms: <b>Voucherdll</b>, <b>FinancePosting</b>, VoucherCostCenter, VoucherReference, MultiLevelAuthorization, Currency, Notes, CustomFields, TaxOnAmount, GSTVoucherDetail, PaymentTerms, TNCGroup, DocumentNoYearly, ItemSchedule, Email, GridExport, IndusDocumentManagement.</td></tr>
+<tr><td><code>DLLs/MailingSystem</code>, <code>UserReportNotification</code></td><td>Stand-alone executables: send ERP emails and report notifications.</td></tr>
+<tr><td><code>Automation/*</code></td><td>CompanySetup, UpdateDataBase (DB upgrade utility), automation host.</td></tr>
+<tr><td><code>PayRoll_BrandNew</code></td><td>Separate Payroll application (+ VoucherDataLayer) with its own SSRS reports.</td></tr>
+<tr><td><code>Web Application/LeaveManagement</code></td><td>Employee-portal web app; uses a <code>dbAccess</code> helper to call stored procedures.</td></tr>
+<tr><td><code>Reports/*</code> SSRS solutions</td><td>Per module: Sales, Finance, Statutory, Purchase, Inventory, EAM, DiscreteRM, MasterEntry, Payroll.</td></tr>
+</table>
+<h3>Databases</h3>
+<p><code>SpectrumERP</code> (main: all modules, ≈41 schemas) · <code>SpectrumERPAttachment</code> (files, email, notification jobs, print/export requests) · <code>SpectrumERPAudit</code> (audit) · <code>erpVTPL</code> (customer-specific engineering/tower projects, referenced as external objects).</p>
+</section>
+
+<section id="modules">
+<h2>3. Module atlas</h2>
+<p>Sizes are graph nodes (forms, SPs, tables, reports…). Learn in the order shown in the roadmap, not by size.</p>
+<table>
+<tr><th>Module</th><th>Covers</th><th>Size</th></tr>
+<tr><td>Master Entry</td><td>City/state/country, item &amp; item groups, units, warehouses, vendor &amp; customer cards, locations, QC parameters, tax, terms (248 screens)</td><td>3,102</td></tr>
+<tr><td>Sales Distribution</td><td>Enquiry, quotation, order/agreement, amendments, dispatch challan, tax/commercial/proforma/service invoices, returns, agent commission, AMC/Eros lift service (154 screens, 123 reports)</td><td>2,597</td></tr>
+<tr><td>Production Planning</td><td>Process plan, BOM/BOR, revisions, planning sheets, material planning, job card, work order, production entry, batch/process production, inspection offers</td><td>2,121</td></tr>
+<tr><td>Finance</td><td>Vouchers (payment, receipt, journal, contra, debit/credit note, sales/purchase), bill entry, bank reconciliation, assets &amp; depreciation, LC/BG, GST, expense mgmt (88 screens, 187 reports)</td><td>1,725</td></tr>
+<tr><td>Inventory</td><td>Purchase request, gate entry, MRN/GRN, inspection, issue, return, gate pass, stock transfer, physical verification, adjustments, budgets</td><td>1,329</td></tr>
+<tr><td>Payroll</td><td>Attendance, leave, OT, salary, bonus, advances, settlement, PF/ESI challans, gratuity, finance posting (120 screens)</td><td>1,215</td></tr>
+<tr><td>EAM</td><td>Equipment, functional location, maintenance request/order/schedule, service contracts &amp; calls, trip sheets, fuel</td><td>976</td></tr>
+<tr><td>Utility</td><td>Admin/correction screens: status changes, cancellations, authorization utilities (e.g. SOUA, IGUA, PPOA), menu master</td><td>884</td></tr>
+<tr><td>Purchase</td><td>RFQ, quotation, comparative statement, PO &amp; amendment, service/subcontract order, agreements, freight order, supplier advance</td><td>818</td></tr>
+<tr><td>Configuration</td><td>Document numbering (SDNS), authorization setup (MACS, DALS), tax groups, account mappings, GST rules, notification rules, SMS</td><td>523</td></tr>
+<tr><td>Project Mgmt</td><td>Project definition, WBS, budgets, milestones, requirements, material planning, site/flat masters</td><td>298</td></tr>
+<tr><td>CRM</td><td>Contacts, lead, opportunity, case, task, appointment, call log, dashboard</td><td>294</td></tr>
+<tr><td>Raw Material (Discrete)</td><td>Lot-based gate entry, issue, return, consumption, stock transfer</td><td>238</td></tr>
+<tr><td>Reports</td><td>Ledger, trial balance, day book, MIS (174 SPs)</td><td>190</td></tr>
+<tr><td>Quality</td><td>Inspection plan → order → lot → result → sampling result</td><td>148</td></tr>
+<tr><td>Security</td><td>User, role, form rights, backlog entry, backup/restore, temp role</td><td>102</td></tr>
+<tr><td>Small ones</td><td>Dispensary, Weigh Bridge, Task Mgmt, Gate Entry (SPs only), LMS, Expense Mgmt, DMS; placeholders: Freight, Capital A/c, Online Indent</td><td>&lt;100 each</td></tr>
+</table>
+</section>
+
+<section id="data">
+<h2>4. Database &amp; data model</h2>
+<p>Objects live in schemas named after modules: <code>masterdata</code>, <code>Finance</code>, <code>Sales</code>, <code>Purchase</code>, <code>Inventory</code>, <code>GateEntry</code>, <code>Production</code>, <code>payroll</code>, <code>EAM</code>, <code>Quality</code>, <code>Project</code>, <code>Security</code>, <code>GlobalData</code> (shared lookups), <code>Notifications</code>, <code>Dashboard</code>, <code>MobileApp</code>, <code>ProcureNet</code> (procurement-system integration), <code>Customize</code>/<code>VTPL</code> (customer-specific), <code>Utility</code>, <code>Performance</code>…</p>
+
+<h3>The most-referenced tables (learn these first – the FK “hubs”)</h3>
+<table>
+<tr><th>Table</th><th>Meaning</th><th>Referenced by</th></tr>
+<tr><td><code>masterdata.mCompanyMaster</code></td><td>Legal entity / unit; company-level behaviour switches</td><td>762 tables</td></tr>
+<tr><td><code>masterdata.mItemMaster</code></td><td>Material master (MMMM screen): UoM, HSN, item type, stock flags</td><td>480</td></tr>
+<tr><td><code>masterdata.mFYear</code></td><td>Financial year (made by <code>CreateFYear</code>)</td><td>379</td></tr>
+<tr><td><code>Security.Login</code></td><td>User master</td><td>363</td></tr>
+<tr><td><code>masterdata.DocumentSetting</code></td><td>Document-number setting (SDNS): code, start, padding, frequency per company/module</td><td>312</td></tr>
+<tr><td><code>masterdata.mVendorCard / mVendorLocationDetail</code></td><td>Vendor &amp; customer party master and its locations (GST, address)</td><td>116 / 168</td></tr>
+<tr><td><code>masterdata.mAccountMaster</code></td><td>Ledger account (FIAM)</td><td>97</td></tr>
+<tr><td><code>masterdata.mWarehouse</code>, <code>mUnitMaster</code>, <code>mCostCenterMaster</code>, <code>HSNSACCode</code>, <code>mCurrencyConversion</code></td><td>Core masters</td><td>45–161 each</td></tr>
+<tr><td><code>Finance.accVoucherMain</code></td><td>Accounting voucher header – the destination of all postings</td><td>100</td></tr>
+<tr><td><code>Sales.SalesOrderMain</code> / <code>SalesOrderAmendmentMain</code></td><td>Order/agreement &amp; its amendment (the live version of an order)</td><td>45 / 101</td></tr>
+<tr><td><code>Purchase.POMain</code> / <code>POAmendmentMain</code></td><td>PO &amp; amendment</td><td>– / 45</td></tr>
+<tr><td><code>Production.BOMRevisionMain</code>, <code>WorkOrderMain</code>, <code>JobCardMain</code></td><td>BOM revision, work order, job card</td><td>40 / 34 / 49</td></tr>
+<tr><td><code>Inventory.InvLotSummary</code></td><td>Lot-wise stock balance (the stock “ledger”)</td><td>61</td></tr>
+<tr><td><code>payroll.tblEmpMaster</code>, <code>tblDivisionMaster</code>, <code>tblDeptMaster</code></td><td>Payroll employee/organisation masters</td><td>103 / 323 / 46</td></tr>
+</table>
+<div class="note"><b>Naming convention:</b> headers end in <code>…Main</code>, lines in <code>…ItemDetail</code>, tax lines <code>…TaxDetail</code>; masters start with <code>m</code>. Coded columns decode through <code>GlobalData</code> lookup tables (e.g. <code>DocumentStatus</code>, <code>Status</code>) holding the 34k <i>EnumValue</i> rows.</div>
+</section>
+
+<section id="patterns">
+<h2>5. Form &amp; stored-procedure patterns</h2>
+<p>The same recipe is used across ~1,150 screens, which is why learning one document teaches you most of them. Stored procedure suffix counts across the 9,824 SPs:</p>
+<table>
+<tr><th>Suffix</th><th>Count</th><th>Purpose</th></tr>
+<tr><td><code>…FillValues</code> / <code>…FillValuesDependent</code></td><td>958 / 466</td><td>Populate drop-downs and lookups when the screen opens / when a dependent field (division, vendor) changes</td></tr>
+<tr><td><code>…SearchData</code></td><td>739</td><td>Search grid (form’s <code>FORM_SEARCH_PROC</code>)</td></tr>
+<tr><td><code>…LoadData</code></td><td>745</td><td>Load one saved document</td></tr>
+<tr><td><code>…Validate</code></td><td>635</td><td>Pre-save checks (e.g. <code>VoucherValidate</code>, <code>IGRNCustomValidation</code>)</td></tr>
+<tr><td><code>…Save</code></td><td>769</td><td>Insert/update header + lines (+ <code>AfterSave</code> hooks)</td></tr>
+<tr><td><code>…Authorize</code></td><td>70</td><td>Approve a document; often does the real stock/finance effect</td></tr>
+<tr><td><code>…Delete</code></td><td>817</td><td>Delete and <b>reverse</b> links (see <code>IGRNDelete</code>: reverses gate-entry links, provisions, excise postings)</td></tr>
+</table>
+<h3>How to trace any screen (use this daily)</h3>
+<ol>
+<li>Find the menu code (<code>F:XXXX</code>) → its screen class (<code>IMPLEMENTS_FORM</code>) and main table (<code>FORM_MAIN_TABLE</code>).</li>
+<li>List controls and their event handlers (<code>HOSTS_CONTROL</code> → <code>HANDLES_EVENT</code> → method), e.g. <code>btnSave_Click</code>.</li>
+<li>Follow method → <code>EXECUTES_SP</code> → SP; read what the SP <code>INSERTS/UPDATES/READS</code>.</li>
+<li>Follow <code>CALLS_SP</code> chains (shared engines such as <code>Finance.VoucherSaveMain</code>, <code>FinancePostingFillValues</code>).</li>
+<li>Check which report (<code>OPENS_REPORT</code> → <code>REPORT_SOURCE</code>) reads the result.</li>
+</ol>
+<div class="note"><b>Shared engines worth knowing:</b> <code>Finance.VoucherSaveMain / VoucherValidate / VoucherSaveForTransaction / FinancePostingFillValues*</code> (finance posting for many forms), <code>Inventory.InvLotMaterialTransaction</code> (stock movement), <code>Finance.ExciseRG*</code> (excise register), <code>GlobalData.VendorLocationSelect</code> (vendor lookup).</div>
+</section>
+
+<section id="lifecycle">
+<h2>6. Document lifecycle &amp; control</h2>
+<div class="flow">
+<div class="step" style="--c:#6b7280"><b>Initial</b><span>saved/draft, editable</span></div><div class="arrow">→</div>
+<div class="step" style="--c:#0f9d8a"><b>Release</b><span>sent for approval</span></div><div class="arrow">→</div>
+<div class="step" style="--c:#16825d"><b>Authorized</b><span>locked; downstream effects fire</span></div>
+</div>
+<ul>
+<li><b>Statuses:</b> <code>GlobalData.DocumentStatus</code> = Initial, Release, Authorized; <code>GlobalData.Status</code> adds Completed, Hold, Cancel, etc. (20 values).</li>
+<li><b>Authorized documents cannot be edited</b> – e.g. <code>VoucherSaveMain</code> refuses to update an authorized voucher; <code>IEIPSave</code> blocks updates after authorization.</li>
+<li><b>Authorization setup:</b> multi-level, document- or attribute-based (<code>GlobalData.AuthorizationApprovalNature</code>; attribute today: NetAmount). Config forms: <code>MACS</code> Multi Authorization Setting, <code>DALS</code> Document Authorization Limit Setting. Utility screens (<code>SOUA</code>, <code>PPOA</code>, <code>IGUA</code>) authorize SO/PO/Gate Entry. Turn-around time tracked in <code>Notifications.TATAuthorizationDetail</code>.</li>
+<li><b>Authorization is where things really happen.</b> Example <code>Inventory.IGRNAuthorize</code> (GRN): checks monthly stock locks, updates the lot stock via <code>InvLotMaterialTransaction</code> for accepted, rejected and replaceable quantities, reserves stock for sales orders, handles subcontract/dispatch-challan receipts, and sets “purchase bill not required” when nothing was accepted.</li>
+<li><b>Numbering:</b> <code>SDNS</code> / <code>masterdata.DocumentSetting</code> + <code>DocumentNoYearly</code> control.</li>
+<li><b>Amendments:</b> orders are changed through amendment documents (<code>POAmendmentMain</code>, <code>SalesOrderAmendmentMain</code>); downstream documents reference the <i>amendment</i> number.</li>
+<li><b>Locks &amp; audit:</b> stock monthly locking (<code>Finance.StockMonthlyLockingMain</code>), <code>AuditTrail</code> schema, <code>SpectrumERPAudit</code> DB, document cancellation (<code>AUDC</code>), status-change utilities.</li>
+</ul>
+</section>
+
+<section id="cycles">
+<h2>7. End-to-end ERP cycles</h2>
+<p class="lead">Form codes are the menu codes. Links marked ✔ were confirmed from foreign keys / procedure code in the graph; others are the normal business sequence and should be confirmed on the screen.</p>
+
+<div class="card phase" style="--c:var(--p1)">
+<h3>A. Procure-to-Pay (Purchase → Inventory → Finance)</h3>
+<div class="flow">
+<div class="step" style="--c:var(--p1)"><b>Purchase Request</b><span>MMPR · IndentMain · budget check</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p1)"><b>RFQ</b><span>PRFQ · RFQMain</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p1)"><b>Quotation</b><span>POMQ · QuotationMain</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p1)"><b>Comparative Stmt</b><span>PMCS / EXCS</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p1)"><b>Purchase Order</b><span>PMPO · POMain → PMPA amendment</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p1)"><b>Gate Entry</b><span>IMGE · InvGateEntryMain</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p1)"><b>MRN / GRN</b><span>IGRN · GRNMain ✔ refs gate entry &amp; PO amendment</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p1)"><b>Inspection</b><span>IMIE · Quality</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p1)"><b>Bill / Purchase Voucher</b><span>BNME · ATPV</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p1)"><b>Payment</b><span>FIPR → ATPY</span></div>
+</div>
+<ul>
+<li><b>Link chain (✔ FKs):</b> <code>GRNItemDetail</code> → <code>GateEntry.InvGateEntryMain</code>, <code>Purchase.POAmendmentMain</code>, <code>Inventory.GRNMain</code>; <code>GRNMain</code> → <code>Finance.accVoucherMain</code> (GRN posts finance). <code>POItemDetail</code> → <code>AgreementItemScheduleDetail</code> (PO against agreement/rate contract).</li>
+<li><b>Variants:</b> Service/subcontract orders (SCSO, SCSA, service RFQ/quotation, Service Receipt Note SCMR), Freight order (PUFO), Material agreement (PMPC), Supplier advance (FMAP), Bank guarantee (FMBG), ProcureNet integration (export indents, import POs).</li>
+<li><b>Stock effect</b> happens at GRN <i>authorization</i>; GRN can post excise RG register and provisions; deleting a GRN reverses them.</li>
+</ul>
+</div>
+
+<div class="card phase" style="--c:var(--p2)">
+<h3>B. Order-to-Cash (Sales → Inventory → Finance)</h3>
+<div class="flow">
+<div class="step" style="--c:var(--p2)"><b>Enquiry</b><span>ENQR · CustomerEnquiryMain</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p2)"><b>Quotation / Revision</b><span>QuotationMain · RevisedQuotationMain</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p2)"><b>Sales Order / Agreement</b><span>SDSO · SalesOrderMain → Amendment</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p2)"><b>Dispatch Planning</b><span>DispatchPlanningMain ✔</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p2)"><b>Dispatch Challan</b><span>SDDC ✔ refs SO Amendment</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p2)"><b>Tax / Service / Commercial Invoice</b><span>SDEI · SDSI · ERCI ✔ links to challan</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p2)"><b>Sales Voucher</b><span>ATSV · accVoucherMain ✔</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p2)"><b>Receipt</b><span>FIRR → ATRV</span></div>
+</div>
+<ul>
+<li><b>✔ FKs:</b> <code>DispatchChallan</code> → <code>DispatchPlanningMain</code>, <code>ExciseChallan</code>, <code>accVoucherMain</code>; <code>DispatchChallanItemDetail</code> → <code>SalesOrderAmendmentMain</code>, <code>InvoiceMain</code>, <code>MaterialIssueMain</code>, <code>SalesReturnMain</code>; <code>InvoiceMain</code> → <code>accVoucherMain</code>, <code>ServiceInvoiceMain</code>, <code>LUTMaster</code> (export).</li>
+<li><b>Variants:</b> Sales return, cash sales, proforma, agent commission, DO (delivery order), coupons, AMC / lift-service (EROS) flows (AMC, AMC quotation, service order, FTR), supplementary invoice (FISI).</li>
+<li><b>Hand-offs to Production:</b> BOM, BOM revision and Job Card all reference <code>SalesOrderAmendmentMain</code> (and BOM references <code>CustomerEnquiryMain</code>).</li>
+</ul>
+</div>
+
+<div class="card phase" style="--c:var(--p3)">
+<h3>C. Plan-to-Produce (Production → Inventory → Finance)</h3>
+<div class="flow">
+<div class="step" style="--c:var(--p3)"><b>BOM / BOR</b><span>PBOM · BOMV · PBOR ✔ from SO amendment/enquiry</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p3)"><b>BOM Revision</b><span>BOMR · BOMRevisionMain</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p3)"><b>Planning Sheet / Material Planning</b><span>PMPL · PPMP · MMMP</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p3)"><b>Work Order</b><span>PSWO · WorkOrderMain</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p3)"><b>Material Issue</b><span>IMMI · IGMI · DRMI</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p3)"><b>Job Card</b><span>PPJC · MJCR auth ✔ refs SO amendment</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p3)"><b>Production Entry</b><span>PSPE · PIPE · BPPE</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p3)"><b>Inspection / FG receipt</b><span>Quality · IFPO</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p3)"><b>Dispatch</b><span>→ cycle B</span></div>
+</div>
+<ul>
+<li><b>Flavours:</b> discrete production (work order/job card), process production (batch order BPBO, recipe MPRM, packing), structural/galvanizing (VTPL/customer-specific forms VTPE, VTWO, VTJC), mining (MIPD), subcontract (job-work out via service/SC orders: <code>ProductionEntryJobCardInputDetail</code> ✔ → <code>SCOrderAmendmentMain</code>).</li>
+<li>Stock issue/return uses lots (<code>Inventory.InvLotSummary</code>, <code>InvLotMaterialTransaction</code>); production quantities feed costing and finished-goods valuation (FFGV).</li>
+</ul>
+</div>
+
+<div class="card phase" style="--c:var(--p4)">
+<h3>D. Record-to-Report (Finance – where everything lands)</h3>
+<div class="flow">
+<div class="step" style="--c:var(--p4)"><b>Source document saved/authorized</b><span>GRN · Invoice · Challan · Payroll…</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p4)"><b>FinancePosting engine</b><span>FinancePostingFillValues* → VoucherSaveMain</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p4)"><b>accVoucherMain + detail</b><span>cost center, reference, GST</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p4)"><b>Ledgers / Day book / TB</b><span>Reports module</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p4)"><b>Bank &amp; reference reconciliation</b><span>FBRS · FBRR</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p4)"><b>GST / TDS / Statutory returns</b><span>FGST · Statutory</span></div>
+</div>
+<ul>
+<li><b>Manual vouchers:</b> ATPY payment, ATRV receipt, ATJV journal, ATCV contra, ATDN/ATCN notes, ATSJ stock journal, FICJ cash journal, FIBP bank journal, FIRV recurring, ATRJ reverse.</li>
+<li><b>Transaction-driven vouchers</b> come from the shared engine; mappings are configured in <code>FIAS</code> Transaction Account Mapping, <code>FCSP</code>, GST rules (<code>GSTR</code>), tax groups (<code>ATTG</code>), narration (<code>GVNS</code>).</li>
+<li><b>Also:</b> fixed assets (AMAO opening → AMCA capitalization → AMAD depreciation → AMDA disposal), expense management (EXEP policy → EXAD advance → EXEN entry → EXAP approval), letter of credit, bill of exchange, interest calculator, cash flow.</li>
+</ul>
+</div>
+
+<div class="card phase" style="--c:var(--p5)">
+<h3>E. Hire-to-Retire (Payroll) · Maintain (EAM) · Quality · Project · CRM</h3>
+<div class="flow">
+<div class="step" style="--c:var(--p5)"><b>Employee master</b><span>tblEmpMaster · Dept · Division</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p5)"><b>Attendance / duty roster</b><span>P006 · P007 · P021 · P043</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p5)"><b>Leave / OT</b><span>P041 · P049 · AOTA</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p5)"><b>Salary / bonus / arrear</b><span>P031 · P008 · P005</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p5)"><b>Statutory challans</b><span>PF P050 · ESI P025</span></div><div class="arrow">→</div>
+<div class="step" style="--c:var(--p5)"><b>Finance posting</b><span>PF voucher P051 → cycle D</span></div>
+</div>
+<ul>
+<li><b>EAM:</b> Equipment master (EAEM) → Maintenance schedule (EAMS) / Request (EARQ) → Maintenance Order (EAMO) → reporting (EAMP, work log, consumption ELCE) → Order closing (EAOC); service side: contract (ESCO) → service call (EASC) → customer service invoice (CSSI). Fleet: trip sheet, fuel, tyre lifecycle.</li>
+<li><b>Quality:</b> Inspection Plan (QMIP) → Order (QMIO) → Lot (QMIL) → Result (QMIR) → Sampling (QMSR); receipt inspection from Inventory (GRII/IMIE).</li>
+<li><b>Project:</b> Project definition (PSPD) → WBS (PWBS) → Budget (PSBP) → Requirements (WBRQ) → Gross requirement calc (PGRC) → Material planning (PSMP) → issue / consumption (FMMI, CONS) → milestones (PRMS) &amp; review.</li>
+<li><b>CRM:</b> Lead (CRLM) → Opportunity (CROP) → Quotation/Order in Sales; cases, tasks, appointments, call log, dashboard.</li>
+</ul>
+</div>
+
+<div class="card">
+<h3>F. Cross-cutting flows</h3>
+<ul>
+<li><b>Notifications &amp; mail:</b> <code>Notifications</code> schema (ageing, reminders, document expiry, pending agreements) + MailingSystem / UserReportNotification apps + <code>SpectrumERPAttachment</code> DB.</li>
+<li><b>Mobile app:</b> <code>MobileApp</code> schema – form lists, document authorization, search/load for GRN, gate pass.</li>
+<li><b>Dashboards:</b> <code>Dashboard</code> schema (finance, ageing, inventory, PO, production).</li>
+<li><b>Documents:</b> DMS module + IndusDocumentManagement DLL.</li>
+</ul>
+</div>
+</section>
+
+<section id="roadmap">
+<h2>8. 12-week learning roadmap</h2>
+<p>Tick boxes as you go – progress is saved in your browser.</p>
+
+<div class="card phase" style="--c:var(--p1)">
+<h3>Phase 0 · Week 1 – Orientation &amp; environment</h3>
+<ul class="chk">
+<li><label><input type="checkbox"> Read sections 1–3 of this document; draw the module map from memory.</label></li>
+<li><label><input type="checkbox"> Get the solution building: <code>SpectrumERP.sln</code> (29 projects) – DataLayer, BaseArchitecture, DLLs.</label></li>
+<li><label><input type="checkbox"> Restore a test database (<code>SpectrumERP</code> + <code>SpectrumERPAttachment</code>), log in, open the menu (Menu Master = MDIM, Security: user SSUM / role SSRM).</label></li>
+<li><label><input type="checkbox"> Click through one screen of each module as an end user.</label></li>
+</ul>
+<b>Outcome:</b> you can name the layers and find any form’s code.
+</div>
+
+<div class="card phase" style="--c:var(--p2)">
+<h3>Phase 1 · Weeks 2–3 – Platform: masters, configuration, security</h3>
+<ul class="chk">
+<li><label><input type="checkbox"> Masters: Company, FY, Item (MMMM), Vendor/Customer card, Location, Warehouse, Unit, HSN, Cost center, Account (FIAM), Currency (MDCC).</label></li>
+<li><label><input type="checkbox"> Configuration: Document Number Setting (SDNS), Multi Authorization (MACS), Tax Group (ATTG), GST rule (GSTR), Account mapping (FIAS), Custom Field (ADCF), Terms &amp; Conditions (MTCG).</label></li>
+<li><label><input type="checkbox"> Security: roles, form rights, backlog entry, temp role; how a form checks access.</label></li>
+<li><label><input type="checkbox"> Study table hubs from section 4 in SSMS; draw the FK diagram around <code>mItemMaster</code> and <code>mVendorCard</code>.</label></li>
+</ul>
+<b>Outcome:</b> you can set up a company, item, vendor and numbering from scratch.
+</div>
+
+<div class="card phase" style="--c:var(--p3)">
+<h3>Phase 2 · Week 4 – Code anatomy (one screen end-to-end)</h3>
+<ul class="chk">
+<li><label><input type="checkbox"> Take <b>Purchase Order (PMPO)</b>: screen class <code>fPurchaseOrder</code> → <code>DTPurchaseOrder</code> → <code>Purchase.PO*</code> SPs → <code>POMain / POItemDetail / POTaxDetail</code>.</label></li>
+<li><label><input type="checkbox"> Identify FillValues → Search → Load → Validate → Save → Authorize → Delete SPs for it.</label></li>
+<li><label><input type="checkbox"> Understand the embedded DLL controls (Notes, TaxConcession, MultiAuthorization, TaxOnAmount, PaymentTerms).</label></li>
+<li><label><input type="checkbox"> Read the common lifecycle: Initial → Release → Authorized and what blocks edits.</label></li>
+</ul>
+<b>Outcome:</b> you can explain exactly what happens when a user clicks Save/Authorize.
+</div>
+
+<div class="card phase" style="--c:var(--p4)">
+<h3>Phase 3 · Weeks 5–6 – Procure-to-Pay</h3>
+<ul class="chk">
+<li><label><input type="checkbox"> Walk MMPR → PRFQ → POMQ → PMCS → PMPO → PMPA.</label></li>
+<li><label><input type="checkbox"> Gate Entry (IMGE) → MRN (IGRN); deep-read <code>Inventory.IGRNAuthorize</code> and <code>IGRNDelete</code>; trace <code>InvLotMaterialTransaction</code>.</label></li>
+<li><label><input type="checkbox"> Inspection, rejection and replacement; purchase bill (BNME/ATPV); payment (FIPR → ATPY).</label></li>
+<li><label><input type="checkbox"> Service/subcontract orders and agreements; supplier advance; bank guarantee.</label></li>
+</ul>
+<b>Outcome:</b> run a full PO-to-payment cycle and show every table touched.
+</div>
+
+<div class="card phase" style="--c:var(--p5)">
+<h3>Phase 4 · Weeks 7–8 – Order-to-Cash</h3>
+<ul class="chk">
+<li><label><input type="checkbox"> Enquiry → Quotation (+ revision) → Sales Order/Agreement (SDSO) → Amendment.</label></li>
+<li><label><input type="checkbox"> Dispatch Planning → Dispatch Challan (SDDC, uses lot reservation) → Tax/Commercial/Service invoice → Sales voucher.</label></li>
+<li><label><input type="checkbox"> Sales return, proforma, agent commission, e-way bill/GST fields, export/LUT.</label></li>
+<li><label><input type="checkbox"> Receipts, advance adjustment, reference reconciliation.</label></li>
+</ul>
+<b>Outcome:</b> trace a sale from enquiry to cash in the database.
+</div>
+
+<div class="card phase" style="--c:var(--p1)">
+<h3>Phase 5 · Weeks 8–9 – Production &amp; Quality</h3>
+<ul class="chk">
+<li><label><input type="checkbox"> BOM / BOR / revisions, material planning, planning sheet.</label></li>
+<li><label><input type="checkbox"> Work Order → Material Issue → Job Card (+ authorization) → Production Entry.</label></li>
+<li><label><input type="checkbox"> Process/batch production (BPBO, recipe) vs discrete; subcontract job work.</label></li>
+<li><label><input type="checkbox"> Quality: plan → order → lot → result → sampling.</label></li>
+</ul>
+<b>Outcome:</b> link a sales order to its BOM, job cards and finished stock.
+</div>
+
+<div class="card phase" style="--c:var(--p2)">
+<h3>Phase 6 · Weeks 9–10 – Finance deep-dive</h3>
+<ul class="chk">
+<li><label><input type="checkbox"> Voucher types and the <code>Voucherdll</code> / <code>FinancePosting</code> libraries (cost center, reference, GST, quantity-wise).</label></li>
+<li><label><input type="checkbox"> Read <code>VoucherSaveMain</code>, <code>VoucherValidate</code>, <code>FinancePostingFillValuesDocumentDetails</code>.</label></li>
+<li><label><input type="checkbox"> Bank reconciliation, assets &amp; depreciation, GST return, TDS, statutory reports.</label></li>
+<li><label><input type="checkbox"> Reports module: ledger, trial balance, day book; how an SSRS report is wired (<code>REPORT_SOURCE</code> → SP).</label></li>
+</ul>
+<b>Outcome:</b> explain how any transaction ends up in the trial balance.
+</div>
+
+<div class="card phase" style="--c:var(--p3)">
+<h3>Phase 7 · Week 11 – Payroll, EAM, Project, CRM, others</h3>
+<ul class="chk">
+<li><label><input type="checkbox"> Payroll app: attendance → leave/OT → salary → challans → finance (Payroll.sln, <code>payroll</code> schema).</label></li>
+<li><label><input type="checkbox"> EAM maintenance &amp; service-contract cycle; Project (WBS/budget); CRM funnel.</label></li>
+<li><label><input type="checkbox"> Weigh bridge, dispensary, LMS, DMS as needed for your team.</label></li>
+</ul>
+</div>
+
+<div class="card phase" style="--c:var(--p4)">
+<h3>Phase 8 · Week 12 – Integration, tooling, customization</h3>
+<ul class="chk">
+<li><label><input type="checkbox"> Notifications, mailing, report notifications, mobile app, dashboards, ProcureNet.</label></li>
+<li><label><input type="checkbox"> Customer-specific code (<code>Customize</code>, <code>VTPL</code>, <code>erpVTPL</code>) – learn to recognise and leave it alone unless asked.</label></li>
+<li><label><input type="checkbox"> Release tooling: <code>UpdateDataBase</code>, <code>CompanySetup</code>, performance SPs, audit DB.</label></li>
+<li><label><input type="checkbox"> Capstone: pick a bug/enhancement, trace screen → SP → table → report, and present your findings.</label></li>
+</ul>
+</div>
+</section>
+
+<section id="exercises">
+<h2>9. Hands-on exercises</h2>
+<ol>
+<li>“Which tables does Save of Purchase Order write?” – follow <code>M:btnSave_Click</code> → SP → <code>INSERTS/UPDATES</code>.</li>
+<li>Create PO → Gate Entry → GRN → authorize; query <code>Inventory.InvLotSummary</code> before/after.</li>
+<li>Delete an unauthorized GRN and list what <code>IGRNDelete</code> reversed.</li>
+<li>Create SO → Dispatch Challan → Tax Invoice; find the <code>accVoucherMain</code> row and its debit/credit lines.</li>
+<li>Change a document’s authorization limit in <code>DALS</code> / <code>MACS</code> and watch the approval route change.</li>
+<li>Find every report that reads <code>Finance.accVoucherMain</code> (<code>REPORT_SOURCE</code> back-links).</li>
+<li>Add a custom field (ADCF) to a form and see where it is stored.</li>
+<li>Find a coded column, decode it through its <code>GlobalData</code> lookup and list all values.</li>
+</ol>
+<div class="note"><b>Tip:</b> the knowledge graph MCP (<code>spectrumerp-new</code>) lets you do exactly these traces: <code>search</code> → <code>get_nodes</code> → <code>expand</code> → <code>read_code</code>.</div>
+</section>
+
+<section id="glossary">
+<h2>10. Glossary &amp; key form codes</h2>
+<table>
+<tr><th>Term</th><th>Meaning</th></tr>
+<tr><td>F: / FORM:</td><td>Menu entry (4-letter code) / VB screen class</td></tr>
+<tr><td>Main / ItemDetail</td><td>Header table / line table</td></tr>
+<tr><td>Amendment</td><td>Versioned change of an order; downstream docs point to it</td></tr>
+<tr><td>GRN / MRN</td><td>Goods/Material Receipt Note (IGRN)</td></tr>
+<tr><td>Indent / PR</td><td>Internal request for material (IndentMain, MMPR)</td></tr>
+<tr><td>BOM / BOR</td><td>Bill of Material / Resource</td></tr>
+<tr><td>RG</td><td>Excise register (legacy excise handling)</td></tr>
+<tr><td>FB / FBMain</td><td>Finance book / unit used in inter-unit vouchers</td></tr>
+<tr><td>EROS</td><td>Lift/AMC service business flows inside Sales</td></tr>
+<tr><td>VTPL / ISKG / RCF / Aparna</td><td>Customer-specific customizations</td></tr>
+</table>
+<h3>Top 40 forms to recognise</h3>
+<p>
+<span class="tag">MMPR Purchase Request</span><span class="tag">PRFQ RFQ</span><span class="tag">POMQ Quotation</span><span class="tag">PMCS Comparative</span><span class="tag">PMPO Purchase Order</span><span class="tag">PMPA PO Amendment</span><span class="tag">IMGE Gate Entry</span><span class="tag">IGRN MRN</span><span class="tag">IMMI Material Issue</span><span class="tag">IMMR Material Return</span><span class="tag">IMST Stock Transfer</span><span class="tag">MMSA Stock Adjustment</span><span class="tag">IPSV Physical Verification</span><span class="tag">ENQR Enquiry</span><span class="tag">SDSO Sales Order</span><span class="tag">SDDC Dispatch Challan</span><span class="tag">SDEI Tax Invoice</span><span class="tag">SDSI Service Invoice</span><span class="tag">PBOM BOM</span><span class="tag">PSWO Work Order</span><span class="tag">PPJC Job Card</span><span class="tag">PSPE Production Entry</span><span class="tag">BPBO Batch Order</span><span class="tag">ATPY Payment</span><span class="tag">ATRV Receipt</span><span class="tag">ATJV Journal</span><span class="tag">ATSV Sales Voucher</span><span class="tag">ATPV Purchase Voucher</span><span class="tag">BNME Bill Entry</span><span class="tag">FBRS Bank Recon</span><span class="tag">FIAM/FMOB Accounts</span><span class="tag">SDNS Doc Numbering</span><span class="tag">MACS Multi-Authorization</span><span class="tag">SSUM User Master</span><span class="tag">SSRM Role Master</span><span class="tag">EAMO Maintenance Order</span><span class="tag">QMIO Inspection Order</span><span class="tag">PSPD Project Definition</span><span class="tag">CRLM Lead</span><span class="tag">P006 Attendance Process</span>
+</p>
+</section>
+
+<section id="caveats">
+<h2>11. Caveats on this analysis</h2>
+<div class="warn">
+<ul>
+<li>Cross-document links marked ✔ come from foreign keys and procedure code in the graph. Several steps (e.g. Quotation → PO, invoice → receipt) in the graph use generic reference columns rather than FKs, so they are the standard business sequence – verify on a test database.</li>
+<li>Where the graph labels a screen “evidence thin” (some Utility authorization screens) treat purposes as indicative.</li>
+<li>Counts come from the graph at the time of analysis; module sizes mix forms, SPs, tables and reports.</li>
+<li>Customer-specific code (VTPL, ISKG, EROS, Aparna, RCF) exists next to standard code – ask a senior before copying patterns from it.</li>
+<li>I did not read every one of the ~9.8k procedures; this roadmap is based on graph structure, purposes and selected code (e.g. <code>IGRNAuthorize</code>).</li>
+</ul>
+</div>
+</section>
+</main>
+<script>
+(function(){
+var boxes=[].slice.call(document.querySelectorAll('ul.chk input'));
+var key='spectrum-roadmap-v1',saved={};
+try{saved=JSON.parse(localStorage.getItem(key)||'{}')}catch(e){}
+function upd(){var d=boxes.filter(function(b){return b.checked}).length,p=Math.round(100*d/boxes.length);
+document.getElementById('pb').style.width=p+'%';document.getElementById('pt').textContent=p+'% ('+d+'/'+boxes.length+')';}
+boxes.forEach(function(b,i){b.checked=!!saved[i];b.addEventListener('change',function(){saved[i]=b.checked;try{localStorage.setItem(key,JSON.stringify(saved))}catch(e){}upd();});});
+upd();
+})();
+</script>
+</body>
+</html>

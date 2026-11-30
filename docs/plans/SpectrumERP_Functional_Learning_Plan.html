@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SpectrumERP – Functional Consultant 12-Week Plan</title>
+    <style>
+        :root {
+            --bg: #f6f7fb;
+            --card: #fff;
+            --ink: #1c2333;
+            --mute: #5b6477;
+            --line: #e1e5ee;
+            --brand: #2f5bea;
+            --soft: #e8eeff;
+            --ok: #16825d;
+            --code: #eef0f6;
+            --fund: #7c3aed;
+            --fundbg: #f1eaff;
+            --app: #0f766e;
+            --appbg: #e2f6f3
+        }
+
+        @media (prefers-color-scheme:dark) {
+            :root {
+                --bg: #10131b;
+                --card: #181d29;
+                --ink: #e6e9f2;
+                --mute: #9aa3b8;
+                --line: #2a3142;
+                --brand: #7a9bff;
+                --soft: #1d2745;
+                --code: #222a3b;
+                --fund: #b794ff;
+                --fundbg: #2a2144;
+                --app: #4fd1c0;
+                --appbg: #12302d
+            }
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            font: 15px/1.6 -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--ink)
+        }
+
+        header {
+            padding: 30px 34px 10px;
+            max-width: 1100px;
+            margin: 0 auto 0 250px
+        }
+
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 250px;
+            background: var(--card);
+            border-right: 1px solid var(--line);
+            padding: 16px 12px;
+            overflow: auto
+        }
+
+        nav h2 {
+            font-size: 15px;
+            margin: 0 0 4px
+        }
+
+        nav small {
+            color: var(--mute)
+        }
+
+        nav a {
+            display: block;
+            padding: 4px 8px;
+            border-radius: 6px;
+            color: var(--ink);
+            text-decoration: none;
+            font-size: 13px
+        }
+
+        nav a:hover {
+            background: var(--soft)
+        }
+
+        nav a.done {
+            color: var(--ok);
+            font-weight: 600
+        }
+
+        .bar {
+            height: 7px;
+            background: var(--line);
+            border-radius: 4px;
+            margin: 8px 0 4px;
+            overflow: hidden
+        }
+
+        .bar i {
+            display: block;
+            height: 100%;
+            width: 0;
+            background: var(--ok);
+            transition: width .3s
+        }
+
+        main {
+            margin-left: 250px;
+            max-width: 1100px;
+            padding: 0 34px 80px
+        }
+
+        h1 {
+            font-size: 29px;
+            margin: 0 0 6px
+        }
+
+        h2 {
+            font-size: 22px;
+            margin: 0
+        }
+
+        h3 {
+            font-size: 15px;
+            margin: 16px 0 6px
+        }
+
+        .lead {
+            color: var(--mute);
+            font-size: 15.5px
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 16px 18px;
+            margin: 14px 0
+        }
+
+        .legend span,
+        .pill {
+            display: inline-block;
+            font-size: 12px;
+            padding: 1px 9px;
+            border-radius: 10px;
+            margin-right: 5px
+        }
+
+        .f {
+            background: var(--fundbg);
+            color: var(--fund)
+        }
+
+        .a {
+            background: var(--appbg);
+            color: var(--app)
+        }
+
+        .phase {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            color: var(--mute)
+        }
+
+        .week {
+            scroll-margin-top: 10px
+        }
+
+        .week h2 {
+            display: flex;
+            gap: 10px;
+            align-items: baseline;
+            flex-wrap: wrap
+        }
+
+        .cols {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px
+        }
+
+        .box {
+            border-radius: 8px;
+            padding: 10px 13px;
+            font-size: 14px
+        }
+
+        .box.f {
+            background: var(--fundbg);
+            color: var(--ink);
+            border-left: 4px solid var(--fund)
+        }
+
+        .box.a {
+            background: var(--appbg);
+            color: var(--ink);
+            border-left: 4px solid var(--app)
+        }
+
+        .box b.t {
+            display: block;
+            margin-bottom: 3px
+        }
+
+        .box.f b.t {
+            color: var(--fund)
+        }
+
+        .box.a b.t {
+            color: var(--app)
+        }
+
+        ul {
+            margin: 4px 0;
+            padding-left: 20px
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            font-size: 13.5px;
+            background: var(--card);
+            margin: 8px 0
+        }
+
+        th,
+        td {
+            border: 1px solid var(--line);
+            padding: 6px 9px;
+            text-align: left;
+            vertical-align: top
+        }
+
+        th {
+            background: var(--soft)
+        }
+
+        td.d {
+            width: 62px;
+            font-weight: 600;
+            white-space: nowrap
+        }
+
+        code {
+            background: var(--code);
+            padding: 1px 5px;
+            border-radius: 4px;
+            font-size: 12.5px
+        }
+
+        label {
+            cursor: pointer
+        }
+
+        input[type=checkbox] {
+            accent-color: var(--ok);
+            margin-right: 6px
+        }
+
+        .chk {
+            list-style: none;
+            padding: 0
+        }
+
+        .chk li {
+            padding: 2px 0
+        }
+
+        .donebtn {
+            float: right;
+            font-size: 12.5px;
+            padding: 4px 10px;
+            border: 1px solid var(--line);
+            background: var(--card);
+            color: var(--ink);
+            border-radius: 6px;
+            cursor: pointer
+        }
+
+        .note {
+            background: var(--soft);
+            border-radius: 8px;
+            padding: 9px 13px;
+            font-size: 13.5px;
+            margin: 10px 0
+        }
+
+        .timeline {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 10px 0
+        }
+
+        .timeline a {
+            flex: 1 1 130px;
+            text-decoration: none;
+            color: var(--ink);
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 6px 9px;
+            font-size: 12.5px
+        }
+
+        .timeline a b {
+            display: block;
+            color: var(--brand)
+        }
+
+        @media (max-width:900px) {
+            nav {
+                position: static;
+                width: auto
+            }
+
+            header,
+            main {
+                margin-left: 0;
+                padding-left: 16px;
+                padding-right: 16px
+            }
+
+            .cols {
+                grid-template-columns: 1fr
+            }
+        }
+
+        @media print {
+
+            nav,
+            .donebtn {
+                display: none
+            }
+
+            header,
+            main {
+                margin: 0
+            }
+
+            .week {
+                break-inside: avoid
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <nav>
+        <h2>Functional Plan</h2><small>Progress (saved in this browser)</small>
+        <div class="bar"><i id="pb"></i></div><small id="pt"></small>
+        <p></p>
+        <a href="#how">How to use</a>
+        <a href="#overview">Plan at a glance</a>
+        <div id="navweeks"></div>
+        <a href="#assess">Assessment &amp; sign-off</a>
+        <a href="#cheat">Cheat sheet</a>
+    </nav>
+
+    <header>
+        <h1>SpectrumERP – 12-Week Learning Plan for a Functional Employee</h1>
+        <p class="lead">Each week pairs <span class="pill f">ERP fundamentals</span> (the concept, in business terms)
+            with <span class="pill a">SpectrumERP application flow</span> (the exact screens and what they do). Built
+            from the SpectrumERP knowledge graph: 22 working modules, ~1,150 screens, and the document cycles linking
+            them.</p>
+    </header>
+
+    <main>
+        <section id="how" class="card">
+            <h3 style="margin-top:0">How to use this plan</h3>
+            <ul>
+                <li><b>Time:</b> ~40 hours/week: about 2 h reading concept, 4 h guided walk-through in the app, 2 h
+                    hands-on scenario per day, plus the Friday review.</li>
+                <li><b>Screen codes</b> (e.g. <code>PMPO</code>) are the 4-letter menu codes of SpectrumERP. Open each
+                    screen, learn every field, and note which are mandatory, which are drop-downs, and which come from
+                    masters.</li>
+                <li><b>Always use a test company.</b> Never practise in the live company.</li>
+                <li><b>Keep a "learning journal":</b> for every document write: purpose → who creates it → who
+                    authorizes → what it updates (stock, ledger, other documents) → which reports show it.</li>
+                <li>Every week ends with a <b>deliverable</b> and a <b>checkpoint</b>; get your buddy/mentor to sign off
+                    before the next week.</li>
+            </ul>
+            <div class="note"><b>Three questions to ask for every screen:</b> (1) What business event does it record?
+                (2) What must already exist (masters / earlier documents)? (3) What does it change when
+                <i>authorized</i> (stock, accounts, a linked document)?</div>
+        </section>
+
+        <section id="overview">
+            <h2>Plan at a glance</h2>
+            <div class="timeline" id="tl"></div>
+            <div class="card">
+                <h3 style="margin-top:0">The business map you will fill in</h3>
+                <table>
+                    <tr>
+                        <th>Cycle</th>
+                        <th>SpectrumERP chain (menu codes)</th>
+                        <th>Weeks</th>
+                    </tr>
+                    <tr>
+                        <td>Procure-to-Pay</td>
+                        <td>MMPR → PRFQ → POMQ → PMCS → PMPO → (PMPA) → IMGE → IGRN → inspection → BNME / ATPV → FIPR →
+                            ATPY</td>
+                        <td>6–7</td>
+                    </tr>
+                    <tr>
+                        <td>Order-to-Cash</td>
+                        <td>ENQR → Quotation → SDSO → (amendment) → Dispatch planning → SDDC → SDEI / SDSI → ATSV → FIRR
+                            → ATRV</td>
+                        <td>8–9</td>
+                    </tr>
+                    <tr>
+                        <td>Plan-to-Produce</td>
+                        <td>PBOM / BOMV → PMPL / PPMP → PSWO → IMMI → PPJC → PSPE → Quality → Dispatch</td>
+                        <td>10</td>
+                    </tr>
+                    <tr>
+                        <td>Record-to-Report</td>
+                        <td>All of the above post to <code>accVoucherMain</code> → ledger / day book / trial balance →
+                            bank &amp; reference reconciliation → GST / statutory returns</td>
+                        <td>2, 11</td>
+                    </tr>
+                    <tr>
+                        <td>Hire-to-Retire</td>
+                        <td>Employee master → P006 attendance → P041 leave → P031 salary → P050 / P025 challans → P051
+                            voucher</td>
+                        <td>12</td>
+                    </tr>
+                </table>
+            </div>
+        </section>
+
+        <div id="weeks"></div>
+
+        <section id="assess" class="card">
+            <h2>Assessment &amp; sign-off</h2>
+            <p>At the end of week 12 you should be able to do all of the following without help. Tick them off with your
+                mentor.</p>
+            <ul class="chk" id="assessList"></ul>
+        </section>
+
+        <section id="cheat" class="card">
+            <h2>Cheat sheet</h2>
+            <table>
+                <tr>
+                    <th>Concept</th>
+                    <th>In SpectrumERP</th>
+                </tr>
+                <tr>
+                    <td>Master data vs transaction</td>
+                    <td>Masters: <code>masterdata</code> schema (items, vendors, accounts, units). Transactions:
+                        documents ending <i>Main</i> (header) + <i>ItemDetail</i> (lines).</td>
+                </tr>
+                <tr>
+                    <td>Document lifecycle</td>
+                    <td>Initial → Release → Authorized (+ Hold / Cancel / Completed). Authorized documents are locked;
+                        stock/ledger effects happen on authorization.</td>
+                </tr>
+                <tr>
+                    <td>Amendment</td>
+                    <td>Orders are changed via amendment documents; later documents (GRN, challan, job card) reference
+                        the amendment.</td>
+                </tr>
+                <tr>
+                    <td>Numbering</td>
+                    <td>SDNS Document Number Setting per company / module / financial year.</td>
+                </tr>
+                <tr>
+                    <td>Approvals</td>
+                    <td>MACS Multi Authorization Setting, DALS Authorization Limit Setting; utilities SOUA (sales
+                        order), PPOA (PO), IGUA (gate entry).</td>
+                </tr>
+                <tr>
+                    <td>Where accounts get posted</td>
+                    <td>Transaction forms call the shared finance-posting engine; account mapping in FIAS, GST rules
+                        GSTR, tax groups ATTG, narration GVNS.</td>
+                </tr>
+                <tr>
+                    <td>Corrections</td>
+                    <td>Status-change utilities (e.g. FCVS Change Voucher Status, CBSU Change BOM Status, CSAS Sales
+                        Agreement Change Status), AUDC Document Cancellation.</td>
+                </tr>
+                <tr>
+                    <td>Month-end control</td>
+                    <td>Stock monthly locking, bank reconciliation FBRS, reference reconciliation FBRR, GST return FGST.
+                    </td>
+                </tr>
+            </table>
+        </section>
+    </main>
+
+    <script>
+        var WEEKS = [
+            {
+                n: 1, title: "ERP orientation & navigating SpectrumERP", phase: "Foundation",
+                goal: "Understand what an ERP is, how SpectrumERP is organised, and move around the application with confidence.",
+                f: ["What is an ERP: one database, integrated modules, real-time data, end of spreadsheet silos", "Master data vs transaction data; header vs line; document-to-document flow", "Organisation structure: company, unit/division, financial year, user, role", "Business cycles overview: Procure-to-Pay, Order-to-Cash, Plan-to-Produce, Record-to-Report, Hire-to-Retire", "Why controls exist: authorization, audit trail, locks, segregation of duties"],
+                a: ["Login, company and financial-year selection, menu structure; 22 modules (Master Entry, Sales, Production, Finance, Inventory, Payroll, EAM, Purchase, Utility, Configuration, Project, CRM, Quality, Security…)", "Standard screen layout: search grid, document entry, Save / Authorize / Delete / Print", "Initial → Release → Authorized lifecycle – watch a document change status", "Reports: how to open a report from a form, export grid data (GridExport)", "Read-only look at: Company Update (MUCD), Company Module Information (CMID), User Master (SSUM), Role Master (SSRM)"],
+                days: [["Mon", "Welcome, ERP concepts talk, install/login to test company, tour of the 22 modules."], ["Tue", "Navigation drills: find 20 screens by menu code; learn search grids, filters, export."], ["Wed", "Create a dummy master and a dummy document; note numbering, status, who/when stamps."], ["Thu", "Study the 5 business cycles on one page; draw them from memory."], ["Fri", "Review with mentor. Quiz on terminology."]],
+                hands: "Open 10 screens from 10 different modules and write one line on what business event each records.",
+                deliver: "Hand-drawn map of the 5 business cycles + glossary of 30 ERP terms.",
+                check: ["Explain master vs transaction data with 3 examples from SpectrumERP", "Name the three document statuses", "Find any screen by code in under 30 seconds"]
+            },
+            {
+                n: 2, title: "Accounting & finance fundamentals + finance masters", phase: "Foundation",
+                goal: "Learn double-entry basics and set up the accounting backbone every other module posts into.",
+                f: ["Double entry: debit/credit, assets/liabilities/income/expense, trial balance", "Chart of accounts, groups, ledgers, sub-ledgers (debtors/creditors), cost centers", "Financial year, opening balances, base currency & exchange rates", "Indirect tax basics: GST (CGST/SGST/IGST), HSN/SAC, TDS/TCS, input credit", "Types of vouchers: payment, receipt, journal, contra, debit/credit note"],
+                a: ["Account Master (FIAM) and Account Opening (FMOB)", "Cost Center Master (CCCM) – hierarchical cost centers", "Currency conversion (MDCC) and Exchange Rate Setting (SFER)", "Tax Group (ATTG), GST Tax Rule (GSTR), HSN/SAC code master, Tax Rounding (FTRS)", "Transaction Account Mapping (FIAS) – how transactions know which ledger to hit", "Voucher Narration (GVNS), Recurring Voucher Template (GDVT)"],
+                days: [["Mon", "Accounting basics workshop; practise 20 journal entries on paper."], ["Tue", "Create ledger accounts (FIAM) and opening balances (FMOB) in test company."], ["Wed", "Cost centers, currencies and exchange rates; GST/HSN set-up."], ["Thu", "Post simple vouchers: ATPY payment, ATRV receipt, ATJV journal, ATCV contra. View ledger & trial balance."], ["Fri", "Review: tie your trial balance; fix any imbalance."]],
+                hands: "Set up 15 ledgers + 3 cost centers, post 10 vouchers of 4 types, and prove the trial balance totals.",
+                deliver: "Mini chart-of-accounts + posted vouchers + trial balance printout.",
+                check: ["Debit/credit for a sale, a purchase, a payment", "What is FIAS for?", "Difference between a cost center and a ledger account"]
+            },
+            {
+                n: 3, title: "Master data: items, parties, locations, units", phase: "Foundation",
+                goal: "Own the master data that every transaction depends on and learn why bad masters break everything.",
+                f: ["Material master: item types, groups, UoM, HSN, valuation and stock flags", "Business partner master: vendors vs customers, locations, GST registration, payment terms", "Warehouses, bins, locations, makes/brands, attributes", "Master-data governance: duplicate control, authorization, inactivation"],
+                a: ["Material Master (MMMM): codes, grade, UoM, HSN, item type/nature, tracking flags, authorization", "Vendor / Customer Card, vendor location detail (GST, address, currency)", "Country (CUCM), State (SMSM), City (ADCT), Location (MDLM), Warehouse, Unit master, Make Master (MMMK)", "Terms & Conditions (MTCG), Payment Terms, Item Standard Rate (CISR)", "Custom Field (ADCF) – add extra fields to forms", "Document Number Setting (SDNS) – numbering code, start no., padding, frequency"],
+                days: [["Mon", "Item concepts; create 10 items of different types (raw, FG, service, capital)."], ["Tue", "Create 3 vendors, 3 customers with locations and GST details."], ["Wed", "Warehouses, units, locations, makes; set terms & payment terms."], ["Thu", "Document numbering (SDNS) and a custom field (ADCF); see them on a transaction screen."], ["Fri", "Authorize all masters; peer-review each other's data."]],
+                hands: "Build a mini 'Test Company' dataset: 10 items, 3 vendors, 3 customers, 2 warehouses, numbering for every module you will use.",
+                deliver: "Master-data checklist with screenshots of each completed master.",
+                check: ["Which master fields are mandatory for GST invoices?", "Why must an item have HSN/UoM before any purchase?", "How does SDNS change a document number?"]
+            },
+            {
+                n: 4, title: "Configuration, security & control framework", phase: "Foundation",
+                goal: "Understand how SpectrumERP controls who does what, approvals, and corrections.",
+                f: ["Segregation of duties, maker-checker, approval hierarchies", "Authorization limits and workflows (document based vs attribute/amount based)", "Audit trail, cancellation vs reversal, period locks", "Notifications and escalation"],
+                a: ["User Master (SSUM), Role Master (SSRM), Form Backlog Entry (SBLD), Temp Role Assignment (UTRA), Backup/Restore (BKRS)", "Multi Authorization Setting (MACS), Document Authorization Limit Setting (DALS), Approval Matrix (EAPM)", "Authorization utilities by document: SOUA (Sales Order), PPOA (Purchase Order), IGUA (Gate Entry)", "Notification Rule User Wise (NRUW), Auto Mail User Setting (AMUS), Mail To (NEMT), SMS Template (MDST)", "Corrections: Change Voucher Status (FCVS), Document Cancellation (AUDC), status-change utilities in the Utility module"],
+                days: [["Mon", "Roles and rights: create a role, assign to a user, test visible menus."], ["Tue", "Configure a 2-level authorization on Purchase Order using MACS/DALS."], ["Wed", "Run the maker-checker flow: user A saves, user B authorizes; test rejection."], ["Thu", "Notifications, auto-mail, temp role; cancellation and status-change utilities."], ["Fri", "Review; write a one-page 'control framework' for the company."]],
+                hands: "Set an amount-based approval (e.g., PO > ₹1,00,000 needs 2 approvers) and prove it with two test users.",
+                deliver: "Approval matrix document + screenshots of the test run.",
+                check: ["Why can an authorized document not be edited?", "How do you correct a wrongly authorized voucher?", "Difference between temp role and role master change"]
+            },
+            {
+                n: 5, title: "Inventory fundamentals & stock transactions", phase: "Core cycles",
+                goal: "Learn how stock is tracked in lots and what each stock transaction does.",
+                f: ["Stock vs consumption items, capital vs revenue, reserved stock", "Valuation methods, rate vs cost, stock movement types", "Lot/batch/serial tracking; bins; expiry", "Reorder logic, lead/safety days, consumption patterns, budgets", "Physical verification and adjustments; month-end stock lock"],
+                a: ["Opening stock: Single Item Opening (IOBS), Multi Item Opening (IMIO)", "Material Request (IDMR), Material Issue (IMMI), Material Return (IMMR), Raw Material Issue (IGMI)", "Stock Transfer (IMST), Inter-Unit Stock Transfer (IUST)", "Gate Pass Out (MGPO) / In (MGPI)", "Physical Stock Verification (IPSV), Stock Adjustment (MMSA), Stock Value Adjustment (MSVA)", "Planning settings: MPMS, IMPS, OIDS Indent Default Setting, OICP Consumption Pattern, OLSS lead/safety days; Budget (ADBC)", "Reports: stock ledger, stock summary, ageing"],
+                days: [["Mon", "Stock concepts; enter opening stock for 10 items in 2 warehouses."], ["Tue", "Material request → issue → return; check lot balances after each."], ["Wed", "Stock transfer between warehouses and between units; gate pass out/in."], ["Thu", "Physical verification and adjustment; understand the stock monthly lock."], ["Fri", "Planning settings and budgets; review with mentor."]],
+                hands: "Run 15 stock transactions and reconcile closing stock by report vs your manual calculation.",
+                deliver: "Stock reconciliation sheet (opening + in − out = closing) with report evidence.",
+                check: ["What does 'reserved' stock mean?", "When does an issue actually reduce stock (status)?", "How does physical verification produce an adjustment?"]
+            },
+            {
+                n: 6, title: "Procure-to-Pay (1): Request to Purchase Order", phase: "Core cycles",
+                goal: "Run the sourcing half of the purchase cycle and understand agreements and amendments.",
+                f: ["Procurement process: need → source → negotiate → order", "Indent (purchase requisition), RFQ, quotation, comparative statement, PO", "Rate contracts/agreements, service & subcontract orders", "Budget checks, vendor evaluation, terms & taxes on a PO"],
+                a: ["Purchase Request (MMPR) with budget check; Indent NMI Approval (MINA); status changes in Utility (IMCS)", "Material RFQ (PRFQ) / Service RFQ (SRFQ)", "Quotation (POMQ) / Revised Quotation (PORQ) / Service Quotation (SCVQ)", "Comparative Statement (PMCS) and Material Comparative Statement (EXCS)", "Purchase Order (PMPO): lines, taxes, payment terms, delivery schedule, indent links", "PO Amendment (PMPA), Material Agreement (PMPC), PO Follow-up (POFU)", "Service Order (SCSO) / Service Agreement (PSCA); Freight Order (PUFO)"],
+                days: [["Mon", "Procurement theory; create a purchase request with budget check."], ["Tue", "RFQ to 3 vendors; enter 3 quotations."], ["Wed", "Comparative statement; choose the winning vendor; raise PO."], ["Thu", "Authorize the PO (2-level); amend the PO (PMPA) and see the amendment number."], ["Fri", "Agreements, service orders; review."]],
+                hands: "Take a requirement for 5 items from request to authorized PO with an amendment.",
+                deliver: "Flow diagram with document numbers at every step + notes on every status.",
+                check: ["Which table/document links a PO back to the indent?", "What changes in an amendment and what does downstream use?", "When is an agreement better than a PO?"]
+            },
+            {
+                n: 7, title: "Procure-to-Pay (2): Receipt to Payment", phase: "Core cycles",
+                goal: "Complete the cycle: receive goods, inspect, book the bill, and pay the supplier.",
+                f: ["Three-way match: PO – receipt – invoice", "Goods receipt, inspection, rejection, replacement", "Accrual/provision, input tax credit, TDS on payment", "Accounts payable, advance to supplier, payment run, bank guarantee"],
+                a: ["Gate Entry (IMGE) → Material Receipt Note (IGRN) with accepted / rejected / replaceable quantities", "Inspection Intimation (GRII), Inspection Entry (IMIE), Go-Ahead (GAHL)", "Service Receipt Note (SCMR) for services/subcontracting", "Bill Entry (BNME) / Purchase Voucher (ATPV); Supplementary Invoice (FISI)", "Supplier Advance Request (FMAR) / Supplier Advance (FMAP); Bank Guarantee (FMBG)", "Payment Request (FIPR) → Payment Advice (FIPA) → Payment Voucher (ATPY); Cheque Print (FICP)", "Advance Adjustment (FGAA); GRN deletion reverses gate-entry links, provisions and excise postings"],
+                days: [["Mon", "Gate entry against the PO; GRN with partial acceptance and rejection."], ["Tue", "Inspection and authorization of the GRN; check stock and finance posting."], ["Wed", "Book the purchase bill; match with PO and GRN; apply TDS."], ["Thu", "Payment request → advice → payment; cheque printing; supplier advance."], ["Fri", "Review: trace every document and ledger entry for one PO."]],
+                hands: "Complete a PO with partial delivery in two lots, one rejection, one bill, one part-payment and one advance adjustment.",
+                deliver: "Document trail sheet (PO → gate entry → GRN → bill → payment) with ledger/stock impact for each.",
+                check: ["What happens to stock when a GRN is authorized?", "What if nothing is accepted – is a bill still needed?", "What does deleting a GRN reverse?"]
+            },
+            {
+                n: 8, title: "Order-to-Cash (1): Enquiry to Sales Order", phase: "Core cycles",
+                goal: "Handle the commercial front end of a sale: enquiry, pricing, order, agreement and amendments.",
+                f: ["Sales process: lead → enquiry → quotation → order", "Pricing, discounts, taxes, payment terms, credit control", "Sales agreements vs one-off orders; order amendments", "Customer master, agents and commission; CRM funnel"],
+                a: ["CRM: Lead (CRLM), Opportunity (CROP), Contacts (CRCD), Case (CRCE), Task (CRTD), CRM Dashboard (CRDB)", "Customer Enquiry (ENQR) and Quotation / revised quotation; discount set-up (ESDS, ERQD)", "Sales Order / Sales Agreement (SDSO) with order amendments; Approval Matrix (EAPM)", "Sales order authorization utility (SOUA); status change (CSAS Sales Agreement Change Status)", "Delivery Order (DODO) and DO Amendment (DODR) where used", "Reports: order book, pending orders, customer-wise sales"],
+                days: [["Mon", "Sales concepts; capture a lead and convert to an opportunity."], ["Tue", "Create enquiry and quotation; revise the quotation."], ["Wed", "Convert to sales order; set payment terms and taxes."], ["Thu", "Amend the order (qty/price); authorize; check order book report."], ["Fri", "Review; role-play customer negotiation."]],
+                hands: "Run a customer from lead to an authorized order with one price revision and one amendment.",
+                deliver: "Sales-cycle diagram with the documents created and approvals needed.",
+                check: ["Difference between quotation revision and order amendment", "What data does the order pass to production and dispatch?", "How are agents/commissions handled?"]
+            },
+            {
+                n: 9, title: "Order-to-Cash (2): Dispatch to Receipt", phase: "Core cycles",
+                goal: "Deliver, invoice and collect: the physical and financial completion of a sale.",
+                f: ["Dispatch planning, delivery, e-way bill, transport", "Invoicing: tax, commercial (export), proforma, service invoices; revenue recognition", "Accounts receivable, ageing, collection, advances, sales return / credit note", "Reconciliation of receipts to invoices"],
+                a: ["Dispatch planning → Dispatch Challan (SDDC) with lot reservation and serial detail; change dispatch location (DCDV)", "Tax Invoice (SDEI), Service/Tax Invoice (SDSI), Commercial Invoice (GECI / ERCI) incl. export LUT", "Sales Voucher (ATSV) – the accounting entry for the invoice; GST Advance Receipt (FARP)", "Receipt Request (FIRR) → Receipt Voucher (ATRV); Reference Reconciliation (FBRR); Advance Adjustment (FGAA)", "Sales return, credit/debit notes (ATCN / ATDN), bank guarantee, DD handling (CDDR, CDDS, FDDP)", "AMC / service business (EROS): AMC quotation, renewal, revenue recognition (AMRR), service invoice", "Reports: sales register, debtor ageing, GST output"],
+                days: [["Mon", "Dispatch planning and challan from an authorized order; check stock reservation."], ["Tue", "Raise the tax invoice; view the sales voucher and ledger impact."], ["Wed", "Receive a part payment; adjust advance; reconcile references."], ["Thu", "Sales return and credit note; export invoice with LUT."], ["Fri", "Review with finance; ageing and GST reports."]],
+                hands: "Dispatch an order in two challans, invoice both, collect one in full and one in part, then process a return.",
+                deliver: "Full order-to-cash trail with ledger impact and debtor ageing printout.",
+                check: ["What does the challan reserve/reduce and when?", "Link between challan, invoice and voucher", "How is a part payment shown in ageing?"]
+            },
+            {
+                n: 10, title: "Plan-to-Produce & Quality", phase: "Core cycles",
+                goal: "Understand how demand turns into production, consumption and finished goods.",
+                f: ["BOM, routing/resources, revisions; make vs buy", "Planning: requirements, lead times, shortages", "Shop floor: work orders, job cards, issue, production entry, scrap/rejection", "Costing & valuation of WIP and finished goods; subcontracting; inspection & quality"],
+                a: ["Bill Of Material (PBOM / BOMV), Bill Of Resource (PBOR), Revised BOM (BOMR), Import BOM (IBOM), Change BOM Status (CBSU)", "Production Planning Sheet (PMPL), Material Planning (PPMP / MMMP), Process Material Planning (MPMP)", "Work Order (PSWO) and Material Issue (IMMI / IGMI)", "Job Card (PPJC) and Job Card Authorization (MJCR)", "Production Entry (PSPE); batch/process: Batch Order (BPBO), Recipe (MPRM), Batch Production Entry (BPPE), Packing", "Finished Goods Valuation (FFGV); Finished Product Opening (IFPO)", "Quality: Inspection Plan (QMIP) → Order (QMIO) → Lot (QMIL) → Result (QMIR) → Sampling Result (QMSR)", "Links: BOM and job card reference the sales-order amendment; subcontract job work via service orders"],
+                days: [["Mon", "Define a 3-level BOM; revise it; understand BOM status."], ["Tue", "Planning sheet and material requirements; identify shortages."], ["Wed", "Work order; issue material; create job cards and authorize."], ["Thu", "Production entry; finished goods into stock; rejection handling."], ["Fri", "Quality inspection cycle; review costing."]],
+                hands: "Produce 10 units of a 3-level product from a sales order; reconcile consumption vs BOM.",
+                deliver: "Production trail: BOM → WO → issue → job card → entry → FG stock → dispatch.",
+                check: ["What does a BOM revision change?", "When is raw material actually consumed?", "How does production link back to the sales order?"]
+            },
+            {
+                n: 11, title: "Finance deep-dive: posting, reconciliation, close & compliance", phase: "Advanced",
+                goal: "Understand how every operational document becomes an accounting entry and how to close the books.",
+                f: ["Auto-posting: source document → voucher; accrual vs cash", "Bank and party reconciliation; ageing; interest", "Fixed assets lifecycle and depreciation; expense management", "Statutory: GST returns, TDS/TCS, excise legacy; month- and year-end close", "Financial reports: ledger, trial balance, day book, cash flow, MIS"],
+                a: ["Voucher entry components: cost center, reference, GST detail, quantity-wise detail; Finance Transaction Posting (FITP)", "Bank Reconciliation (FBRS), Bank Journal (FIBP), Cash Journal (FICJ), Reverse Voucher (ATRJ), Recurring Voucher (FIRV)", "Assets: Opening (AMAO) → Capitalization (AMCA) → Depreciation (AMAD) → Disposal (AMDA)", "Expense: Policy (EXEP) → Advance (EXAD) → Entry (EXEN) → Approval (EXAP)", "LC (FILC), Bill of Exchange (FBOE), Interest Calculator (FAIC)", "File GST Return (FGST), Cenvat/credit utilization (FICU) where applicable; Statutory reports", "Reports module: Account Ledger, Trial Balance, Group Summary, Day Book, Cash Flow (BSCF)", "Control: stock locking, Change Voucher Status (FCVS)"],
+                days: [["Mon", "Trace 5 source documents (GRN, bill, challan, invoice, payment) to their vouchers."], ["Tue", "Bank reconciliation with a sample statement; reference reconciliation."], ["Wed", "Fixed asset lifecycle and depreciation run; expense claim flow."], ["Thu", "GST return preparation; TDS; statutory reports."], ["Fri", "Mock month-end close checklist."]],
+                hands: "Do a mock month-end close: locks, reconciliations, depreciation, GST return, trial balance sign-off.",
+                deliver: "Month-end close checklist with evidence.",
+                check: ["Which master tells the system which ledger to debit for a GRN?", "How do you correct a wrong posting after authorization?", "What must be reconciled before closing the month?"]
+            },
+            {
+                n: 12, title: "Payroll, EAM, Project & capstone (UAT)", phase: "Advanced",
+                goal: "Understand the remaining modules at overview level and prove end-to-end mastery in a capstone.",
+                f: ["HR & payroll: attendance, leave, OT, salary structure, statutory (PF/ESI), settlement", "Maintenance: preventive vs breakdown, work orders, service contracts", "Project accounting: WBS, budgets, milestones", "How to write test cases, run UAT, document processes"],
+                a: ["Payroll: Attendance Process (P006), Register (P007), Duty Roster (P021), Manual Attendance (P043), Leave Allotment (P037) / Process (P041), OT Process (P049), Generate Other Salary (P031), Bonus (P008), Arrear (P005), PF Challan (P050), ESI Challan (P025), PF Voucher (P051), Settlement (P022), Gratuity (P032); employee portal for leave", "EAM: Equipment Master (EAEM), Maintenance Schedule (EAMS), Request (EARQ), Order (EAMO), Reporting (EAMP), Order Closing (EAOC); Service Contract (ESCO), Service Call (EASC), Customer Service Invoice (CSSI); Trip Sheet (EMTS), Fuel (EAFC)", "Project: Definition (PSPD), WBS (PWBS), Budget (PSBP), Requirements (WBRQ), Gross Requirement Calc (PGRC), Material Planning (PSMP), Milestone (PRMS)", "Others: Weigh Bridge, Dispensary, DMS, LMS, Task Management as relevant"],
+                days: [["Mon", "Payroll cycle on 5 test employees: attendance → leave → salary → challans."], ["Tue", "EAM: maintenance request to closed order; service contract."], ["Wed", "Project: WBS, budget, material planning and issue."], ["Thu", "Capstone: run an end-to-end scenario (procure → produce → sell → pay → report)."], ["Fri", "UAT presentation, test-case library, mentor sign-off."]],
+                hands: "Capstone: buy raw material, produce, sell, collect, post, reconcile, and produce the trial balance for the period.",
+                deliver: "Capstone report + 30 reusable test cases + process document of your most complex flow.",
+                check: ["Where does payroll hit finance?", "How does a maintenance order consume stock?", "Can you demo the whole cycle without help?"]
+            }
+        ];
+
+        var ASSESS = ["Explain the 5 business cycles and name the documents in each", "Set up a company's masters, numbering and approvals from scratch", "Run a full Procure-to-Pay cycle and show its stock and ledger impact", "Run a full Order-to-Cash cycle including a part payment and a return", "Run a make-to-order production cycle linked to a sales order", "Trace any document to its voucher and explain the posting", "Perform bank and reference reconciliation and a mock month-end close", "Diagnose a wrong status/posting and use the correct correction utility", "Write test cases and a process document for a new requirement"];
+
+        var KEY = 'spectrum-functional-v1', S = {}; try { S = JSON.parse(localStorage.getItem(KEY) || '{}') } catch (e) { }
+        function save() { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) { } }
+        function li(a) { return a.map(function (x) { return '<li>' + x + '</li>' }).join('') }
+        function chk(id, txt) { return '<li><label><input type="checkbox" data-k="' + id + '"> ' + txt + '</label></li>' }
+
+        var W = document.getElementById('weeks'), NV = document.getElementById('navweeks'), TL = document.getElementById('tl');
+        WEEKS.forEach(function (w) {
+            var id = 'w' + w.n;
+            NV.insertAdjacentHTML('beforeend', '<a href="#' + id + '" id="nav' + w.n + '">Week ' + w.n + ' · ' + w.title.split(/[:&,(]/)[0] + '</a>');
+            TL.insertAdjacentHTML('beforeend', '<a href="#' + id + '"><b>Week ' + w.n + '</b>' + w.title + '</a>');
+            var rows = w.days.map(function (d, i) { return '<tr><td class="d">' + d[0] + '</td><td><label><input type="checkbox" data-k="' + id + 'd' + i + '"> ' + d[1] + '</label></td></tr>' }).join('');
+            W.insertAdjacentHTML('beforeend',
+                '<section class="card week" id="' + id + '">' +
+                '<div class="phase">' + w.phase + '</div>' +
+                '<h2>Week ' + w.n + ' · ' + w.title + '</h2>' +
+                '<p class="lead" style="margin:4px 0 10px"><b>Goal:</b> ' + w.goal + '</p>' +
+                '<div class="cols"><div class="box f"><b class="t">ERP fundamentals to learn</b><ul>' + li(w.f) + '</ul></div>' +
+                '<div class="box a"><b class="t">SpectrumERP application flow</b><ul>' + li(w.a) + '</ul></div></div>' +
+                '<h3>Day-by-day</h3><table>' + rows + '</table>' +
+                '<h3>Hands-on scenario</h3><p>' + w.hands + '</p>' +
+                '<h3>Deliverable</h3><p>' + w.deliver + '</p>' +
+                '<h3>Checkpoint questions</h3><ul class="chk">' + w.check.map(function (c, i) { return chk(id + 'c' + i, c) }).join('') + '</ul>' +
+                '</section>');
+        });
+        var A = document.getElementById('assessList');
+        ASSESS.forEach(function (t, i) { A.insertAdjacentHTML('beforeend', chk('as' + i, t)) });
+
+        var boxes = [].slice.call(document.querySelectorAll('input[data-k]'));
+        function upd() {
+            var d = boxes.filter(function (b) { return b.checked }).length, p = Math.round(100 * d / boxes.length);
+            document.getElementById('pb').style.width = p + '%';
+            document.getElementById('pt').textContent = p + '% (' + d + '/' + boxes.length + ')';
+            WEEKS.forEach(function (w) {
+                var bs = boxes.filter(function (b) { return b.dataset.k.indexOf('w' + w.n + 'd') === 0 || b.dataset.k.indexOf('w' + w.n + 'c') === 0 });
+                document.getElementById('nav' + w.n).className = bs.length && bs.every(function (b) { return b.checked }) ? 'done' : '';
+            });
+        }
+        boxes.forEach(function (b) { b.checked = !!S[b.dataset.k]; b.addEventListener('change', function () { S[b.dataset.k] = b.checked; save(); upd() }) });
+        upd();
+    </script>
+</body>
+
+</html>
