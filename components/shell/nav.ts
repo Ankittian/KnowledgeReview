@@ -4,14 +4,12 @@ import {
   Layers,
   MessageSquare,
   MessagesSquare,
-  MessageSquareWarning,
   Search,
   Settings2,
   ShieldCheck,
-  Stethoscope,
+  GalleryHorizontalEnd,
   Trophy,
   Users,
-  UsersRound,
   type LucideIcon,
   Network,
 } from "lucide-react";
@@ -28,17 +26,15 @@ export const MAIN_NAV: NavItem[] = [
   { href: "/today", label: "Today", icon: Layers, description: "Review today’s flashcards" },
   { href: "/progress", label: "Progress", icon: BarChart3, description: "Your streak and knowledge by area" },
   { href: "/leaderboard", label: "Leaderboard", icon: Trophy, description: "Points from correct answers" },
-  { href: "/browse", label: "Browse", icon: Search, description: "Search and study every card" },
+  { href: "/browse", label: "Browse cards", icon: Search, description: "Search and study every card" },
 ];
 
 /** Admin + reviewer sections. `adminOnly` items are hidden from reviewers. */
 export const ADMIN_NAV: (NavItem & { adminOnly?: boolean })[] = [
-  { href: "/admin/health", label: "What needs change", icon: Stethoscope, description: "Flagged knowledge, worst first" },
-  { href: "/admin/feedback", label: "Feedback", icon: MessageSquareWarning, description: "Triage suggested corrections" },
-  { href: "/admin/team", label: "Team knowledge", icon: UsersRound, description: "Knowledge and coverage per employee" },
-  { href: "/admin/graph", label: "Knowledge graph", icon: Network, adminOnly: true, description: "Explore the Neo4j knowledge graph" },
-  { href: "/admin/users", label: "Users", icon: Users, adminOnly: true, description: "Approve sign-ups, roles and access" },
+  { href: "/admin/people", label: "People", icon: Users, adminOnly: true, description: "Accounts, roles and what each employee knows" },
   { href: "/admin/chats", label: "All chats", icon: MessagesSquare, adminOnly: true, description: "Every assistant conversation" },
+  { href: "/admin/review", label: "Card Feedbacks", icon: GalleryHorizontalEnd, description: "Flagged cards and suggested corrections, worst first" },
+  { href: "/admin/graph", label: "Knowledge graph", icon: Network, adminOnly: true, description: "Explore the Neo4j knowledge graph" },
   { href: "/admin/settings", label: "Settings", icon: Settings2, adminOnly: true, description: "Daily limit, banner, email and exports" },
 ];
 

@@ -9,6 +9,7 @@ import { getDb } from "@/db/client";
 import { cardFeedback, roleIdOf, roles, users } from "@/db/schema";
 import { requireRole, revokeUserSessions } from "@/lib/auth/session";
 import { audit } from "@/lib/events";
+import { loadFlaggers } from "@/lib/reports";
 import { ANNOUNCEMENT_MAX_LENGTH, ANNOUNCEMENT_TONES, DAILY_LIMIT_MAX, DAILY_LIMIT_MIN, getAnnouncement, setAnnouncement, setDailyCardLimit } from "@/lib/settings";
 import { ANSWER_ROLES } from "@/lib/chat/config";
 import { setAnswerRole, setCanUseKgNew } from "@/lib/chat/service";
@@ -27,12 +28,12 @@ export async function approveUser(fd: FormData) {
     .where(and(eq(users.id, id), eq(users.status, "pending")))
     .returning({ id: users.id });
   if (!approved.length) {
-    revalidatePath("/admin/users");
+    revalidatePath("/admin/people");
     return;
   }
   await revokeUserSessions(id); // nothing from before the approval stays valid
   await audit(db, actor.id, "user_approved", "user", id, { role });
-  revalidatePath("/admin/users");
+  revalidatePath("/admin/people");
 }
 
 export async function setUserStatus(fd: FormData) {
@@ -44,7 +45,7 @@ export async function setUserStatus(fd: FormData) {
   await db.update(users).set({ status }).where(eq(users.id, id));
   if (status === "disabled") await revokeUserSessions(id);
   await audit(db, actor.id, status === "disabled" ? "user_disabled" : "user_enabled", "user", id);
-  revalidatePath("/admin/users");
+  revalidatePath("/admin/people");
 }
 
 export async function setUserRole(fd: FormData) {
@@ -60,7 +61,7 @@ export async function setUserRole(fd: FormData) {
     .where(eq(users.id, id));
   await revokeUserSessions(id); // new permissions on next sign-in
   await audit(db, actor.id, "user_role_changed", "user", id, { role });
-  revalidatePath("/admin/users");
+  revalidatePath("/admin/people");
 }
 
 /**
@@ -88,7 +89,7 @@ export async function deleteUser(fd: FormData) {
     await tx.delete(users).where(eq(users.id, id)); // cascades: decks, review schedule, sessions
   });
   await audit(db, actor.id, "user_deleted", "user", id, { username: target.username, displayName: target.displayName });
-  revalidatePath("/admin/users");
+  revalidatePath("/admin/people");
 }
 
 /**
@@ -107,7 +108,7 @@ export async function resetUserPassword(fd: FormData): Promise<{ password?: stri
   await db.update(users).set({ passwordHash: await hashPassword(password) }).where(eq(users.id, id));
   await revokeUserSessions(id);
   await audit(db, actor.id, "admin_password_reset", "user", id);
-  revalidatePath("/admin/users");
+  revalidatePath("/admin/people");
   return { password };
 }
 
@@ -119,7 +120,7 @@ export async function setUserAnswerRole(fd: FormData) {
   const db = await getDb();
   await setAnswerRole(db, id, role);
   await audit(db, actor.id, "user_answer_role_changed", "user", id, { answerRole: role });
-  revalidatePath("/admin/users");
+  revalidatePath("/admin/people");
 }
 
 /**
@@ -137,7 +138,7 @@ export async function setUserKgNewAccess(fd: FormData) {
     await setCanUseKgNew(db, id, allowed);
     await audit(db, actor.id, "user_kg_new_access_changed", "user", id, { old: target.was, new: allowed });
   }
-  revalidatePath("/admin/users");
+  revalidatePath("/admin/people");
 }
 
 export async function resolveFeedback(fd: FormData) {
@@ -162,8 +163,27 @@ export async function resolveFeedback(fd: FormData) {
     })
     .where(eq(cardFeedback.id, id));
   await audit(db, actor.id, "feedback_resolved", "feedback", String(id), { status, note, commit });
-  revalidatePath("/admin/feedback");
-  revalidatePath("/admin/health");
+  revalidatePath("/admin/review", "layout");
+}
+
+/**
+ * Accept or reject a card that was marked "Needs fix" without a written suggestion. There is no row to update, so one is
+ * recorded for each flagging answer (category "other", no text), already resolved. The card then leaves the open list.
+ */
+export async function resolveFlag(fd: FormData) {
+  const { user: actor } = await requireRole(["admin"]);
+  const cardId = z.string().min(1).max(200).parse(fd.get("cardId"));
+  const status = z.enum(["accepted", "rejected"]).parse(fd.get("status"));
+  const note = z.string().max(2000).optional().parse((fd.get("note") as string) || undefined);
+  const db = await getDb();
+  const pending = (await loadFlaggers(db, [cardId])).filter((f) => !f.has_feedback);
+  if (pending.length) {
+    await db.insert(cardFeedback).values(
+      pending.map((f) => ({ reviewId: f.review_id, userId: f.user_id, cardVersionId: f.version_id, category: "other" as const, status, resolutionNote: note ?? null, resolvedBy: actor.id, resolvedAt: new Date() })),
+    );
+  }
+  await audit(db, actor.id, "flag_resolved", "card", cardId, { status, note, flaggers: pending.length });
+  revalidatePath("/admin/review", "layout");
 }
 
 export async function saveDailyCardLimit(fd: FormData) {
