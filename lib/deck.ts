@@ -80,13 +80,16 @@ export async function loadDeckPools(
   const lim = Math.max(size * 3, 30);
   const ids = (rows: { card_id: string }[]) => rows.map((r) => r.card_id);
 
+  // Today only offers cards this user has never answered (in the deck or in Browse): a repeat cannot score again.
+  const answeredBefore = (col: ReturnType<typeof sql>) =>
+    sql`NOT EXISTS (SELECT 1 FROM card_reviews r JOIN card_versions rv ON rv.id = r.card_version_id WHERE r.user_id = ${userId} AND rv.card_id = ${col})`;
   const due = await query<{ card_id: string }>(
     db,
     sql`SELECT s.card_id FROM review_schedule s JOIN cards c ON c.id = s.card_id
-        WHERE s.user_id = ${userId} AND s.due_date <= ${today}::date AND c.status = 'active' AND ${audienceIn(sql`c.audience`, audiences)}
+        WHERE s.user_id = ${userId} AND s.due_date <= ${today}::date AND c.status = 'active' AND ${audienceIn(sql`c.audience`, audiences)} AND ${answeredBefore(sql`s.card_id`)}
         ORDER BY s.due_date, s.box, md5(s.card_id || ${seed}) LIMIT ${lim}`,
   );
-  const unseen = sql`NOT EXISTS (SELECT 1 FROM review_schedule s WHERE s.user_id = ${userId} AND s.card_id = ch.card_id)`;
+  const unseen = sql`NOT EXISTS (SELECT 1 FROM review_schedule s WHERE s.user_id = ${userId} AND s.card_id = ch.card_id) AND ${answeredBefore(sql`ch.card_id`)}`;
   const moduleFirst = module ? sql`coalesce(ch.module = ${module}, false) DESC,` : sql``;
   const priority = await query<{ card_id: string }>(
     db,
@@ -168,7 +171,17 @@ export async function getOrCreateDeck(
     .limit(1);
 
   let deckCardIds = deck ? await loadDeckCardIds(db, deck.id) : [];
-  const activeOpen = deck ? await activeUnanswered(db, deckCardIds, answeredCards, audiences) : 0;
+  // cards in today's deck that were answered on an earlier day or in Browse are not offered again
+  const stale = new Set<string>();
+  if (deckCardIds.length) {
+    const prior = await db
+      .select({ cardId: cardVersions.cardId })
+      .from(cardReviews)
+      .innerJoin(cardVersions, eq(cardVersions.id, cardReviews.cardVersionId))
+      .where(and(eq(cardReviews.userId, user.id), inArray(cardVersions.cardId, deckCardIds)));
+    for (const r of prior) if (!answeredCards.has(r.cardId)) stale.add(r.cardId);
+  }
+  const activeOpen = deck ? await activeUnanswered(db, deckCardIds, new Set([...answeredCards, ...stale]), audiences) : 0;
   const remaining = dailyLimit - answeredToday;
   if ((!deck || activeOpen === 0) && remaining > 0) {
     const seed = crypto.randomUUID();
@@ -234,6 +247,7 @@ export async function getOrCreateDeck(
     const r = byId.get(id);
     if (!r || r.status !== "active" || !r.audience || !audiences.includes(r.audience)) continue;
     const isAnswered = answeredCards.has(id);
+    if (stale.has(id)) continue;
     if (!isAnswered && open-- <= 0) continue;
     out.push({
       v: r.v,
