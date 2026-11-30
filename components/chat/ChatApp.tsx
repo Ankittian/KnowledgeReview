@@ -125,7 +125,7 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
   const [input, setInput] = useState("");
   const [newRole, setNewRole] = useState<AnswerRole>(myRole);
   // KB for the next new chat: always starts on the default (D18); sent with the first message only (D1).
-  const [newKb, setNewKb] = useState<KbSource>("spectrumerp");
+  const [newKb, setNewKb] = useState<KbSource>(canUseKgNew ? "spectrumerp_new" : "spectrumerp"); // SpectrumERP-new is the default for those who may use it
   const [kgNewOk, setKgNewOk] = useState(canUseKgNew);
   const [readOnly, setReadOnly] = useState<KbReadOnlyState | null>(readOnlyState(initialActive?.readOnly));
   const [live, setLive] = useState<Live | null>(null);
@@ -329,7 +329,7 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
     setLive(null);
     setActive(null);
     setReadOnly(null);
-    setNewKb("spectrumerp");
+    setNewKb(kgNewOk ? "spectrumerp_new" : "spectrumerp");
     setMessages([]);
     setInput("");
     setBanner(null);

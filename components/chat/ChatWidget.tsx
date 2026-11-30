@@ -63,8 +63,8 @@ export function ChatWidget({ myRole, canUseKgNew = false }: { myRole: AnswerRole
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [convId, setConvId] = useState<string | null>(null);
-  // KB of the chat being started: defaults to SpectrumERP, sent with the first message only, fixed afterwards (D1, D18).
-  const [kb, setKb] = useState<KbSource>("spectrumerp");
+  // KB of the chat being started: defaults to SpectrumERP-new when the user may use it (else SpectrumERP), sent with the first message only, fixed afterwards (D1, D18).
+  const [kb, setKb] = useState<KbSource>(canUseKgNew ? "spectrumerp_new" : "spectrumerp");
   const [kgNewOk, setKgNewOk] = useState(canUseKgNew);
   const [chatKb, setChatKb] = useState<KbSource>("spectrumerp");
   const [readOnly, setReadOnly] = useState<KbReadOnlyState | null>(null);
