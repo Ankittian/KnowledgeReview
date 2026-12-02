@@ -220,10 +220,11 @@ export function ChatWidget({ myRole, canUseKgNew = false }: { myRole: AnswerRole
             exit={{ scale: 0, opacity: 0 }}
             transition={{ type: "spring", stiffness: 400, damping: 28 }}
             onClick={() => setOpen(true)}
-            className="fixed right-5 bottom-28 z-40 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg ring-4 ring-primary/20 transition-shadow hover:shadow-xl hover:ring-primary/30 md:bottom-8"
+            type="button"
+            className="fixed right-2 bottom-[calc(10rem+env(safe-area-inset-bottom))] z-40 flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg ring-4 ring-primary/20 transition-shadow hover:shadow-xl hover:ring-primary/30 md:right-5 md:bottom-8 md:size-14"
             aria-label="Open assistant chat"
           >
-            <MessageSquare className="size-6" />
+            <MessageSquare className="size-5 md:size-6" />
             {messages.length > 0 && (
               <span className="absolute -top-1 -right-1 flex size-5 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground">
                 {messages.filter((m) => m.sender === "assistant" && m.status === "ok").length}
