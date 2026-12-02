@@ -4,7 +4,7 @@ import { KgClientError, kgGraphName } from "./client";
 import * as oldGraph from "./graph";
 import * as newGraph from "./graph-new";
 
-type Endpoint = "overview" | "search" | "nodes" | "node" | "expand" | "edges" | "paths" | "code";
+type Endpoint = "overview" | "search" | "nodes" | "node" | "expand" | "edges" | "edge" | "paths" | "code";
 const bad = (message: string): never => { throw new KgClientError("bad_request", message); };
 const required = (p: URLSearchParams, key: string) => p.get(key)?.trim() || bad(`Missing ${key}`);
 const integer = (p: URLSearchParams, key: string, fallback: number, min = 1) => {
@@ -35,6 +35,7 @@ export async function graphRoute(req: Request, endpoint: Endpoint): Promise<Resp
         result = await graph.expand(ids, list(p, "rel"), direction, list(p, "label"), integer(p, "limit", 25), cursor); break;
       }
       case "edges": result = await graph.edges(required(p, "type"), integer(p, "limit", 50), integer(p, "skip", 0, 0)); break;
+      case "edge": result = await graph.edgeDetail(required(p, "source"), required(p, "type"), required(p, "target")); break;
       case "paths": {
         const exclude = p.get("excludeDerived") ?? "0"; if (exclude !== "0" && exclude !== "1") bad("Invalid excludeDerived");
         result = await graph.paths(required(p, "from"), required(p, "to"), integer(p, "maxHops", 6), integer(p, "k", 3), exclude === "1"); break;

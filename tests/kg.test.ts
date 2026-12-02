@@ -214,6 +214,28 @@ describe("SpectrumERP-new adapter", () => {
     const [first, second] = s.cypher(); expect(first.args.params).toMatchObject({ skip: 0, limit: 4 }); expect(second.args.params).toMatchObject({ skip: 2, limit: 2 });
     expect(first.args.query).toContain("-[r:`READS`]->"); expect(first.args.query).toContain("k <> 'evidence'");
   });
+  it("reads one relationship with all its properties; falls back to one property per call when the row is too large", async () => {
+    configure(); const { g } = await load();
+    const ends = ["TB:a.InvLotDetail", "Table", "InvLotDetail", "", "TB:b.PackSlipMain", "Table", "PackSlipMain", "Pack slips"];
+    let whole = true;
+    const s = newServer((name, args) => {
+      if (name !== "run_cypher") return standard(name, args);
+      if (args.query.includes("keys(r)")) return args.params.target === "TB:gone" ? { rows: [] } : { rows: [{ ends, keys: ["owner", "findings"] }] };
+      if (args.query.includes("properties(r)")) return whole ? { rows: [{ props: { owner: "wb", findings: ["{\"kind\":\"direct\"}"] } }] } : { rows: [], truncated: true, dropped: 1 };
+      return args.params.key === "owner" ? { rows: [{ v: "wb" }] } : { rows: [], dropped: 1 };
+    });
+    const r = await g.edgeDetail("TB:a.InvLotDetail", "READS", "TB:b.PackSlipMain");
+    expect(r.edge).toMatchObject({ source: "TB:a.InvLotDetail", type: "READS", target: "TB:b.PackSlipMain", props: { owner: "wb", findings: ["{\"kind\":\"direct\"}"] } });
+    expect(r.source).toMatchObject({ id: "TB:a.InvLotDetail", label: "Table", name: "InvLotDetail" }); expect(r.target).toMatchObject({ name: "PackSlipMain", summary: "Pack slips" });
+    expect(r.omitted).toBeUndefined();
+    const q = s.cypher()[0].args; expect(q.query).toContain("MATCH (a:`Table` {id: $source})-[r:`READS`]->(b:`Table` {id: $target})"); expect(q.params).toMatchObject({ source: "TB:a.InvLotDetail", target: "TB:b.PackSlipMain" });
+    whole = false;
+    const big = await g.edgeDetail("TB:a.InvLotDetail", "READS", "TB:b.PackSlipMain");
+    expect(big.edge.props).toEqual({ owner: "wb" }); expect(big.omitted).toEqual(["findings"]);
+    await expect(g.edgeDetail("TB:a.InvLotDetail", "READS", "TB:gone")).rejects.toMatchObject({ code: "not_found" });
+    await expect(g.edgeDetail("TB:a", "NOPE", "TB:b")).rejects.toMatchObject({ code: "bad_request" });
+    await expect(g.edgeDetail("XX:a", "READS", "TB:b")).rejects.toMatchObject({ code: "not_found" });
+  });
   it("finds shortest paths with read-only Cypher: 6 hops max, params for ids, derived filter", async () => {
     configure(); const { g } = await load();
     const s = newServer((name, args) => {

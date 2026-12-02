@@ -21,6 +21,7 @@
  *   GET /edges?type=HAS_STEP&limit=50&skip=0       -> KgGraph              (sample links of one relationship type)
  *   GET /paths?from=a&to=b&maxHops=6&k=3&excludeDerived=1
  *                                                   -> KgGraph              (shortest paths, merged)
+ *   GET /edge?source=a&type=X&target=b             -> KgEdgeDetail         (one relationship with all its properties)
  *   GET /code?graph=new&id=SP:x&start=1            -> KgCode               (new graph only: read-only source text)
  *
  * Errors: non-2xx with body KgError. 400 bad_request, 401/403 auth, 404 not_found,
@@ -119,6 +120,16 @@ export interface KgNodeDetail {
   /** `props` is always present here: every property, long code fields cut by the server. */
   node: KgNode & { props: Record<string, unknown> };
   hopHints: KgHopHint[];
+}
+
+/** One relationship with every property it holds, and its two end nodes. */
+export interface KgEdgeDetail {
+  /** `props` is always present here: every property of the relationship (may be empty). */
+  edge: KgEdge & { props: Record<string, unknown> };
+  source: KgNode;
+  target: KgNode;
+  /** Properties too large for the server to return; their names only. */
+  omitted?: string[];
 }
 
 /** Source text of one node (new graph, read-only). `code` carries the server's own line numbers. */

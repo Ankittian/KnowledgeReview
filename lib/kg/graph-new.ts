@@ -1,5 +1,5 @@
 import { callTool, KgClientError, kgConfigured } from "./client";
-import type { KgCode, KgEdge, KgGraph, KgHopHint, KgLabelInfo, KgNode, KgNodeDetail, KgNodePage, KgOverview, KgRelInfo } from "./types";
+import type { KgCode, KgEdge, KgEdgeDetail, KgGraph, KgHopHint, KgLabelInfo, KgNode, KgNodeDetail, KgNodePage, KgOverview, KgRelInfo } from "./types";
 
 /**
  * Explorer adapter for SpectrumERP-new (D12, D14-D16), behind the same contract as graph.ts. Read-only: describe_graph,
@@ -160,6 +160,32 @@ export async function edges(type: string, limit = 50, skip = 0): Promise<KgGraph
     const x = edge(String(aid), type, String(bid), Object.fromEntries((props as [string, unknown][]) ?? [])); es.set(x.id, x);
   }
   return { nodes: [...ns.values()], edges: [...es.values()], truncated: more };
+}
+/**
+ * One relationship (source)-[type]->(target) with all its properties. The server drops a row longer than its reply cap
+ * (~12k characters), so when the whole property map does not come back, each property is read on its own and any that
+ * is still too large is listed in `omitted`.
+ */
+export async function edgeDetail(source: string, type: string, target: string): Promise<KgEdgeDetail> {
+  const [a, b] = [labelOf(source), labelOf(target)];
+  await Promise.all([validate([type], "relationship"), validate([a, b], "label")]);
+  const match = `MATCH (a:\`${a}\` {id: $source})-[r:\`${type}\`]->(b:\`${b}\` {id: $target}) WITH a, b, r LIMIT 1`, ids = { source, target };
+  const head = (await cypher(`${match} RETURN [a.id, labels(a)[0], coalesce(a.name, a.id), left(coalesce(a.purpose, ''), 200), b.id, labels(b)[0], coalesce(b.name, b.id), left(coalesce(b.purpose, ''), 200)] AS ends, keys(r) AS keys`, ids, 1)).rows?.[0] as Row | undefined;
+  if (!head) throw new KgClientError("not_found", "Relationship not found");
+  const keys: string[] = head.keys ?? [];
+  let props: Row | undefined = keys.length ? (await cypher(`${match} RETURN properties(r) AS props`, ids, 1)).rows?.[0]?.props : {};
+  const omitted: string[] = [];
+  if (!props) {
+    props = {};
+    const values = await Promise.all(keys.map(key => cypher(`${match} RETURN r[$key] AS v`, { ...ids, key }, 1).then(d => d.rows?.[0] as Row | undefined)));
+    keys.forEach((key, i) => { if (values[i]) props![key] = values[i]!.v; else omitted.push(key); });
+  }
+  const [aid, alabel, aname, asummary, bid, blabel, bname, bsummary] = head.ends as unknown[];
+  return {
+    edge: { id: JSON.stringify([source, type, target]), source, type, target, props, ...(props.derived === true ? { derived: true } : {}) },
+    source: node({ id: aid, type: alabel, name: aname, purpose: asummary }), target: node({ id: bid, type: blabel, name: bname, purpose: bsummary }),
+    ...(omitted.length ? { omitted } : {}),
+  };
 }
 /** Shortest paths by read-only Cypher (the server has no find_paths): at most 6 hops, a few paths, 35 s (D14). */
 export async function paths(from: string, to: string, maxHops = 6, k = 3, excludeDerived = false): Promise<KgGraph> {

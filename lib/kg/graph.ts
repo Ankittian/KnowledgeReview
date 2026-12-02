@@ -1,5 +1,5 @@
 import { callTool, KgClientError } from "./client";
-import type { KgEdge, KgGraph, KgHopHint, KgLabelInfo, KgNode, KgNodeDetail, KgNodePage, KgOverview, KgRelInfo } from "./types";
+import type { KgEdge, KgEdgeDetail, KgGraph, KgHopHint, KgLabelInfo, KgNode, KgNodeDetail, KgNodePage, KgOverview, KgRelInfo } from "./types";
 
 type Row = Record<string, any>; // MCP tool responses are dynamically shaped.
 const derivedTypes = new Set(["CALLS_SP", "USES_TABLE", "SHARES_TABLE", "PERSISTED_IN"]);
@@ -65,6 +65,14 @@ export async function edges(type: string, limit = 50, skip = 0): Promise<KgGraph
   const ns = new Map<string, KgNode>(); const es = new Map<string, KgEdge>();
   for (const r of rows.slice(0, n)) { ns.set(r.aid, node({ id: r.aid, label: r.alabel, name: r.aname })); ns.set(r.bid, node({ id: r.bid, label: r.blabel, name: r.bname })); const e = edge(r.aid, type, r.bid, r.props); es.set(e.id, e); }
   return { nodes: [...ns.values()], edges: [...es.values()], truncated: rows.length > n };
+}
+/** One relationship (source)-[type]->(target) with all its properties. */
+export async function edgeDetail(source: string, type: string, target: string): Promise<KgEdgeDetail> {
+  await validate([type], "relationship");
+  const [r] = await cypher("MATCH (a:Searchable {id: $source})-[r]->(b:Searchable {id: $target}) WHERE type(r) = $type RETURN a.id AS aid, a.kind AS alabel, coalesce(a.name, a.title, a.id) AS aname, a.summary AS asummary, b.id AS bid, b.kind AS blabel, coalesce(b.name, b.title, b.id) AS bname, b.summary AS bsummary, properties(r) AS props LIMIT 1", { source, target, type }, 1);
+  if (!r) throw new KgClientError("not_found", "Relationship not found");
+  const props: Row = r.props ?? {};
+  return { edge: { ...edge(r.aid, type, r.bid, props), props }, source: node({ id: r.aid, label: r.alabel, name: r.aname, summary: r.asummary }), target: node({ id: r.bid, label: r.blabel, name: r.bname, summary: r.bsummary }) };
 }
 export async function paths(from: string, to: string, maxHops = 6, k = 3, excludeDerived = false): Promise<KgGraph> {
   const data = await callTool<Row>("find_paths", { from_id: from, to_id: to, max_hops: clamp(maxHops, 6, 8), k: clamp(k, 3, 10), exclude_derived: excludeDerived }, { timeoutMs: 35_000 });
