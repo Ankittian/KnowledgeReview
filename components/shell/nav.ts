@@ -52,6 +52,7 @@ export function sectionFor(path: string): { group: string | null; label: string 
   if (isActive(path, "/profile") || isActive(path, "/account")) return { group: null, label: "Profile" };
   const a = ADMIN_NAV.find((i) => isActive(path, i.href));
   if (a) return { group: "Admin", label: a.label };
+  if (path === ADMIN_ROOT.href) return { group: null, label: ADMIN_ROOT.label };
   const m = MAIN_NAV.find((i) => isActive(path, i.href));
   return { group: null, label: m?.label ?? "Knowledge Review" };
 }
