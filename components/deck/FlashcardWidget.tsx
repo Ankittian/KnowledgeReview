@@ -3,8 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, ChevronLeft, Flame, Layers, X } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { ArrowRight, ChevronRight, Flame, Layers } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
@@ -15,8 +15,6 @@ export interface FlashcardWidgetProps {
   total: number;
   /** Current streak */
   streak: number;
-  /** Whether the user has answered at least one card today */
-  answeredToday: boolean;
   /** Preview of the first unanswered card front text, if any */
   nextCardFront?: string | null;
 }
@@ -31,14 +29,9 @@ export function FlashcardWidget({ remaining, total, streak, nextCardFront }: Fla
   const circ = 87.96; // circumference of r=14 circle
 
   return (
-    <motion.aside
-      initial={{ opacity: 0, x: 24 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ type: "spring", stiffness: 340, damping: 32 }}
-      className="hidden xl:block shrink-0 self-start sticky top-4 w-14"
-    >
-      {/* the slot above keeps the pill's width in the layout; the panel is positioned over the page so expanding it displaces nothing */}
-      <div className="absolute top-0 right-0 z-30">
+    <aside aria-label="Flashcards" className="relative my-1 w-11 shrink-0 sm:mt-3 sm:w-12 xl:mt-4 xl:w-14">
+      {/* Keep a fixed-width slot so expansion can overlay chat without moving it. */}
+      <div className="pointer-events-none absolute inset-y-0 right-0 z-30 flex items-start justify-end">
         <AnimatePresence mode="wait" initial={false}>
           {collapsed ? (
             /* ── Collapsed: icon pill ── */
@@ -48,15 +41,16 @@ export function FlashcardWidget({ remaining, total, streak, nextCardFront }: Fla
               animate={{ opacity: 1, scale: 1, x: 0 }}
               exit={{ opacity: 0, scale: 0.85, x: 16 }}
               transition={{ type: "spring", stiffness: 400, damping: 30 }}
-              className="flex flex-col items-center gap-2 rounded-2xl border bg-card p-2 shadow-card ring-1 ring-foreground/[0.07]"
+              className="pointer-events-auto flex max-h-full w-11 flex-col items-center gap-2 overflow-y-auto rounded-xl bg-card shadow-card ring-1 ring-foreground/[0.07] sm:w-12 sm:p-0.5 xl:w-14 xl:rounded-2xl xl:p-2"
             >
               {/* Expand */}
               <Tooltip>
                 <TooltipTrigger
                   render={
                     <button
+                      type="button"
                       onClick={() => setCollapsed(false)}
-                      className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors hover:bg-primary/20"
+                      className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors hover:bg-primary/20 xl:size-9"
                       aria-label="Expand flashcard widget"
                     />
                   }
@@ -74,7 +68,7 @@ export function FlashcardWidget({ remaining, total, streak, nextCardFront }: Fla
                   <TooltipTrigger
                     render={
                       <div
-                        className="relative flex size-9 cursor-default items-center justify-center"
+                        className="relative hidden size-9 shrink-0 cursor-default items-center justify-center sm:flex [@media(max-height:450px)]:hidden"
                         aria-label={`${done} of ${total} cards done`}
                       />
                     }
@@ -108,7 +102,7 @@ export function FlashcardWidget({ remaining, total, streak, nextCardFront }: Fla
                 <TooltipTrigger
                   render={
                     <div
-                      className="flex size-9 cursor-default flex-col items-center justify-center gap-0.5"
+                      className="hidden size-9 shrink-0 cursor-default flex-col items-center justify-center gap-0.5 xl:flex [@media(max-height:450px)]:hidden"
                       aria-label={`${streak}-day streak`}
                     />
                   }
@@ -127,7 +121,7 @@ export function FlashcardWidget({ remaining, total, streak, nextCardFront }: Fla
                   render={
                     <Link
                       href="/today"
-                      className="flex size-9 items-center justify-center rounded-xl border bg-background text-muted-foreground shadow-sm transition-colors hover:bg-accent hover:text-foreground"
+                      className="hidden size-9 shrink-0 items-center justify-center rounded-xl border bg-background text-muted-foreground shadow-sm transition-colors hover:bg-accent hover:text-foreground xl:flex [@media(max-height:450px)]:hidden"
                       aria-label="Go to flashcards"
                     />
                   }
@@ -147,29 +141,30 @@ export function FlashcardWidget({ remaining, total, streak, nextCardFront }: Fla
               animate={{ opacity: 1, scale: 1, x: 0 }}
               exit={{ opacity: 0, scale: 0.95, x: 16 }}
               transition={{ type: "spring", stiffness: 340, damping: 30 }}
-              className="w-64 overflow-hidden rounded-2xl border bg-card shadow-card ring-1 ring-foreground/[0.07]"
+              className="pointer-events-auto max-h-full w-[min(14rem,calc(100vw-1rem))] shrink-0 overflow-y-auto overscroll-contain rounded-2xl border bg-card shadow-card ring-1 ring-foreground/[0.07] sm:w-60 xl:w-64"
             >
               {/* Header */}
-              <div className="flex items-center gap-2 border-b bg-muted/40 px-3.5 py-2.5">
+              <div className="sticky top-0 flex items-center gap-2 border-b bg-card px-3 py-2 xl:px-3.5 xl:py-2.5">
                 <Layers className="size-4 text-primary" />
                 <span className="flex-1 text-sm font-semibold">Today's Flashcards</span>
                 <Tooltip>
                   <TooltipTrigger
                     render={
                       <button
+                        type="button"
                         onClick={() => setCollapsed(true)}
                         className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                         aria-label="Collapse flashcard widget"
                       />
                     }
                   >
-                    <ChevronLeft className="size-3.5" />
+                    <ChevronRight className="size-3.5" />
                   </TooltipTrigger>
                   <TooltipContent className="text-xs">Collapse</TooltipContent>
                 </Tooltip>
               </div>
 
-              <div className="space-y-3 p-3.5">
+              <div className="space-y-2 p-3 xl:space-y-3 xl:p-3.5">
                 {/* Progress bar */}
                 {total > 0 && (
                   <div className="space-y-1.5">
@@ -222,41 +217,6 @@ export function FlashcardWidget({ remaining, total, streak, nextCardFront }: Fla
           )}
         </AnimatePresence>
       </div>
-    </motion.aside>
-  );
-}
-
-/* Mobile version: compact banner shown above the chat */
-export function FlashcardBanner({ remaining, total, streak }: Pick<FlashcardWidgetProps, "remaining" | "total" | "streak">) {
-  const [dismissed, setDismissed] = useState(false);
-  if (dismissed || remaining === 0) return null;
-  const done = total - remaining;
-  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-
-  return (
-    <div className="mx-3 mb-2 flex shrink-0 items-center gap-3 rounded-xl border bg-card px-3 py-2 shadow-sm ring-1 ring-foreground/[0.06] xl:hidden [@media(max-height:450px)]:hidden">
-      <Layers className="size-4 shrink-0 text-primary" />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="font-medium">Flashcards</span>
-          <span className="text-muted-foreground tabular-nums">
-            {done}/{total} · {pct}%
-          </span>
-        </div>
-        <div className="mt-1 h-1 overflow-hidden rounded-full bg-muted">
-          <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${pct}%` }} />
-        </div>
-      </div>
-      <div className="flex items-center gap-1.5">
-        <Flame className="size-3.5 text-warning" />
-        <span className="text-xs font-semibold tabular-nums">{streak}</span>
-      </div>
-      <Link href="/today" className={cn(buttonVariants({ size: "sm", variant: "default" }), "h-7 shrink-0 px-2.5 text-xs")}>
-        Review
-      </Link>
-      <Button variant="ghost" size="icon" className="size-6 shrink-0" onClick={() => setDismissed(true)} aria-label="Dismiss">
-        <X className="size-3" />
-      </Button>
-    </div>
+    </aside>
   );
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ChatApp } from "@/components/chat/ChatApp";
-import { FlashcardWidget, FlashcardBanner } from "@/components/deck/FlashcardWidget";
+import { FlashcardWidget } from "@/components/deck/FlashcardWidget";
 import { requireUser } from "@/lib/auth/session";
 import { getDb } from "@/db/client";
 import { todayStr } from "@/lib/dates";
@@ -19,7 +19,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
 
   const db = await getDb();
   const today = todayStr();
-  const [deck, { streak, answeredToday }] = await Promise.all([
+  const [deck, { streak }] = await Promise.all([
     getOrCreateDeck(db, session.user, today, session.sessionId),
     getStreak(db, session.user.id, today),
   ]);
@@ -27,16 +27,12 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   const nextCard = deck.cards.find((c) => !deck.answered.includes(c.v));
 
   return (
-    <div className="flex min-h-0 flex-1 gap-4 pr-4">
-      <div className="flex min-w-0 flex-1 flex-col">
-        <FlashcardBanner remaining={remaining} total={deck.cards.length} streak={streak} />
-        <ChatApp key={id} {...data} />
-      </div>
+    <div className="flex min-h-0 flex-1 gap-1 pr-1 sm:gap-2 sm:pr-2 xl:gap-4 xl:pr-4">
+      <ChatApp key={id} {...data} />
       <FlashcardWidget
         remaining={remaining}
         total={deck.cards.length}
         streak={streak}
-        answeredToday={answeredToday}
         nextCardFront={nextCard?.front ?? null}
       />
     </div>

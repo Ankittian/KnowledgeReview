@@ -445,7 +445,7 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
   );
 
   return (
-    <div data-chat-viewport className="flex min-h-0 flex-1 bg-background">
+    <div data-chat-viewport className="flex min-h-0 min-w-0 flex-1 bg-background">
       {/* chat list: collapsible panel on desktop, sheet on phones */}
       <aside
         className={cn(
@@ -678,7 +678,7 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
           >
             <textarea
               ref={inputRef}
-              className="max-h-48 min-h-[40px] flex-1 resize-none bg-transparent py-2.5 text-[15px] outline-none placeholder:text-muted-foreground"
+              className="max-h-48 min-h-[40px] min-w-0 flex-1 resize-none bg-transparent py-2.5 text-[15px] outline-none placeholder:text-muted-foreground"
               rows={1}
               placeholder={readOnly ? "This chat is read-only" : "Ask a question about SpectrumERP…"}
               disabled={!!readOnly}
