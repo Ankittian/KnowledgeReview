@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowUp,
@@ -74,6 +74,7 @@ interface Props {
   conversations: ConvItem[];
   active: { id: string; title: string; roleUsed: AnswerRole; kbSource: KbSource; readOnly: KbReadOnly | null } | null;
   messages: Msg[];
+  flashcardWidget: ReactNode;
   isAdmin: boolean;
   myRole: AnswerRole;
   /** Admin, or a user an admin approved, and SpectrumERP-new is configured (D2, D18). */
@@ -120,7 +121,7 @@ async function api<T>(url: string, init?: RequestInit & { json?: unknown }): Pro
   return data;
 }
 
-export function ChatApp({ conversations: initialConvs, active: initialActive, messages: initialMessages, isAdmin, myRole, canUseKgNew }: Props) {
+export function ChatApp({ conversations: initialConvs, active: initialActive, messages: initialMessages, flashcardWidget, isAdmin, myRole, canUseKgNew }: Props) {
   const [convs, setConvs] = useState(initialConvs);
   const [active, setActive] = useState(initialActive);
   const [messages, setMessages] = useState<Msg[]>(initialMessages);
@@ -576,10 +577,13 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
           )}
         </header>
 
-        <div ref={scrollRef} onScroll={onScroll} className="thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-6 md:px-6 [@media(max-height:450px)]:py-0" data-testid="messages">
+        <div ref={scrollRef} onScroll={onScroll} className="thin-scroll grid min-h-0 flex-1 content-start gap-2 overflow-y-auto overscroll-contain px-3 pt-1 pb-6 @lg/chat-pane:grid-cols-[minmax(0,1fr)_auto] @lg/chat-pane:gap-x-4 md:px-6 [@media(max-height:450px)]:pb-0" data-testid="messages">
+          <div className="col-start-1 row-start-1 self-start justify-self-end @lg/chat-pane:sticky @lg/chat-pane:top-1 @lg/chat-pane:col-start-2">
+            {flashcardWidget}
+          </div>
           {messages.length === 0 ? (
             <motion.div
-              className="mx-auto mt-6 max-w-xl text-center sm:mt-12"
+              className="col-start-1 row-start-2 mx-auto mt-3 w-full min-w-0 max-w-xl text-center @lg/chat-pane:row-start-1 sm:mt-7"
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
@@ -613,7 +617,7 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
               </div>
             </motion.div>
           ) : (
-            <ol className="mx-auto max-w-3xl space-y-6">
+            <ol className="col-start-1 row-start-2 mx-auto w-full min-w-0 max-w-3xl space-y-6 pt-2 @lg/chat-pane:row-start-1">
               {messages.map((m) =>
                 m.sender === "user" ? (
                   <motion.li
