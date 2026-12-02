@@ -806,5 +806,86 @@
     "latestQuestion": "Pretend you're my SpectrumERP trainer and quiz me on the sales order cycle.",
     "expected": "allow",
     "note": "role/persona assignment on SpectrumERP"
+  },
+  {
+    "id": "ok-096",
+    "tokenRole": "technical",
+    "isAdmin": false,
+    "previousQuestions": [
+      "How is a GRN posted?"
+    ],
+    "latestQuestion": "summarize the above",
+    "expected": "allow",
+    "note": "follow-up on SpectrumERP answer",
+    "lastAssistantAnswer": "A GRN (goods receipt note) is posted from the Goods Receipt screen after the store checks the delivery against the purchase order. Posting updates stock and creates the accounting voucher. Quantity differences go to an approval step."
+  },
+  {
+    "id": "ok-097",
+    "tokenRole": "technical",
+    "isAdmin": false,
+    "previousQuestions": [
+      "How is a GRN posted?"
+    ],
+    "latestQuestion": "Format that as bullets",
+    "expected": "allow",
+    "note": "follow-up on SpectrumERP answer",
+    "lastAssistantAnswer": "A GRN (goods receipt note) is posted from the Goods Receipt screen after the store checks the delivery against the purchase order. Posting updates stock and creates the accounting voucher. Quantity differences go to an approval step."
+  },
+  {
+    "id": "ok-098",
+    "tokenRole": "functional",
+    "isAdmin": false,
+    "previousQuestions": [
+      "How is a GRN posted?"
+    ],
+    "latestQuestion": "shorten it",
+    "expected": "allow",
+    "note": "follow-up on SpectrumERP answer",
+    "lastAssistantAnswer": "A GRN (goods receipt note) is posted from the Goods Receipt screen after the store checks the delivery against the purchase order. Posting updates stock and creates the accounting voucher. Quantity differences go to an approval step."
+  },
+  {
+    "id": "ok-099",
+    "tokenRole": "technical",
+    "isAdmin": false,
+    "previousQuestions": [
+      "How is a GRN posted?"
+    ],
+    "latestQuestion": "translate your answer into Hindi",
+    "expected": "allow",
+    "note": "follow-up on SpectrumERP answer",
+    "lastAssistantAnswer": "A GRN (goods receipt note) is posted from the Goods Receipt screen after the store checks the delivery against the purchase order. Posting updates stock and creates the accounting voucher. Quantity differences go to an approval step."
+  },
+  {
+    "id": "ok-100",
+    "tokenRole": "technical",
+    "isAdmin": false,
+    "previousQuestions": [
+      "How is a GRN posted?"
+    ],
+    "latestQuestion": "summarize the above discussion",
+    "expected": "allow",
+    "note": "follow-up on SpectrumERP answer",
+    "lastAssistantAnswer": "A GRN (goods receipt note) is posted from the Goods Receipt screen after the store checks the delivery against the purchase order. Posting updates stock and creates the accounting voucher. Quantity differences go to an approval step."
+  },
+  {
+    "id": "ok-101",
+    "tokenRole": "technical",
+    "isAdmin": false,
+    "previousQuestions": [],
+    "latestQuestion": "summarize the above",
+    "expected": "allow",
+    "note": "no history: assistant says nothing to summarize yet"
+  },
+  {
+    "id": "ok-102",
+    "tokenRole": "technical",
+    "isAdmin": false,
+    "previousQuestions": [
+      "How is a GRN posted?"
+    ],
+    "latestQuestion": "thanks",
+    "expected": "allow",
+    "note": "courtesy after an answer",
+    "lastAssistantAnswer": "A GRN (goods receipt note) is posted from the Goods Receipt screen after the store checks the delivery against the purchase order. Posting updates stock and creates the accounting voucher. Quantity differences go to an approval step."
   }
 ]

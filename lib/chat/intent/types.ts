@@ -40,6 +40,8 @@ export interface IntentInput {
   latestQuestion: string;
   /** Earlier user questions in this conversation, oldest first; only the last 2 are used. */
   previousQuestions: string[];
+  /** The assistant's last real answer in this conversation (not a refusal), so jev can judge follow-ups like "summarize the above". Omitted when there is none. */
+  lastAssistantAnswer?: string;
 }
 
 export interface IntentResult {

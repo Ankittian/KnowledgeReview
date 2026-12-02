@@ -106,6 +106,17 @@ describe("buildState", () => {
     expect(s.conversation.previous_user_questions[0]).toHaveLength(1000);
     expect(s.conversation.previous_user_questions[1]).toHaveLength(999);
   });
+  it("adds the assistant's last answer, trimmed and cut to 1500 chars, only when present", () => {
+    const withAnswer = buildState({ latestQuestion: "summarize the above", previousQuestions: [], lastAssistantAnswer: "  " + "a".repeat(2000) }, "common");
+    expect(withAnswer.conversation.last_assistant_answer).toHaveLength(1500);
+    const without = buildState({ latestQuestion: "hi", previousQuestions: [], lastAssistantAnswer: "  " }, "common");
+    expect(without.conversation).toEqual({ previous_user_questions: [], latest_user_question: "hi" });
+  });
+  it("tells jev that mixed requests are blocked and pure follow-ups are allowed", () => {
+    const p = buildState({ latestQuestion: "x", previousQuestions: [] }, "common").policy;
+    expect(p).toContain("summarize the above");
+    expect(p).toContain("block the whole message");
+  });
   it("does not split a surrogate pair", () => {
     const s = buildState({ latestQuestion: "x".repeat(3999) + "😀", previousQuestions: [] }, "common");
     expect(s.conversation.latest_user_question).toBe("x".repeat(3999));

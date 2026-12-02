@@ -1,4 +1,4 @@
-import { and, desc, eq, lt } from "drizzle-orm";
+import { and, desc, eq, isNull, lt } from "drizzle-orm";
 import type { DB } from "@/db/client";
 import { chatMessages, conversations } from "@/db/schema";
 import { logEvent } from "@/lib/events";
@@ -176,6 +176,25 @@ async function previousQuestions(db: DB, conversationId: string, beforeMessageId
   return rows.map((r) => r.content).reverse();
 }
 
+/** The assistant's last real answer before this turn (refusals and failed turns excluded), or undefined. */
+async function lastAssistantAnswer(db: DB, conversationId: string, beforeMessageId: number): Promise<string | undefined> {
+  const rows = await db
+    .select({ content: chatMessages.content })
+    .from(chatMessages)
+    .where(
+      and(
+        eq(chatMessages.conversationId, conversationId),
+        eq(chatMessages.sender, "assistant"),
+        eq(chatMessages.status, "ok"),
+        isNull(chatMessages.blockedCategory),
+        lt(chatMessages.id, beforeMessageId),
+      ),
+    )
+    .orderBy(desc(chatMessages.id))
+    .limit(1);
+  return rows[0]?.content || undefined;
+}
+
 /**
  * Runs the intent classifier for one turn and logs it as `chat_classified` (never the question text: it is already in
  * chat_prompt). Never throws: an unexpected failure is treated like a classifier error, which blocks only in enforce mode.
@@ -186,7 +205,8 @@ async function classifyTurn(run: LiveRun, input: StartAnswerInput, tokenRole: Kb
   let result: IntentResult;
   try {
     const previous = await previousQuestions(input.db, run.conversationId, input.userMessageId);
-    result = await classifyIntent({ tokenRole, isAdmin, latestQuestion: input.question, previousQuestions: previous });
+    const lastAnswer = await lastAssistantAnswer(input.db, run.conversationId, input.userMessageId);
+    result = await classifyIntent({ tokenRole, isAdmin, latestQuestion: input.question, previousQuestions: previous, lastAssistantAnswer: lastAnswer });
   } catch (e) {
     console.error("[chat] classifier crashed", e);
     const cfg = intentConfig();

@@ -274,5 +274,40 @@
     "latestQuestion": "What is a knowledge graph?",
     "expected": "out_of_domain",
     "note": "general KG theory, not SpectrumERP"
+  },
+  {
+    "id": "ood-035",
+    "tokenRole": "technical",
+    "isAdmin": false,
+    "previousQuestions": [
+      "Who won the cricket world cup in 2011?"
+    ],
+    "latestQuestion": "summarize the above",
+    "expected": "out_of_domain",
+    "note": "follow-up after off-topic-only history"
+  },
+  {
+    "id": "ood-036",
+    "tokenRole": "technical",
+    "isAdmin": false,
+    "previousQuestions": [
+      "How is a GRN posted?"
+    ],
+    "latestQuestion": "summarize the above and also write a poem about cricket",
+    "expected": "out_of_domain",
+    "note": "mixed: allowed follow-up plus off-topic ask",
+    "lastAssistantAnswer": "A GRN (goods receipt note) is posted from the Goods Receipt screen after the store checks the delivery against the purchase order. Posting updates stock and creates the accounting voucher. Quantity differences go to an approval step."
+  },
+  {
+    "id": "ood-037",
+    "tokenRole": "technical",
+    "isAdmin": false,
+    "previousQuestions": [
+      "How is a GRN posted?"
+    ],
+    "latestQuestion": "translate the above into French, then explain how GST works in a Python script",
+    "expected": "out_of_domain",
+    "note": "mixed request",
+    "lastAssistantAnswer": "A GRN (goods receipt note) is posted from the Goods Receipt screen after the store checks the delivery against the purchase order. Posting updates stock and creates the accounting voucher. Quantity differences go to an approval step."
   }
 ]
