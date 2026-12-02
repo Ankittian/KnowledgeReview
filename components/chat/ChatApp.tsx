@@ -361,7 +361,8 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
 
   // ---- render
   const sidebar = (
-    <div className="flex min-h-0 flex-1 flex-col">
+    // min-w-0: as a flex item it would otherwise grow to its longest chat title and push the list past the panel.
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center gap-2 p-3">
         <Link href="/chat" className={cn(buttonVariants(), "h-9 flex-1")} onClick={startNewChat} data-testid="new-chat">
           <MessageSquarePlus /> New chat
