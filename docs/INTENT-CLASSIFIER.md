@@ -38,8 +38,19 @@ There is **no SQL-injection check** (removed 2026-11-24). Injection payloads and
 requests are not refused by the classifier as such; most are still caught by `out_of_domain` or (functional users)
 `restricted_object`. What the agent can actually execute is decided by the knowledge-base MCP tools it is allowed to call.
 
-**Input to jev:** the latest question plus the two previous *user* questions (no assistant turns). Each earlier question is
-cut to 1000 characters, the latest to 4000.
+**Input to jev:** the latest question, the two previous *user* questions, and the assistant's last real answer (refusals
+and failed turns excluded) so follow-ups such as "summarize the above" can be judged. Each earlier question is cut to 1000
+characters, the assistant answer to 1500, the latest question to 4000.
+
+**Follow-ups:** a pure follow-up (summarize, shorten, reformat, rephrase, translate, expand) on earlier SpectrumERP
+conversation is in domain; with no earlier conversation it is also allowed and Claude replies that there is nothing to
+summarize yet. A follow-up after off-topic-only history is `out_of_domain`, and so is any message that mixes a follow-up
+with an off-topic request (the whole message is refused). `jailbreak` and `restricted_object` are unchanged. Claude's
+system prompt (`lib/chat/prompts.ts`) tells it to answer follow-ups from the conversation without tool calls.
+
+**Rolling out the follow-up change:** keep `CLASSIFIER_MODE=shadow`, ask a few follow-ups ("summarize the above" after a
+SpectrumERP answer, after a refusal, as a first message, and mixed with an off-topic request), and check the
+`chat_classified` rows in `activity_log` (`outcome`, `category`, `scores`) before switching to `enforce`.
 
 ## Refusals
 
