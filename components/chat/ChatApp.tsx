@@ -464,7 +464,7 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
   );
 
   return (
-    <div data-chat-viewport className="@container flex min-h-0 min-w-0 flex-1 bg-background [--chat-list-width:clamp(9rem,26cqw,18rem)]">
+    <div data-chat-viewport data-fit-viewport className="@container flex min-h-0 min-w-0 flex-1 bg-background [--chat-list-width:clamp(9rem,26cqw,18rem)]">
       {/* chat list: collapsible panel on desktop, sheet on phones */}
       <aside
         id={listPanelId}

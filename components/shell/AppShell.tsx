@@ -17,13 +17,13 @@ export async function AppShell({ user, needsEmail = false, children }: { user: S
   const sidebarOpen = (await cookies()).get("sidebar_state")?.value !== "false";
 
   return (
-    <SidebarProvider defaultOpen={sidebarOpen} className="max-md:has-[[data-chat-viewport]]:h-dvh max-md:has-[[data-chat-viewport]]:flex-col">
+    <SidebarProvider defaultOpen={sidebarOpen} className="max-md:has-[[data-fit-viewport]]:h-dvh max-md:has-[[data-fit-viewport]]:flex-col">
       <AppSidebar isStaff={isStaff} isAdmin={isAdmin} />
-      <SidebarInset className="min-w-0 has-[[data-chat-viewport]]:min-h-0 has-[[data-chat-viewport]]:overflow-clip md:has-[[data-chat-viewport]]:h-dvh">
+      <SidebarInset className="min-w-0 has-[[data-fit-viewport]]:min-h-0 has-[[data-fit-viewport]]:overflow-clip md:has-[[data-fit-viewport]]:h-dvh">
         <TopBar isStaff={isStaff} isAdmin={isAdmin} />
         {announcement && <AnnouncementBanner announcement={announcement} />}
         {needsEmail && <EmailBanner />}
-        <div className="flex-1 pb-24 has-[[data-chat-viewport]]:flex has-[[data-chat-viewport]]:min-h-0 has-[[data-chat-viewport]]:flex-col has-[[data-chat-viewport]]:pb-0 md:pb-10">
+        <div className="flex-1 pb-24 has-[[data-fit-viewport]]:flex has-[[data-fit-viewport]]:min-h-0 has-[[data-fit-viewport]]:flex-col has-[[data-fit-viewport]]:pb-0 md:pb-10">
           {children}
         </div>
       </SidebarInset>

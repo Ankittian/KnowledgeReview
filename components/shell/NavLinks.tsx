@@ -12,7 +12,7 @@ export function MobileTabBar({ isStaff }: { isStaff: boolean }) {
   const items = isStaff ? [...MAIN_NAV, ADMIN_ROOT] : MAIN_NAV;
   return (
     <nav
-      className="safe-bottom fixed inset-x-0 bottom-0 z-30 shrink-0 border-t bg-background/90 pt-1.5 backdrop-blur-lg group-has-[[data-chat-viewport]]/sidebar-wrapper:static supports-backdrop-filter:bg-background/75 md:hidden"
+      className="safe-bottom fixed inset-x-0 bottom-0 z-30 shrink-0 border-t bg-background/90 pt-1.5 backdrop-blur-lg group-has-[[data-fit-viewport]]/sidebar-wrapper:static supports-backdrop-filter:bg-background/75 md:hidden"
       aria-label="Main"
     >
       <ul className="mx-auto flex max-w-md items-stretch justify-around px-2">
