@@ -578,13 +578,16 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
         </header>
 
         <div ref={scrollRef} onScroll={onScroll} className="thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-6 md:px-6 [@media(max-height:450px)]:pb-0" data-testid="messages">
-          <div className="grid content-start gap-2 pt-1 @lg/chat-pane:grid-cols-[minmax(0,1fr)_auto] @lg/chat-pane:gap-x-4">
-            <div className="col-start-1 row-start-1 self-start justify-self-end @lg/chat-pane:sticky @lg/chat-pane:top-1 @lg/chat-pane:col-start-2">
-              {flashcardWidget}
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-1.5 pt-1 @lg/chat-pane:gap-x-4">
+            <div className={cn(
+              "relative z-10 col-start-2 row-start-1 h-0 w-11 @lg/chat-pane:w-12",
+              messages.length > 0 && "@lg/chat-pane:sticky @lg/chat-pane:top-1",
+            )}>
+              <div className="absolute inset-x-0 top-0">{flashcardWidget}</div>
             </div>
             {messages.length === 0 ? (
               <motion.div
-                className="col-start-1 row-start-2 mx-auto mt-3 w-full min-w-0 max-w-xl text-center @lg/chat-pane:row-start-1 sm:mt-7"
+                className="col-span-2 col-start-1 row-start-1 mx-auto mt-3 w-full min-w-0 max-w-xl text-center @max-[12rem]/chat-pane:col-span-1 sm:mt-7"
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
@@ -618,7 +621,7 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
                 </div>
               </motion.div>
             ) : (
-              <ol className="col-start-1 row-start-2 mx-auto w-full min-w-0 max-w-3xl space-y-6 pt-2 @lg/chat-pane:row-start-1">
+              <ol className="col-start-1 row-start-1 mx-auto w-full min-w-0 max-w-3xl space-y-6 pt-2 wrap-anywhere">
                 {messages.map((m) =>
                   m.sender === "user" ? (
                     <motion.li
