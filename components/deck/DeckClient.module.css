@@ -1,0 +1,103 @@
+.viewport {
+  container: study / size;
+}
+
+.layout {
+  --deck-gap: clamp(0.25rem, 1.5cqh, 0.75rem);
+  --deck-action-height: clamp(2.5rem, 9cqh, 3rem);
+  height: 100%;
+  gap: var(--deck-gap);
+  padding-block: clamp(0.25rem, 1.5cqh, 1rem);
+}
+
+.header {
+  display: grid;
+  gap: 0.5em;
+  font-size: clamp(0.46875rem, calc(1.72cqh - 0.06rem), 0.75rem);
+}
+
+.headerRow,
+.meta {
+  column-gap: 0.65em;
+}
+
+.title {
+  font-size: 2em;
+  line-height: 1.2;
+}
+
+.detail {
+  font-size: 1em;
+  line-height: 1.35;
+}
+
+.badge {
+  height: 2em;
+  gap: 0.35em;
+  padding-inline: 0.65em;
+}
+
+.badge > svg {
+  width: 0.9em !important;
+  height: 0.9em !important;
+}
+
+.progress {
+  gap: 0.75em;
+}
+
+.progressTrack {
+  height: 0.33em;
+}
+
+.session {
+  grid-template-rows: minmax(0, 1fr) var(--deck-action-height);
+  gap: var(--deck-gap);
+}
+
+.stage button {
+  width: clamp(1.75rem, 7cqh, 2rem);
+  height: clamp(1.75rem, 7cqh, 2rem);
+}
+
+.actions button {
+  font-size: clamp(0.6875rem, 2.35cqh, 0.875rem);
+}
+
+@container study (max-height: 30rem) {
+  .actions button {
+    flex-direction: row;
+    gap: 0.25rem;
+    white-space: normal;
+  }
+
+  .actions button svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+}
+
+@container study (max-width: 34rem) {
+  .header {
+    font-size: clamp(0.625rem, 2cqh, 0.75rem);
+  }
+}
+
+@container study (max-height: 14rem) {
+  .layout {
+    --deck-action-height: 2.25rem;
+  }
+
+  .header {
+    grid-template-columns: minmax(0, 1fr) minmax(4rem, 28%);
+    align-items: center;
+  }
+}
+
+@media (max-width: 32rem) {
+  .actions button {
+    flex-direction: column;
+    gap: 0.125rem;
+    padding-block: 0.125rem;
+  }
+}

@@ -16,7 +16,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 import { FeedbackSheet, type FeedbackValue } from "./FeedbackSheet";
 import { READ_LOCK_ENABLED } from "@/lib/cards/spec";
+import { useAnswerReadTime } from "@/hooks/use-answer-read-time";
 import { StatementActions, StatementCard, type StatementAnswer } from "./StatementCard";
+import styles from "./DeckClient.module.css";
 
 interface Props {
   deckId: number | null;
@@ -33,14 +35,6 @@ interface Props {
   answeredToday: boolean;
 }
 
-/** Where the cards sit in the stack: the open card in front, its neighbours behind, smaller, faded and blurred. */
-const SLOT = {
-  "-1": { x: "-34%", y: 14, scale: 0.86, opacity: 0.5, filter: "blur(3px)" },
-  "0": { x: "0%", y: 0, scale: 1, opacity: 1, filter: "blur(0px)" },
-  "1": { x: "34%", y: 14, scale: 0.86, opacity: 0.5, filter: "blur(3px)" },
-} as const;
-type Offset = -1 | 0 | 1;
-
 export function DeckClient({ deckId, date, dateLabel, cards, answered: initialAnswered, answers: initialAnswers, answeredTodayTotal, dailyLimit, streak, answeredToday }: Props) {
   const [answers, setAnswers] = useState<Record<number, StatementAnswer>>(() => ({ ...initialAnswers }));
   // the deck is a row of cards you move along; it opens on the first card that has no answer yet
@@ -51,10 +45,12 @@ export function DeckClient({ deckId, date, dateLabel, cards, answered: initialAn
   const [pending, setPending] = useState(0);
   const [slowSave, setSlowSave] = useState(false);
   const [online, setOnline] = useState(true);
+  const [reviewingCompleted, setReviewingCompleted] = useState(false);
 
   const current = cards[index] as ClientCard | undefined;
   const answeredCount = cards.filter((c) => answers[c.v]).length;
   const allDone = cards.length > 0 && answeredCount === cards.length;
+  const showSummary = allDone && !reviewingCompleted;
   /** the open card already has an answer: it is being looked at again or changed, so there is no read timer */
   const editing = !!current && !!answers[current.v];
   const revealed = useCallback((c: ClientCard) => flipped.has(c.v) || !!answers[c.v], [flipped, answers]);
@@ -68,11 +64,12 @@ export function DeckClient({ deckId, date, dateLabel, cards, answered: initialAn
     return { knew: given.filter((a) => a !== "new").length, missed: given.filter((a) => a === "new").length, flagged: given.filter((a) => a === "incorrect").length };
   }, [cards, answers]);
 
-  // per card, kept while you move around the deck: when it was first shown and how long it has been attended to
+  // Per-card timestamps are retained while moving through the deck.
   const shownAt = useRef(new Map<number, string>());
-  const activeMs = useRef(new Map<number, number>());
-  const lastActivity = useRef(0);
-  const [remainingMs, setRemainingMs] = useState(0);
+  const flippedAt = useRef(new Map<number, string>());
+  const [showingQuestion, setShowingQuestion] = useState(false);
+  const activeMs = useAnswerReadTime(current?.v, !!current && flipped.has(current.v) && !editing && !showingQuestion);
+  const remainingMs = current && !editing && READ_LOCK_ENABLED ? Math.max(0, current.minRead * 1000 - activeMs) : 0;
   const startedRef = useRef(false);
   const shownTracked = useRef(new Set<number>());
   const summaryRef = useRef(false);
@@ -105,8 +102,7 @@ export function DeckClient({ deckId, date, dateLabel, cards, answered: initialAn
   useEffect(() => {
     if (!current) return;
     if (!shownAt.current.has(current.v)) shownAt.current.set(current.v, new Date().toISOString());
-    lastActivity.current = Date.now();
-    setRemainingMs(!answers[current.v] && READ_LOCK_ENABLED ? Math.max(0, current.minRead * 1000 - (activeMs.current.get(current.v) ?? 0)) : 0);
+    setShowingQuestion(false);
     if (!startedRef.current && answeredCount === 0)
       trackEvent("deck_started", null, { size: cards.length, deck_id: deckId, deck_date: date, answered_earlier_today: earlier, daily_limit: dailyLimit });
     startedRef.current = true;
@@ -117,51 +113,12 @@ export function DeckClient({ deckId, date, dateLabel, cards, answered: initialAn
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current?.v]);
 
-  // once a card has an answer there is no timer any more
-  useEffect(() => {
-    if (editing) setRemainingMs(0);
-  }, [editing]);
-
-  // the read-time clock (cards without an answer yet): runs only while the tab is visible and the user is active (input in the last 60 s)
-  useEffect(() => {
-    if (!current || editing) return;
-    const v = current.v;
-    const need = current.minRead * 1000;
-    const bump = () => {
-      lastActivity.current = Date.now();
-    };
-    const evs = ["pointermove", "pointerdown", "keydown", "scroll", "touchstart"] as const;
-    evs.forEach((e) => window.addEventListener(e, bump, { passive: true }));
-    let last = Date.now();
-    const t = setInterval(() => {
-      const now = Date.now();
-      const d = Math.min(now - last, 1000);
-      last = now;
-      if (document.visibilityState === "visible" && now - lastActivity.current <= 60_000) {
-        const total = (activeMs.current.get(v) ?? 0) + d;
-        activeMs.current.set(v, total);
-        if (READ_LOCK_ENABLED) setRemainingMs(Math.max(0, need - total));
-      }
-    }, 250);
-    return () => {
-      clearInterval(t);
-      evs.forEach((e) => window.removeEventListener(e, bump));
-    };
-  }, [current?.v, current?.minRead, editing]);
-
   useEffect(() => {
     if (allDone && !summaryRef.current) {
       summaryRef.current = true;
       trackEvent("deck_summary_viewed", null, { deck_date: date, ...stats });
     }
   }, [allDone, date, stats]);
-
-  const summaryEl = useRef<HTMLDivElement>(null);
-  const wasDone = useRef(allDone);
-  useEffect(() => {
-    if (allDone && !wasDone.current) summaryEl.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    wasDone.current = allDone;
-  }, [allDone]);
 
   const go = useCallback(
     (delta: number) => {
@@ -173,6 +130,7 @@ export function DeckClient({ deckId, date, dateLabel, cards, answered: initialAn
 
   const flip = useCallback(() => {
     if (!current || revealed(current)) return;
+    flippedAt.current.set(current.v, new Date().toISOString());
     setFlipped((prev) => new Set(prev).add(current.v));
     const shown = shownAt.current.get(current.v);
     trackEvent("card_flipped", current.v, { ms: shown ? Date.now() - Date.parse(shown) : null });
@@ -190,9 +148,9 @@ export function DeckClient({ deckId, date, dateLabel, cards, answered: initialAn
         knewIt: kind !== "new",
         verdict: kind === "incorrect" ? "needs_improvement" : "correct",
         shownAt: shownAt.current.get(current.v) ?? null,
-        flippedAt: null,
+        flippedAt: flippedAt.current.get(current.v) ?? null,
         answeredAt: new Date().toISOString(),
-        activeMs: Math.round(activeMs.current.get(current.v) ?? 0),
+        activeMs,
         device: deviceInfo(),
         feedback: fb ? { category: fb.category, suggestedText: fb.suggestedText || null, comment: fb.comment || null } : null,
         ...(editing ? { edit: true } : {}),
@@ -208,7 +166,7 @@ export function DeckClient({ deckId, date, dateLabel, cards, answered: initialAn
       const target = next >= 0 ? next : other;
       if (target >= 0) setIndex(target);
     },
-    [current, date, deckId, editing, cards, index, answers],
+    [current, date, deckId, editing, cards, index, answers, activeMs],
   );
 
   const answerStatement = useCallback(
@@ -216,7 +174,7 @@ export function DeckClient({ deckId, date, dateLabel, cards, answered: initialAn
       if (!current || !revealed(current)) return;
       if (!editing && remainingMs > 0) return; // locked until the read time has passed (first answers only)
       if (editing && answers[current.v] === kind && kind !== "incorrect") return; // already the answer
-      trackEvent("statement_answered", current.v, { answer: kind, active_ms: Math.round(activeMs.current.get(current.v) ?? 0), edit: editing });
+      trackEvent("statement_answered", current.v, { answer: kind, active_ms: activeMs, edit: editing });
       if (kind === "incorrect") {
         setSheetOpen(true);
         trackEvent("feedback_opened", current.v);
@@ -224,7 +182,7 @@ export function DeckClient({ deckId, date, dateLabel, cards, answered: initialAn
       }
       submitStatement(kind);
     },
-    [current, revealed, editing, remainingMs, answers, submitStatement],
+    [current, revealed, editing, remainingMs, answers, submitStatement, activeMs],
   );
 
   const cancelSheet = useCallback(() => {
@@ -235,7 +193,7 @@ export function DeckClient({ deckId, date, dateLabel, cards, answered: initialAn
   // keyboard: Space reveals, 1 / 2 / 3 answer, ← → move along the deck
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (sheetOpen || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (sheetOpen || showSummary || !current || e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target as HTMLElement;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
       const k = e.key.toLowerCase();
@@ -249,9 +207,9 @@ export function DeckClient({ deckId, date, dateLabel, cards, answered: initialAn
         go(1);
         return;
       }
-      if (!current) return;
       if (!revealed(current)) {
         if (k === " " || k === "enter") {
+          if (t?.closest("button, a")) return;
           e.preventDefault();
           flip();
         }
@@ -261,167 +219,143 @@ export function DeckClient({ deckId, date, dateLabel, cards, answered: initialAn
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [sheetOpen, current, revealed, flip, go, answerStatement]);
+  }, [sheetOpen, showSummary, current, revealed, flip, go, answerStatement]);
 
   const progress = dayTotal ? (dayDone / dayTotal) * 100 : 0;
-  // the open card and its neighbours, drawn as a stack
-  const slots = ([-1, 0, 1] as Offset[]).map((off) => ({ off, card: cards[index + off] as ClientCard | undefined })).filter((s): s is { off: Offset; card: ClientCard } => !!s.card);
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-3.5rem-6rem)] w-full max-w-4xl flex-col px-4 pt-3 [--card-h:clamp(288px,calc((100dvh_-_31.5rem)_/_1.18),456px)] sm:pt-4 md:-mb-10 md:h-[calc(100dvh-3.5rem)] md:[--card-h:clamp(288px,calc((100dvh_-_22rem)_/_1.18),504px)]">
-      <div className="mx-auto w-full max-w-xl shrink-0">
-        {/* header */}
-        <div className="mb-2 flex items-end justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-muted-foreground">{dateLabel}</p>
-            <h1 className="text-xl font-semibold tracking-tight">Today’s cards</h1>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <AnimatePresence>
-              {(!online || slowSave) && (
-                <motion.span initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}>
-                  <Tooltip>
-                    <TooltipTrigger render={<Badge variant="outline" className={cn("h-6 gap-1.5 px-2", !online && "border-warning/30 bg-warning/10 text-warning")} />}>
-                      {online ? <Spinner className="size-3" /> : <CloudOff />}
-                      {online ? "Saving" : "Offline"}
-                    </TooltipTrigger>
-                    <TooltipContent>{online ? "Saving your answers" : "Offline: answers are saved on this device and sent when you reconnect"}</TooltipContent>
-                  </Tooltip>
-                </motion.span>
-              )}
-            </AnimatePresence>
-            <Tooltip>
-              <TooltipTrigger render={<Badge variant="outline" className="h-6 gap-1 px-2 font-semibold tabular-nums" />}>
-                <Flame className="text-warning" />
-                <AnimatedNumber value={streak + (!answeredToday && answeredCount > 0 ? 1 : 0)} />
-              </TooltipTrigger>
-              <TooltipContent>Daily streak</TooltipContent>
-            </Tooltip>
-          </div>
-        </div>
-        {dayTotal > 0 && (
-          <div className="flex items-center gap-3">
-            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={dayDone} aria-valuemin={0} aria-valuemax={dayTotal}>
-              <motion.div className="h-full rounded-full bg-primary" initial={false} animate={{ width: `${progress}%` }} transition={{ type: "spring", stiffness: 120, damping: 20 }} />
+    <div data-fit-viewport className={cn("min-h-0 w-full flex-1", styles.viewport)}>
+      <div className={cn("mx-auto flex min-h-0 w-full max-w-md flex-col px-3 sm:px-4", styles.layout)}>
+        <header className={cn("shrink-0", styles.header)}>
+          <div className={cn("flex items-center justify-between", styles.headerRow)}>
+            <div className="min-w-0">
+              <div className={cn("flex flex-wrap font-medium text-muted-foreground", styles.detail, styles.meta)}>
+                <span>{dateLabel}</span>
+                {current && !showSummary && <span className="tabular-nums">Card {index + 1} of {cards.length}</span>}
+              </div>
+              <h1 className={cn("font-semibold tracking-tight", styles.title)}>Today’s cards</h1>
             </div>
-            <span className="font-mono text-xs font-medium text-muted-foreground tabular-nums">
-              {dayDone}/{dayTotal}
-            </span>
-          </div>
-        )}
-      </div>
-
-      {cards.length === 0 || !current ? (
-        <div className="thin-scroll min-h-0 flex-1 overflow-y-auto pb-4">
-          <div className="mx-auto max-w-xl">{answeredTodayTotal >= dailyLimit ? <Summary total={dailyLimit} stats={stats} resumed limitReached /> : <EmptyState />}</div>
-        </div>
-      ) : (
-        <>
-          {/* the deck: the open card in front, the cards either side of it behind, faded and blurred */}
-          <div className="thin-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
-          <div className="flex min-h-full flex-col justify-center py-2" data-testid="deck-stack">
-          <div className="relative">
-            <div className="grid items-start">
-              <AnimatePresence initial={false}>
-                {slots.map(({ off, card }) => (
-                  <motion.div
-                    key={card.v}
-                    className={cn("mx-auto w-full max-w-xl [grid-area:1/1]", off !== 0 && "cursor-pointer")}
-                    style={{ zIndex: off === 0 ? 20 : 10 }}
-                    initial={{ opacity: 0, x: `${off * 55}%`, y: 14, scale: off === 0 ? 0.92 : 0.8, filter: "blur(6px)" }}
-                    animate={SLOT[String(off) as "-1" | "0" | "1"]}
-                    exit={{ opacity: 0, scale: 0.8, filter: "blur(6px)" }}
-                    transition={{ type: "spring", stiffness: 260, damping: 30 }}
-                    onClick={off !== 0 ? () => go(off) : undefined}
-                    aria-hidden={off !== 0 || undefined}
-                    data-testid={off !== 0 ? (off < 0 ? "deck-side-prev" : "deck-side-next") : "deck-current"}
-                  >
-                    {off === 0 ? (
-                      <StatementCard card={card} position={index + 1} total={cards.length} remainingMs={remainingMs} flipped={revealed(card)} onFlip={flip} noTimer={editing} />
-                    ) : (
-                      <StatementCard card={card} preview noTimer position={index + off + 1} total={cards.length} remainingMs={0} flipped={revealed(card)} onFlip={() => {}} />
-                    )}
-                  </motion.div>
-                ))}
+            <div className="flex items-center gap-1.5">
+              <AnimatePresence>
+                {(!online || slowSave) && (
+                  <motion.span initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}>
+                    <Tooltip>
+                      <TooltipTrigger render={<Badge variant="outline" className={cn("gap-1.5", styles.badge, styles.detail, !online && "border-warning/30 bg-warning/10 text-warning")} />}>
+                        {online ? <Spinner className="size-3" /> : <CloudOff />}
+                        {online ? "Saving" : "Offline"}
+                      </TooltipTrigger>
+                      <TooltipContent>{online ? "Saving your answers" : "Offline: answers are saved on this device and sent when you reconnect"}</TooltipContent>
+                    </Tooltip>
+                  </motion.span>
+                )}
               </AnimatePresence>
+              <Tooltip>
+                <TooltipTrigger render={<Badge variant="outline" className={cn("gap-1 font-semibold tabular-nums", styles.badge, styles.detail)} />}>
+                  <Flame className="text-warning" />
+                  <AnimatedNumber value={streak + (!answeredToday && answeredCount > 0 ? 1 : 0)} />
+                </TooltipTrigger>
+                <TooltipContent>Daily streak</TooltipContent>
+              </Tooltip>
             </div>
-
-            {/* move along the deck (on wide screens the arrows sit over the faded side cards) */}
-            <button
-              type="button"
-              onClick={() => go(-1)}
-              disabled={index === 0}
-              aria-label="Previous card"
-              data-testid="card-prev"
-              className="absolute top-1/2 left-2 z-30 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full border bg-card text-foreground shadow-card transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-30 lg:flex [&_svg]:size-5"
-            >
-              <ChevronLeft />
-            </button>
-            <button
-              type="button"
-              onClick={() => go(1)}
-              disabled={index === cards.length - 1}
-              aria-label="Next card"
-              data-testid="card-next"
-              className="absolute top-1/2 right-2 z-30 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full border bg-card text-foreground shadow-card transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-30 lg:flex [&_svg]:size-5"
-            >
-              <ChevronRight />
-            </button>
           </div>
-          </div>
-          {allDone && (
-            <div ref={summaryEl} className="mx-auto max-w-xl pt-4 pb-4">
-              <Summary total={dayTotal} stats={stats} resumed={initialAnswered.length > 0} limitReached={limitReached} />
+          {dayTotal > 0 && (
+            <div className={cn("flex items-center", styles.progress)}>
+              <div className={cn("flex-1 overflow-hidden rounded-full bg-muted", styles.progressTrack)} role="progressbar" aria-label="Today’s card progress" aria-valuenow={dayDone} aria-valuemin={0} aria-valuemax={dayTotal}>
+                <motion.div className="h-full rounded-full bg-primary" initial={false} animate={{ width: `${progress}%` }} transition={{ type: "spring", stiffness: 120, damping: 20 }} />
+              </div>
+              <span className={cn("font-mono font-medium text-muted-foreground tabular-nums", styles.detail)}>
+                {dayDone}/{dayTotal}
+              </span>
             </div>
           )}
-          </div>
+        </header>
 
-          <div className="mx-auto min-h-[8.5rem] w-full max-w-xl shrink-0 pt-0 pb-2 mb-[calc(var(--card-h)_*_0.18)]">
-            <div className="mb-3 flex items-center justify-center gap-6 lg:hidden">
-              <button
-                type="button"
-                onClick={() => go(-1)}
-                disabled={index === 0}
-                aria-label="Previous card"
-                className="flex size-9 items-center justify-center rounded-full border bg-card text-muted-foreground shadow-card transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-30 lg:hidden [&_svg]:size-4"
-              >
-                <ChevronLeft />
-              </button>
-              <button
-                type="button"
-                onClick={() => go(1)}
-                disabled={index === cards.length - 1}
-                aria-label="Next card"
-                className="flex size-9 items-center justify-center rounded-full border bg-card text-muted-foreground shadow-card transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-30 lg:hidden [&_svg]:size-4"
-              >
-                <ChevronRight />
-              </button>
-            </div>
-
-            {/* actions */}
-            {!revealed(current) ? (
-              <Button size="lg" className="mt-8 h-11 w-full text-[15px] shadow-sm" onClick={flip} data-testid="reveal">
-              Reveal answer
-            </Button>
-            ) : (
-              <>
-                <StatementActions locked={!editing && remainingMs > 0} remainingMs={remainingMs} onAnswer={answerStatement} selected={answers[current.v] ?? null} weight={current.weight} />
-              </>
+        {showSummary || !current ? (
+          <div className="thin-scroll min-h-0 flex-1 space-y-2 overflow-y-auto p-1">
+            {showSummary || answeredTodayTotal >= dailyLimit ? (
+              <Summary total={showSummary ? dayTotal : dailyLimit} stats={stats} resumed={!showSummary || initialAnswered.length > 0} limitReached={showSummary ? limitReached : true} />
+            ) : <EmptyState />}
+            {showSummary && (
+              <Button variant="ghost" className="w-full" onClick={() => setReviewingCompleted(true)}>
+                Review answered cards
+              </Button>
             )}
           </div>
+        ) : (
+          <>
+            <section aria-label="Daily flashcards" className={cn("grid min-h-0 flex-1", styles.session)}>
+              <div className={cn("grid min-h-0 place-items-center [container-type:size]", styles.stage)}>
+                <div className="relative aspect-[3/4] w-[min(22rem,calc(100cqw-4.75rem),75cqh)]">
+                  <div className="absolute inset-0" data-testid="deck-current">
+                    <StatementCard
+                      key={current.v}
+                      card={current}
+                      remainingMs={remainingMs}
+                      flipped={revealed(current)}
+                      onFlip={flip}
+                      onShowFrontChange={setShowingQuestion}
+                      noTimer={editing}
+                      focused
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="absolute top-1/2 right-full mr-1.5 -translate-y-1/2"
+                    aria-label="Previous card"
+                    data-testid="card-prev"
+                    disabled={index === 0}
+                    onClick={() => go(-1)}
+                  >
+                    <ChevronLeft />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="absolute top-1/2 left-full ml-1.5 -translate-y-1/2"
+                    aria-label="Next card"
+                    data-testid="card-next"
+                    disabled={index === cards.length - 1}
+                    onClick={() => go(1)}
+                  >
+                    <ChevronRight />
+                  </Button>
+                </div>
+              </div>
 
-          <FeedbackSheet
-            open={sheetOpen}
-            originalText={current.back}
-            onCancel={cancelSheet}
-            onSubmit={(v) => {
-              setSheetOpen(false);
-              submitStatement("incorrect", v);
-              toast.success("Suggestion sent", { description: "Reviewers will see it in their triage queue." });
-            }}
-          />
-        </>
-      )}
+              <div className={cn("mx-auto grid h-full w-full max-w-[22rem] items-center", styles.actions)} data-testid="deck-actions">
+                {!revealed(current) ? (
+                  <Button size="lg" className="h-full w-full" onClick={flip} data-testid="reveal">
+                    Reveal answer
+                  </Button>
+                ) : (
+                  <StatementActions
+                    locked={!editing && remainingMs > 0}
+                    remainingMs={remainingMs}
+                    onAnswer={answerStatement}
+                    selected={answers[current.v] ?? null}
+                    weight={current.weight}
+                    focused
+                  />
+                )}
+              </div>
+            </section>
+
+            <FeedbackSheet
+              open={sheetOpen}
+              originalText={current.back}
+              onCancel={cancelSheet}
+              onSubmit={(v) => {
+                setSheetOpen(false);
+                submitStatement("incorrect", v);
+                toast.success("Suggestion sent", { description: "Reviewers will see it in their triage queue." });
+              }}
+            />
+          </>
+        )}
+      </div>
     </div>
   );
 }
