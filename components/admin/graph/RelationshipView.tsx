@@ -41,7 +41,9 @@ export function RelationshipView({
   value,
   onChange,
   selectedId,
+  selectedEdgeId,
   onSelectNode,
+  onSelectEdge,
   onError,
 }: {
   overview: KgOverview;
@@ -49,7 +51,9 @@ export function RelationshipView({
   value: RelSelection;
   onChange: (v: RelSelection) => void;
   selectedId: string | null;
+  selectedEdgeId: string | null;
   onSelectNode: (n: KgNode) => void;
+  onSelectEdge: (e: KgEdge, source?: KgNode, target?: KgNode) => void;
   onError: (msg: string) => void;
 }) {
   const [data, setData] = useState<{ nodes: Map<string, KgNode>; edges: KgEdge[]; rows: number; more: boolean } | null>(null);
@@ -202,16 +206,18 @@ export function RelationshipView({
           <svg width={w} height={h} className="block select-none">
             {view.edges.map((e) => {
               const y1 = yL(e.source) + BOX_H / 2, y2 = yR(e.target) + BOX_H / 2, x1 = PAD + colW, x2 = rx, mx = (x1 + x2) / 2;
-              const on = linked ? linked.has(e.source) && linked.has(e.target) && (e.source === focus || e.target === focus) : false;
+              const picked = e.id === selectedEdgeId;
+              const on = picked || (linked ? linked.has(e.source) && linked.has(e.target) && (e.source === focus || e.target === focus) : false);
               return (
                 <path
                   key={e.id}
                   d={`M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`}
                   fill="none"
-                  strokeWidth={on ? 2 : 1.2}
+                  strokeWidth={picked ? 3 : on ? 2 : 1.2}
                   strokeDasharray={e.derived ? "4 3" : undefined}
-                  className={cn("cursor-help", on ? "stroke-primary" : "stroke-muted-foreground")}
+                  className={cn("cursor-pointer", on ? "stroke-primary" : "stroke-muted-foreground")}
                   opacity={linked && !on ? 0.08 : on ? 1 : 0.4}
+                  onClick={() => onSelectEdge(e, data!.nodes.get(e.source), data!.nodes.get(e.target))}
                   onPointerMove={(ev) => { const r = ev.currentTarget.ownerSVGElement!.getBoundingClientRect(); setTip({ x: ev.clientX - r.left, y: ev.clientY - r.top, edge: e }); }}
                   onPointerLeave={() => setTip(null)}
                 />
@@ -224,7 +230,7 @@ export function RelationshipView({
         {tip && data && (
           <div className="pointer-events-none absolute z-10 max-w-72 rounded-md bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-md ring-1 ring-border" style={{ left: Math.min(tip.x + 12, w - 290), top: tip.y + 12 }}>
             <div className="font-medium">{data.nodes.get(tip.edge.source)?.name} → {data.nodes.get(tip.edge.target)?.name}</div>
-            <div className="text-muted-foreground">{tip.edge.type}{tip.edge.derived ? " (derived)" : ""}</div>
+            <div className="text-muted-foreground">{tip.edge.type}{tip.edge.derived ? " (derived)" : ""} · click for all properties</div>
             {tip.edge.props && Object.entries(tip.edge.props).map(([k, v]) => (
               <div key={k} className="truncate"><span className="text-muted-foreground">{k}:</span> {typeof v === "string" ? v : JSON.stringify(v)}</div>
             ))}

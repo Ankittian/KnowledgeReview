@@ -16,19 +16,23 @@ export interface ExploreHandle {
 const W = 1000, H = 640;
 interface Pos { x: number; y: number; vx: number; vy: number; fixed?: boolean }
 
-/** Free-form neighbourhood graph: add nodes, double-click (or use the drawer) to expand, drag to arrange. */
+/** Free-form neighbourhood graph: add nodes, double-click (or use the drawer) to expand, drag to arrange, click a link for its properties. */
 export function ExploreView({
   ref,
   colors,
   selectedId,
+  selectedEdgeId,
   onSelectNode,
+  onSelectEdge,
   onError,
   onBusy,
 }: {
   ref: React.Ref<ExploreHandle>;
   colors: Map<string, string>;
   selectedId: string | null;
+  selectedEdgeId: string | null;
   onSelectNode: (n: KgNode) => void;
+  onSelectEdge: (e: KgEdge, source?: KgNode, target?: KgNode) => void;
   onError: (msg: string) => void;
   onBusy: (busy: boolean) => void;
 }) {
@@ -43,6 +47,8 @@ export function ExploreView({
   const alpha = useRef(0);
   const raf = useRef<number | null>(null);
   const drag = useRef<{ id: string; sx: number; sy: number; moved: boolean } | null>(null);
+  const edgeDown = useRef<{ id: string; sx: number; sy: number } | null>(null);
+  const [hoverEdge, setHoverEdge] = useState<string | null>(null);
 
   // ---- small dependency-free force simulation ----
   const step = useCallback(() => {
@@ -145,6 +151,14 @@ export function ExploreView({
   }, [focus, edges, nodes]);
   const edgeLabels = pz.t.k > 0.8 && shownEdges.length <= 150;
 
+  // A link is clicked when the pointer goes down and up on it without moving (the background pans otherwise).
+  const linkDown = (e: React.PointerEvent<SVGLineElement>, id: string) => { e.stopPropagation(); edgeDown.current = { id, sx: e.clientX, sy: e.clientY }; };
+  const linkUp = (e: React.PointerEvent<SVGLineElement>, edge: KgEdge) => {
+    const d = edgeDown.current;
+    edgeDown.current = null;
+    if (d?.id === edge.id && Math.abs(e.clientX - d.sx) + Math.abs(e.clientY - d.sy) <= 4) onSelectEdge(edge, nodes.get(edge.source), nodes.get(edge.target));
+  };
+
   return (
     <div className="relative h-full w-full">
       {legend.length > 0 && (
@@ -185,12 +199,25 @@ export function ExploreView({
         <g transform={pz.transform}>
           {shownEdges.map((e) => {
             const s = pos.current.get(e.source)!, t = pos.current.get(e.target)!;
-            const on = !!linked && (e.source === focus || e.target === focus);
+            const picked = e.id === selectedEdgeId || e.id === hoverEdge;
+            const on = picked || (!!linked && (e.source === focus || e.target === focus));
             return (
               <g key={e.id} opacity={linked && !on ? 0.12 : 1}>
-                <line x1={s.x} y1={s.y} x2={t.x} y2={t.y} strokeWidth={on ? 1.8 : 1} strokeDasharray={e.derived ? "4 3" : undefined} markerEnd="url(#kg-explore-arrow)" className={on ? "stroke-primary" : "stroke-muted-foreground/60"} />
+                <line x1={s.x} y1={s.y} x2={t.x} y2={t.y} strokeWidth={e.id === selectedEdgeId ? 2.6 : on ? 1.8 : 1} strokeDasharray={e.derived ? "4 3" : undefined} markerEnd="url(#kg-explore-arrow)" className={on ? "stroke-primary" : "stroke-muted-foreground/60"} />
+                {/* Wide transparent hit area so a thin link is easy to click */}
+                <line
+                  x1={s.x} y1={s.y} x2={t.x} y2={t.y}
+                  stroke="transparent" strokeWidth={10}
+                  className="cursor-pointer"
+                  onPointerDown={(ev) => linkDown(ev, e.id)}
+                  onPointerUp={(ev) => linkUp(ev, e)}
+                  onPointerEnter={() => setHoverEdge(e.id)}
+                  onPointerLeave={() => setHoverEdge(null)}
+                >
+                  <title>{`${e.type}: click for its properties`}</title>
+                </line>
                 {(edgeLabels || on) && (
-                  <text x={(s.x + t.x) / 2} y={(s.y + t.y) / 2} textAnchor="middle" dy="0.35em" paintOrder="stroke" strokeWidth={3} className="fill-muted-foreground stroke-card text-[8px]">{e.type}</text>
+                  <text x={(s.x + t.x) / 2} y={(s.y + t.y) / 2} textAnchor="middle" dy="0.35em" paintOrder="stroke" strokeWidth={3} className="pointer-events-none fill-muted-foreground stroke-card text-[8px]">{e.type}</text>
                 )}
               </g>
             );

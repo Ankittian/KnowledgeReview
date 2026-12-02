@@ -1,15 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Columns2, Copy, Loader2, Orbit, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, Check, Columns2, Copy, Loader2, Orbit, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import type { KgCode, KgHopHint, KgNode, KgNodeDetail, KgNodePage, KgOverview } from "@/lib/kg/types";
+import type { KgCode, KgEdge, KgEdgeDetail, KgHopHint, KgNode, KgNodeDetail, KgNodePage, KgOverview } from "@/lib/kg/types";
 import { FALLBACK_COLOR, layerName, splitKeyProps, useKgGet } from "./api";
 import type { RelSelection } from "./RelationshipView";
 
-export type DrawerTarget = { kind: "node"; id: string; seed?: KgNode } | { kind: "type"; label: string };
+export type DrawerTarget =
+  | { kind: "node"; id: string; seed?: KgNode }
+  | { kind: "type"; label: string }
+  | { kind: "edge"; edge: KgEdge; source?: KgNode; target?: KgNode };
 
 export interface DrawerActions {
   onClose: () => void;
@@ -19,10 +22,12 @@ export interface DrawerActions {
   onOpenRelationship: (sel: RelSelection) => void;
 }
 
-/** Right-hand panel (bottom sheet on phones) for one node or one node type. */
+/** Right-hand panel (bottom sheet on phones) for one node, one node type, or one relationship. */
 export function NodeDrawer({ target, overview, colors, ...actions }: { target: DrawerTarget; overview: KgOverview; colors: Map<string, string> } & DrawerActions) {
   return target.kind === "node" ? (
     <NodePanel key={target.id} id={target.id} seed={target.seed} overview={overview} colors={colors} {...actions} />
+  ) : target.kind === "edge" ? (
+    <EdgePanel key={target.edge.id} edge={target.edge} source={target.source} target={target.target} overview={overview} colors={colors} {...actions} />
   ) : (
     <TypePanel key={target.label} label={target.label} overview={overview} colors={colors} {...actions} />
   );
@@ -67,7 +72,15 @@ function Header({ color, kicker, title, onKicker, onClose, children }: { color: 
 }
 
 const isNumArray = (v: unknown) => Array.isArray(v) && v.length > 16 && v.every((x) => typeof x === "number");
-function fmt(v: unknown): string {
+/** A string holding a JSON object or array (some graph properties store records that way) -> the parsed value. */
+const looksJson = (x: unknown) => typeof x === "string" && /^\s*[[{]/.test(x);
+function unJson(v: unknown): unknown {
+  if (looksJson(v)) { try { return JSON.parse(v as string); } catch { return v; } }
+  if (Array.isArray(v) && v.some(looksJson)) return v.map(unJson);
+  return v;
+}
+function fmt(raw: unknown): string {
+  const v = unJson(raw);
   if (v == null) return "";
   if (typeof v === "string") return v;
   if (typeof v === "number" || typeof v === "boolean") return String(v);
@@ -76,10 +89,83 @@ function fmt(v: unknown): string {
   return JSON.stringify(v, null, 2);
 }
 
+const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
+/** Objects, or lists holding objects: shown as a table, and given the full width of the property list. */
+const isStructured = (raw: unknown) => { const v = unJson(raw); return isRecord(v) || (Array.isArray(v) && v.some((x) => typeof x === "object" && x !== null)); };
+const cellCls = "border-b border-border/60 px-1.5 py-1 align-top last:border-b-0";
+
+/** A parsed JSON value as nested tables: an object is a key / value table, a list of small objects is a column table, other lists are numbered records. */
+function JsonTable({ value }: { value: unknown }) {
+  if (value == null || value === "") return <span className="text-muted-foreground">—</span>;
+  if (typeof value !== "object") return <span className="break-words">{String(value)}</span>;
+  if (Array.isArray(value)) {
+    if (value.length === 0) return <span className="text-muted-foreground">none</span>;
+    if (!value.some((x) => typeof x === "object" && x !== null)) return <span className="break-words">{value.map(String).join(", ")}</span>;
+    const cols = value.every(isRecord) ? [...new Set(value.flatMap((x) => Object.keys(x as Record<string, unknown>)))] : [];
+    if (cols.length > 0 && cols.length <= 3) {
+      return (
+        <table className="w-full table-fixed border-collapse overflow-hidden rounded ring-1 ring-border">
+          <thead className="bg-muted/60">
+            <tr>{cols.map((c) => <th key={c} className="px-1.5 py-1 text-left font-medium text-muted-foreground break-words">{c}</th>)}</tr>
+          </thead>
+          <tbody>
+            {value.map((row, i) => (
+              <tr key={i} className="border-t border-border/60">
+                {cols.map((c) => <td key={c} className="px-1.5 py-1 align-top break-all"><JsonTable value={(row as Record<string, unknown>)[c]} /></td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      );
+    }
+    return (
+      <div className="space-y-2">
+        {value.map((item, i) => (
+          <div key={i}>
+            {value.length > 1 && <div className="mb-0.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">{i + 1} of {value.length}</div>}
+            <JsonTable value={item} />
+          </div>
+        ))}
+      </div>
+    );
+  }
+  return (
+    <table className="w-full table-fixed border-collapse overflow-hidden rounded ring-1 ring-border">
+      <tbody>
+        {Object.entries(value).map(([k, v]) => (
+          <tr key={k}>
+            <th scope="row" className={cn(cellCls, "w-[38%] bg-muted/40 text-left font-medium text-muted-foreground break-words")}>{k}</th>
+            <td className={cn(cellCls, "min-w-0 break-words")}><JsonTable value={v} /></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 function PropValue({ value }: { value: unknown }) {
   const [open, setOpen] = useState(false);
+  const [raw, setRaw] = useState(false);
   const s = fmt(value);
-  const code = s.includes("\n") || (typeof value === "object" && value !== null && !Array.isArray(value));
+  const parsed = unJson(value);
+  if (isStructured(value)) {
+    const long = s.split("\n").length > 14;
+    return (
+      <div className="min-w-0 space-y-1">
+        <div className="flex justify-end gap-0.5 text-[10px]">
+          {(["Table", "JSON"] as const).map((m) => (
+            <button key={m} onClick={() => setRaw(m === "JSON")} aria-pressed={raw === (m === "JSON")} className={cn("rounded px-1.5 py-0.5 font-medium", raw === (m === "JSON") ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}>{m}</button>
+          ))}
+        </div>
+        <div className={cn("relative text-[11px] leading-snug", !open && long && "max-h-64 overflow-hidden")}>
+          {raw ? <pre className="overflow-x-auto rounded bg-muted/60 p-1.5 font-mono whitespace-pre-wrap break-words">{s}</pre> : <JsonTable value={parsed} />}
+          {!open && long && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-card to-transparent" />}
+        </div>
+        {long && <button onClick={() => setOpen(!open)} className="text-[11px] font-medium text-primary hover:underline">{open ? "Show less" : "Show more"}</button>}
+      </div>
+    );
+  }
+  const code = s.includes("\n");
   const long = s.length > 140 || s.split("\n").length > 3;
   return (
     <div className="min-w-0">
@@ -217,12 +303,90 @@ function NodePanel({ id, seed, overview, colors, onClose, onOpenType, onExplore,
             <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter properties…" className="h-7" aria-label="Filter properties" />
             <dl className="divide-y">
               {shownProps.map(([k, v]) => (
-                <div key={k} className="grid grid-cols-[7rem_minmax(0,1fr)] gap-2 py-1.5">
+                <div key={k} className={cn("grid gap-2 py-1.5", isStructured(v) ? "grid-cols-1 gap-1" : "grid-cols-[7rem_minmax(0,1fr)]")}>
                   <dt className="truncate text-xs text-muted-foreground" title={k}>{k}</dt>
                   <dd className="min-w-0"><PropValue value={v} /></dd>
                 </div>
               ))}
             </dl>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- relationship
+
+/** One relationship: its type, both ends (click to open), and every property it holds. */
+function EdgePanel({ edge, source, target, overview, colors, onClose, onOpenNode, onOpenRelationship }: { edge: KgEdge; source?: KgNode; target?: KgNode; overview: KgOverview; colors: Map<string, string> } & DrawerActions) {
+  const [detail, setDetail] = useState<KgEdgeDetail | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState("");
+  const kgGet = useKgGet();
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    kgGet<KgEdgeDetail>("edge", { source: edge.source, type: edge.type, target: edge.target }, ctrl.signal)
+      .then(setDetail)
+      .catch((e) => { if (!ctrl.signal.aborted) setError(e.message); });
+    return () => ctrl.abort();
+  }, [edge.source, edge.type, edge.target, kgGet]);
+
+  const from = detail?.source ?? source, to = detail?.target ?? target;
+  const rel = overview.relationships.find((r) => r.type === edge.type && (!from || r.from.includes(from.label)) && (!to || r.to.includes(to.label)))
+    ?? overview.relationships.find((r) => r.type === edge.type);
+  const derived = detail?.edge.derived ?? edge.derived;
+  const props = useMemo(() => Object.entries(detail?.edge.props ?? {}).filter(([, v]) => v != null && v !== ""), [detail]);
+  const f = filter.trim().toLowerCase();
+  const shown = props.filter(([k, v]) => !f || k.toLowerCase().includes(f) || fmt(v).toLowerCase().includes(f));
+
+  const end = (role: string, n: KgNode | undefined, id: string) => (
+    <button
+      onClick={() => n && onOpenNode(n)}
+      disabled={!n}
+      title={n ? `Open ${n.name}` : id}
+      className="flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left enabled:hover:bg-muted"
+    >
+      <span className="w-8 shrink-0 text-[11px] text-muted-foreground">{role}</span>
+      <span className="size-2 shrink-0 rounded-full" style={{ background: colors.get(n?.label ?? "") ?? FALLBACK_COLOR }} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-xs font-medium">{n?.name ?? id}</span>
+        <span className="block truncate text-[11px] text-muted-foreground">{n?.label ? `${n.label} · ` : ""}{id}</span>
+      </span>
+    </button>
+  );
+
+  return (
+    <div className="flex h-full flex-col">
+      <Header color="var(--primary)" kicker={`Relationship${derived ? " · derived" : ""}`} title={edge.type} onClose={onClose}>
+        {rel?.means && <p className="text-xs text-muted-foreground">{rel.means}</p>}
+        <div>
+          {end("From", from, edge.source)}
+          <div className="flex items-center gap-1 py-0.5 pl-12 text-[11px] text-muted-foreground"><ArrowDown className="size-3" />{edge.type}</div>
+          {end("To", to, edge.target)}
+        </div>
+        {from && to && (
+          <Button size="sm" variant="secondary" className="w-full" onClick={() => onOpenRelationship({ type: edge.type, a: from.label, b: to.label })}>
+            <Columns2 /> <span className="truncate">All {from.label} → {edge.type} → {to.label} links</span>
+          </Button>
+        )}
+      </Header>
+      <div className="border-b px-3 py-2 text-xs font-medium">Properties{detail ? ` (${props.length})` : ""}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto p-3 text-sm">
+        {error ? <p className="text-xs text-destructive">{error}</p> : !detail ? <Loader2 className="size-4 animate-spin text-muted-foreground" /> : (
+          <div className="space-y-2">
+            {props.length === 0 && !detail.omitted?.length && <p className="text-xs text-muted-foreground">This relationship has no properties of its own.</p>}
+            {props.length > 4 && <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter properties…" className="h-7" aria-label="Filter properties" />}
+            <dl className="divide-y">
+              {shown.map(([k, v]) => (
+                <div key={k} className={cn("grid gap-2 py-1.5", isStructured(v) ? "grid-cols-1 gap-1" : "grid-cols-[7rem_minmax(0,1fr)]")}>
+                  <dt className="truncate text-xs text-muted-foreground" title={k}>{k}</dt>
+                  <dd className="min-w-0"><PropValue value={v} /></dd>
+                </div>
+              ))}
+            </dl>
+            {detail.omitted?.length ? <p className="text-[11px] text-muted-foreground">Too large to show here: {detail.omitted.join(", ")}.</p> : null}
           </div>
         )}
       </div>

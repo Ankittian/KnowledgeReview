@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Columns2, Loader2, Orbit, Search, Share2, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import type { KgGraphName, KgNode, KgOverview } from "@/lib/kg/types";
+import type { KgEdge, KgGraphName, KgNode, KgOverview } from "@/lib/kg/types";
 import { FALLBACK_COLOR, GRAPH_LABEL, GraphContext, labelColors, useKgGet } from "./api";
 import { ExploreView, type ExploreHandle } from "./ExploreView";
 import { NodeDrawer, type DrawerTarget } from "./NodeDrawer";
@@ -71,6 +71,7 @@ function Explorer({ graph, newAvailable }: { graph: KgGraphName; newAvailable: b
   }, []);
 
   const openNode = useCallback((n: KgNode) => setDrawer({ kind: "node", id: n.id, seed: n }), []);
+  const openEdge = useCallback((edge: KgEdge, source?: KgNode, target?: KgNode) => setDrawer({ kind: "edge", edge, source, target }), []);
   const openType = useCallback((label: string) => setDrawer({ kind: "type", label }), []);
   const openRelationship = useCallback((sel: RelSelection) => { setRel(sel); setView("relationship"); }, []);
   const exploreFrom = useCallback((n: KgNode, opts?: { rel?: string; dir?: "in" | "out" }) => {
@@ -85,6 +86,7 @@ function Explorer({ graph, newAvailable }: { graph: KgGraphName; newAvailable: b
   };
 
   const selectedId = drawer?.kind === "node" ? drawer.id : null;
+  const selectedEdgeId = drawer?.kind === "edge" ? drawer.edge.id : null;
   const activeLabel = drawer?.kind === "type" ? drawer.label : null;
 
   return (
@@ -150,10 +152,10 @@ function Explorer({ graph, newAvailable }: { graph: KgGraphName; newAvailable: b
                 <SchemaView overview={overview} colors={colors} activeLabel={activeLabel} onSelectType={openType} onSelectRel={openRelationship} />
               </div>
               <div className={cn("h-full", view !== "relationship" && "hidden")}>
-                <RelationshipView overview={overview} colors={colors} value={rel} onChange={setRel} selectedId={selectedId} onSelectNode={openNode} onError={reportError} />
+                <RelationshipView overview={overview} colors={colors} value={rel} onChange={setRel} selectedId={selectedId} selectedEdgeId={selectedEdgeId} onSelectNode={openNode} onSelectEdge={openEdge} onError={reportError} />
               </div>
               <div className={cn("h-full", view !== "explore" && "hidden")}>
-                <ExploreView ref={explore} colors={colors} selectedId={selectedId} onSelectNode={openNode} onError={reportError} onBusy={reportBusy} />
+                <ExploreView ref={explore} colors={colors} selectedId={selectedId} selectedEdgeId={selectedEdgeId} onSelectNode={openNode} onSelectEdge={openEdge} onError={reportError} onBusy={reportBusy} />
               </div>
             </>
           )}
