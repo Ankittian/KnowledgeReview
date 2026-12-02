@@ -117,7 +117,10 @@ export async function nodes(label: string, q = "", skip = 0, limit = 50): Promis
   return { nodes: rows.map(r => node({ ...r, type: label })), hasMore: more };
 }
 export async function nodeDetail(id: string): Promise<KgNodeDetail> {
-  const [data, around] = await Promise.all([call<Row>("get_nodes", { ids: [id], profile: "detailed" }), call<Row>("expand", { ids: [id], summary_only: true }).catch(() => null)]);
+  const [data, around] = await Promise.all([
+    call<Row>("get_nodes", { ids: [id], profile: "detailed", fields: ["partial_files"] }),
+    call<Row>("expand", { ids: [id], summary_only: true }).catch(() => null),
+  ]);
   const found = data.nodes?.[0] as Row | undefined;
   if (!found) throw new KgClientError("not_found", "Node not found");
   const { links, hop_hints: _hints, ...props } = found;

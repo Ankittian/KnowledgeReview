@@ -27,22 +27,26 @@ export function AnnouncementBanner({ announcement }: { announcement: Announcemen
 
   const { cls, icon: Icon } = TONES[announcement.tone];
   return (
-    <div role="status" data-testid="announcement-banner" className={cn("flex items-start gap-2.5 border-b px-4 py-2.5 text-sm sm:px-6", cls)}>
-      <Icon className="mt-0.5 size-4 shrink-0" />
-      <p className="min-w-0 flex-1 text-pretty whitespace-pre-line text-foreground">{announcement.message}</p>
-      <button
-        type="button"
-        aria-label="Dismiss announcement"
-        onClick={() => {
-          setHidden(true);
-          try {
-            localStorage.setItem(KEY, announcement.id);
-          } catch {}
-        }}
-        className="-mr-1 rounded-md p-1 opacity-70 transition-opacity hover:opacity-100"
-      >
-        <X className="size-4" />
-      </button>
+    <div className="sticky top-14 z-20 shrink-0 bg-background">
+      <div role="status" data-testid="announcement-banner" className={cn("flex items-start gap-2.5 border-b px-4 py-2.5 text-sm sm:px-6", cls)}>
+        <Icon className="mt-0.5 size-4 shrink-0" />
+        <p className="thin-scroll max-h-[min(8rem,20dvh)] min-w-0 flex-1 overflow-y-auto overscroll-contain wrap-anywhere whitespace-pre-line text-foreground [@media(max-height:450px)]:max-h-[12dvh]">
+          {announcement.message}
+        </p>
+        <button
+          type="button"
+          aria-label="Dismiss announcement"
+          onClick={() => {
+            setHidden(true);
+            try {
+              localStorage.setItem(KEY, announcement.id);
+            } catch {}
+          }}
+          className="-mr-1 shrink-0 rounded-md p-1 opacity-70 transition-opacity hover:opacity-100"
+        >
+          <X className="size-4" />
+        </button>
+      </div>
     </div>
   );
 }

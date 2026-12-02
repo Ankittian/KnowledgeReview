@@ -13,10 +13,9 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { ForceLogo, LogoMark } from "./Logo";
+import { ForceLogo } from "./Logo";
 import { MAIN_NAV, adminItems, isActive, type NavItem } from "./nav";
 
 export function AppSidebar({ isStaff, isAdmin }: { isStaff: boolean; isAdmin: boolean }) {
@@ -33,7 +32,7 @@ export function AppSidebar({ isStaff, isAdmin }: { isStaff: boolean; isAdmin: bo
           {active && <motion.span layoutId="sidebar-active-pill" className="absolute inset-0 rounded-md bg-sidebar-accent" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
           <SidebarMenuButton
             isActive={active}
-            className="relative data-active:bg-transparent data-active:text-success"
+            className="relative gap-[clamp(0.25rem,3.5cqw,0.5rem)] px-[clamp(0.25rem,3cqw,0.5rem)] text-[length:clamp(0.6875rem,calc(0.375rem+3.6cqw),0.875rem)] data-active:bg-transparent data-active:text-success [&_svg]:size-[clamp(0.75rem,7.5cqw,1rem)]"
             tooltip={i.label}
             render={<Link href={i.href} data-tour={i.href} onClick={() => setOpenMobile(false)} aria-current={active ? "page" : undefined} />}
           >
@@ -45,23 +44,18 @@ export function AppSidebar({ isStaff, isAdmin }: { isStaff: boolean; isAdmin: bo
     });
 
   return (
-    <Sidebar collapsible="icon" variant="sidebar">
-      <SidebarHeader>
+    <Sidebar collapsible="offcanvas" variant="sidebar" resizeStorageKey="kr_workspace_sidebar_width">
+      <SidebarHeader className="@container">
         <SidebarMenu>
           <SidebarMenuItem>
-            {/* expanded: wordmark linking to Chat */}
-            <div className="flex px-2 py-1 group-data-[collapsible=icon]:hidden">
-              <ForceLogo className="h-9" />
+            <div className="flex px-2 py-1">
+              <ForceLogo className="h-6 max-w-[max(0px,calc(100cqw-1rem))] lg:h-8 xl:h-9" />
             </div>
-            {/* collapsed: small mark linking to Chat */}
-            <SidebarMenuButton size="lg" className="hidden justify-center gap-0 group-data-[collapsible=icon]:flex" render={<Link href="/chat" aria-label="Go to Chat" />}>
-              <LogoMark className="size-8" />
-            </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
 
-      <SidebarContent>
+      <SidebarContent className="@container [&_[data-sidebar=group-label]]:text-[length:clamp(0.625rem,calc(0.375rem+2.8cqw),0.75rem)]">
         <SidebarGroup>
           <SidebarGroupLabel>Workspace</SidebarGroupLabel>
           <SidebarGroupContent>
@@ -77,8 +71,6 @@ export function AppSidebar({ isStaff, isAdmin }: { isStaff: boolean; isAdmin: bo
           </SidebarGroup>
         )}
       </SidebarContent>
-
-      <SidebarRail />
     </Sidebar>
   );
 }

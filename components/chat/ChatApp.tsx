@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowUp,
@@ -27,6 +27,7 @@ import {
 import { CHAT_ERROR_TEXT, type ChatErrorCode } from "@/lib/chat/errors";
 import type { KbSource } from "@/lib/chat/config";
 import { cn } from "@/lib/utils";
+import { useIsMobile } from "@/hooks/use-mobile";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -73,6 +74,7 @@ interface Props {
   conversations: ConvItem[];
   active: { id: string; title: string; roleUsed: AnswerRole; kbSource: KbSource; readOnly: KbReadOnly | null } | null;
   messages: Msg[];
+  flashcardWidget: ReactNode;
   isAdmin: boolean;
   myRole: AnswerRole;
   /** Admin, or a user an admin approved, and SpectrumERP-new is configured (D2, D18). */
@@ -99,6 +101,7 @@ const KB_OPTIONS: { value: KbSource; hint: string }[] = [
 const roleLabel = (r: AnswerRole) => ROLES.find((x) => x.value === r)?.label ?? r;
 
 const errorText = (code: string | null) => CHAT_ERROR_TEXT[(code as ChatErrorCode) ?? "error"] ?? CHAT_ERROR_TEXT.error;
+const CHAT_LIST_KEY = "kr_chat_list_open";
 
 async function api<T>(url: string, init?: RequestInit & { json?: unknown }): Promise<T> {
   const res = await fetch(url, {
@@ -118,7 +121,7 @@ async function api<T>(url: string, init?: RequestInit & { json?: unknown }): Pro
   return data;
 }
 
-export function ChatApp({ conversations: initialConvs, active: initialActive, messages: initialMessages, isAdmin, myRole, canUseKgNew }: Props) {
+export function ChatApp({ conversations: initialConvs, active: initialActive, messages: initialMessages, flashcardWidget, isAdmin, myRole, canUseKgNew }: Props) {
   const [convs, setConvs] = useState(initialConvs);
   const [active, setActive] = useState(initialActive);
   const [messages, setMessages] = useState<Msg[]>(initialMessages);
@@ -132,14 +135,29 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
   const [sending, setSending] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const isMobile = useIsMobile();
   const [drawer, setDrawer] = useState(false);
   const [listOpen, setListOpen] = useState(false);
+  const listPanelId = useId();
   const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; title: string } | null>(null);
   const esRef = useRef<EventSource | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    try {
+      setListOpen(localStorage.getItem(CHAT_LIST_KEY) === "true");
+    } catch {}
+  }, []);
+
+  function changeChatList(next: boolean) {
+    setListOpen(next);
+    try {
+      localStorage.setItem(CHAT_LIST_KEY, String(next));
+    } catch {}
+  }
 
   const patchMsg = useCallback((id: number, fn: (m: Msg) => Msg) => setMessages((ms) => ms.map((m) => (m.id === id ? fn(m) : m))), []);
 
@@ -343,13 +361,13 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
 
   // ---- render
   const sidebar = (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center gap-2 p-3">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex shrink-0 items-center gap-2 p-3">
         <Link href="/chat" className={cn(buttonVariants(), "h-9 flex-1")} onClick={startNewChat} data-testid="new-chat">
           <MessageSquarePlus /> New chat
         </Link>
       </div>
-      <div className="px-3 pb-2">
+      <div className="shrink-0 px-3 pb-2">
         <InputGroup className="h-8">
           <InputGroupAddon>
             <Search />
@@ -357,8 +375,8 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
           <InputGroupInput placeholder="Search chats" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search chats by title" />
         </InputGroup>
       </div>
-      <p className="px-4 pt-2 pb-1 text-[11px] font-medium text-muted-foreground">Recent</p>
-      <ul className="thin-scroll flex-1 space-y-px overflow-y-auto px-2 pb-3" data-testid="conversation-list">
+      <p className="shrink-0 px-4 pt-2 pb-1 text-[11px] font-medium text-muted-foreground">Recent</p>
+      <ul className="thin-scroll min-h-0 flex-1 space-y-px overflow-x-hidden overflow-y-auto overscroll-contain px-2 pb-3" data-testid="conversation-list">
         {filtered.length === 0 && <li className="px-3 py-8 text-center text-sm text-muted-foreground">{convs.length ? "No chats match." : "No chats yet."}</li>}
         <AnimatePresence initial={false}>
           {filtered.map((c) => {
@@ -408,10 +426,10 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
                       {on && <motion.span layoutId="conv-active" className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-primary" />}
                       <span className="block truncate">{c.title}</span>
                       {(isAdmin || c.kbSource === "spectrumerp_new") && (
-                        <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                        <span className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-muted-foreground">
                           {isAdmin && roleLabel(c.roleUsed)}
                           {c.kbSource === "spectrumerp_new" && (
-                            <span className="rounded bg-primary/10 px-1 text-[10px] font-medium text-primary" data-testid="conv-kb">
+                            <span className="max-w-full truncate rounded bg-primary/10 px-1 text-[10px] font-medium text-primary" data-testid="conv-kb">
                               {KB_LABEL.spectrumerp_new}
                             </span>
                           )}
@@ -445,21 +463,22 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
   );
 
   return (
-    <div className="flex min-h-0 flex-1 bg-background md:-mb-10 md:h-[calc(100dvh-3.5rem)] md:flex-none">
+    <div data-chat-viewport className="@container flex min-h-0 min-w-0 flex-1 bg-background [--chat-list-width:clamp(9rem,26cqw,18rem)]">
       {/* chat list: collapsible panel on desktop, sheet on phones */}
       <aside
-        className={cn(
-          "hidden shrink-0 overflow-hidden transition-[width,border-color] duration-200 ease-out md:block",
-          listOpen ? "w-72 border-r" : "w-0 border-r-0",
-        )}
+        id={listPanelId}
         aria-hidden={!listOpen}
         inert={!listOpen}
+        className={cn(
+          "hidden shrink-0 overflow-hidden transition-[width,border-color] duration-200 ease-out md:flex",
+          listOpen ? "w-(--chat-list-width) border-r" : "w-0 border-r-0",
+        )}
       >
-        <div className="h-full w-72">{sidebar}</div>
+        <div className="flex min-h-0 w-(--chat-list-width) shrink-0">{sidebar}</div>
       </aside>
-      <Sheet open={drawer} onOpenChange={setDrawer}>
-        <SheetContent side="left" className="w-[85%] max-w-xs gap-0 p-0 md:hidden">
-          <SheetHeader className="border-b px-4 py-3">
+      <Sheet open={isMobile && drawer} onOpenChange={setDrawer}>
+        <SheetContent side="left" className="gap-0 p-0 data-[side=left]:w-[min(18rem,75vw)]">
+          <SheetHeader className="shrink-0 border-b px-4 py-3">
             <SheetTitle>Chats</SheetTitle>
             <SheetDescription className="sr-only">Your conversations with the assistant</SheetDescription>
           </SheetHeader>
@@ -467,8 +486,8 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
         </SheetContent>
       </Sheet>
 
-      <section className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-12 shrink-0 items-center gap-2 px-3 md:px-4">
+      <section className="@container/chat-pane flex min-w-0 flex-1 flex-col">
+        <header className="flex h-12 shrink-0 items-center gap-2 px-3 @max-md/chat-pane:gap-1 @max-md/chat-pane:px-2 md:px-4 [@media(max-height:450px)]:h-10">
           <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setDrawer(true)} aria-label="Open chat list">
             <Menu />
           </Button>
@@ -479,9 +498,10 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
                   variant="ghost"
                   size="icon"
                   className="hidden md:inline-flex"
-                  onClick={() => setListOpen((o) => !o)}
+                  onClick={() => changeChatList(!listOpen)}
                   aria-label={listOpen ? "Hide chat list" : "Show chat list"}
                   aria-expanded={listOpen}
+                  aria-controls={listPanelId}
                 />
               }
             >
@@ -507,7 +527,7 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
             <div className="flex items-center gap-2 text-sm">
               {kgNewOk && (
                 <div className="flex items-center gap-2">
-                  <span className="hidden text-xs text-muted-foreground sm:inline">Knowledge base</span>
+                  <span className="hidden text-xs text-muted-foreground @2xl/chat-pane:inline">Knowledge base</span>
                   <Select
                     items={KB_OPTIONS.map((k) => ({ value: k.value, label: KB_LABEL[k.value] }))}
                     value={newKb}
@@ -531,7 +551,7 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
               )}
               {isAdmin ? (
                 <div className="flex items-center gap-2">
-                  <span className="hidden text-xs text-muted-foreground sm:inline">Answer style</span>
+                  <span className="hidden text-xs text-muted-foreground @2xl/chat-pane:inline">Answer style</span>
                   <Select items={ROLES.map((r) => ({ value: r.value, label: r.label }))} value={newRole} onValueChange={(v) => v && setNewRole(v as AnswerRole)}>
                     <SelectTrigger size="sm" data-testid="role-select" aria-label="Answer style for this chat">
                       <SelectValue />
@@ -557,78 +577,86 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
           )}
         </header>
 
-        <div ref={scrollRef} onScroll={onScroll} className="thin-scroll flex-1 overflow-y-auto px-3 py-6 md:px-6" data-testid="messages">
-          {messages.length === 0 ? (
-            <motion.div
-              className="mx-auto mt-6 max-w-xl text-center sm:mt-12"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <LogoMark className="mx-auto size-10" />
-              <p className="mt-4 text-xl font-semibold tracking-tight">Ask about SpectrumERP</p>
-              <p className="mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">
-                Answers come from the {kgNewOk && newKb === "spectrumerp_new" ? `${KB_LABEL.spectrumerp_new} ` : ""}knowledge base
-                {isAdmin ? "" : `, written in the ${roleLabel(myRole)} style`}.{" "}
-                {isAdmin && "Pick the answer style above; it stays fixed for this chat."}
-              </p>
-              <div className="mt-7 grid gap-2 text-left sm:grid-cols-2">
-                {SUGGESTIONS.map(({ q, icon: Icon }, i) => (
-                  <motion.button
-                    key={q}
-                    type="button"
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.12 + i * 0.05, duration: 0.3 }}
-                    whileHover={{ y: -1 }}
-                    className="group flex items-start gap-3 rounded-lg bg-card px-3.5 py-3 text-sm shadow-card ring-1 ring-foreground/[0.08] transition-colors outline-none hover:ring-foreground/20 focus-visible:ring-3 focus-visible:ring-ring/50"
-                    onClick={() => {
-                      setInput(q);
-                      inputRef.current?.focus();
-                    }}
-                  >
-                    <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" />
-                    <span>{q}</span>
-                  </motion.button>
-                ))}
-              </div>
-            </motion.div>
-          ) : (
-            <ol className="mx-auto max-w-3xl space-y-6">
-              {messages.map((m) =>
-                m.sender === "user" ? (
-                  <motion.li
-                    key={m.id}
-                    className="flex justify-end"
-                    data-testid="user-message"
-                    initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ type: "spring", stiffness: 400, damping: 32 }}
-                  >
-                    <div className="group/user flex max-w-[85%] flex-col items-end gap-0.5">
-                      <div className="rounded-2xl rounded-br-md bg-secondary px-4 py-2.5 text-[15px] whitespace-pre-wrap text-secondary-foreground ring-1 ring-foreground/[0.05]">
-                        {m.content}
+        <div ref={scrollRef} onScroll={onScroll} className="thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-6 md:px-6 [@media(max-height:450px)]:pb-0" data-testid="messages">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-1.5 pt-1 @lg/chat-pane:gap-x-4">
+            <div className={cn(
+              "relative z-10 col-start-2 row-start-1 h-0 w-11 @lg/chat-pane:w-12",
+              messages.length > 0 && "@lg/chat-pane:sticky @lg/chat-pane:top-1",
+            )}>
+              <div className="absolute inset-x-0 top-0">{flashcardWidget}</div>
+            </div>
+            {messages.length === 0 ? (
+              <motion.div
+                className="col-span-2 col-start-1 row-start-1 mx-auto mt-3 w-full min-w-0 max-w-xl text-center @max-[12rem]/chat-pane:col-span-1 sm:mt-7"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <LogoMark className="mx-auto size-10" />
+                <p className="mt-4 text-xl font-semibold tracking-tight">Ask about SpectrumERP</p>
+                <p className="mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">
+                  Answers come from the {kgNewOk && newKb === "spectrumerp_new" ? `${KB_LABEL.spectrumerp_new} ` : ""}knowledge base
+                  {isAdmin ? "" : `, written in the ${roleLabel(myRole)} style`}.{" "}
+                  {isAdmin && "Pick the answer style above; it stays fixed for this chat."}
+                </p>
+                <div className="mt-7 grid gap-2 text-left sm:grid-cols-2">
+                  {SUGGESTIONS.map(({ q, icon: Icon }, i) => (
+                    <motion.button
+                      key={q}
+                      type="button"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.12 + i * 0.05, duration: 0.3 }}
+                      whileHover={{ y: -1 }}
+                      className="group flex items-start gap-3 rounded-lg bg-card px-3.5 py-3 text-sm shadow-card ring-1 ring-foreground/[0.08] transition-colors outline-none hover:ring-foreground/20 focus-visible:ring-3 focus-visible:ring-ring/50"
+                      onClick={() => {
+                        setInput(q);
+                        inputRef.current?.focus();
+                      }}
+                    >
+                      <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" />
+                      <span>{q}</span>
+                    </motion.button>
+                  ))}
+                </div>
+              </motion.div>
+            ) : (
+              <ol className="col-start-1 row-start-1 mx-auto w-full min-w-0 max-w-3xl space-y-6 pt-2 wrap-anywhere">
+                {messages.map((m) =>
+                  m.sender === "user" ? (
+                    <motion.li
+                      key={m.id}
+                      className="flex justify-end"
+                      data-testid="user-message"
+                      initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      transition={{ type: "spring", stiffness: 400, damping: 32 }}
+                    >
+                      <div className="group/user flex max-w-[85%] flex-col items-end gap-0.5">
+                        <div className="rounded-2xl rounded-br-md bg-secondary px-4 py-2.5 text-[15px] whitespace-pre-wrap text-secondary-foreground ring-1 ring-foreground/[0.05]">
+                          {m.content}
+                        </div>
+                        <CopyButton
+                          text={m.content}
+                          label="Copy prompt"
+                          className="opacity-100 transition-opacity md:opacity-0 md:group-hover/user:opacity-100 md:focus-visible:opacity-100"
+                        />
                       </div>
-                      <CopyButton
-                        text={m.content}
-                        label="Copy prompt"
-                        className="opacity-100 transition-opacity md:opacity-0 md:group-hover/user:opacity-100 md:focus-visible:opacity-100"
-                      />
-                    </div>
-                  </motion.li>
-                ) : (
-                  <AssistantMessage
-                    key={m.id}
-                    m={m}
-                    live={live?.messageId === m.id ? live : null}
-                    canRetry={m.id === lastAssistantId && !busy && !readOnly}
-                    onRetry={() => void retry(m.id)}
-                    onRate={(v, c) => void rate(m.id, v, c)}
-                  />
-                ),
-              )}
-            </ol>
-          )}
+                    </motion.li>
+                  ) : (
+                    <AssistantMessage
+                      key={m.id}
+                      m={m}
+                      live={live?.messageId === m.id ? live : null}
+                      canRetry={m.id === lastAssistantId && !busy && !readOnly}
+                      onRetry={() => void retry(m.id)}
+                      onRate={(v, c) => void rate(m.id, v, c)}
+                    />
+                  ),
+                )}
+              </ol>
+            )}
+          </div>
         </div>
 
         <div className="shrink-0 px-3 pt-2 pb-3 md:px-4 md:pb-4">
@@ -678,7 +706,7 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
           >
             <textarea
               ref={inputRef}
-              className="max-h-48 min-h-[40px] flex-1 resize-none bg-transparent py-2.5 text-[15px] outline-none placeholder:text-muted-foreground"
+              className="max-h-48 min-h-[40px] min-w-0 flex-1 resize-none bg-transparent py-2.5 text-[15px] outline-none placeholder:text-muted-foreground"
               rows={1}
               placeholder={readOnly ? "This chat is read-only" : "Ask a question about SpectrumERP…"}
               disabled={!!readOnly}
