@@ -65,7 +65,7 @@ describe("sync", () => {
 describe("deck -> review -> feedback -> needs-change", () => {
   beforeAll(async () => {
     // the template cards have no audience (never served); give them one so the deck flow can be exercised
-    await h.db.execute(sql`UPDATE kb.cards SET audience = 'functional', level = 'easy', topic_key = id`);
+    await h.db.update(cards).set({ audience: "functional", level: "easy", topicKey: sql`${cards.id}` });
   });
 
   it("builds a deck for the sign-in, stable on reload, without leaking traceability", async () => {
@@ -259,7 +259,7 @@ describe("card sets and the read-time lock", () => {
   }
 
   it("serves each user only their own set and never legacy cards", async () => {
-    await h.db.execute(sql`UPDATE kb.cards SET status = 'retired'`);
+    await h.db.update(cards).set({ status: "retired" });
     const ids = (seeded = await seedCards());
     const fnUser = await mkUser("fn-user", "MM", "functional");
     const techUser = await mkUser("tech-user", "MM", "technical");
@@ -301,9 +301,11 @@ describe("card sets and the read-time lock", () => {
     expect(await send("c", { shownAt: at(60_000), answeredAt: at(0), activeMs: 3_000 })).toMatchObject({ ok: false, status: 409 });
     // claiming more attended time than actually passed does not help (capped by the wall clock)
     expect(await send("d", { shownAt: at(2_000), answeredAt: at(0), activeMs: 600_000 })).toMatchObject({ ok: false, status: 409 });
+    // time spent on the question does not count toward reading the answer
+    expect(await send("reveal", { shownAt: at(60_000), flippedAt: at(2_000), answeredAt: at(0), activeMs: 11_500 })).toMatchObject({ ok: false, status: 409 });
     // an answer time in the future is refused
     expect(await send("e", { shownAt: at(60_000), answeredAt: new Date(now + 10 * 60_000).toISOString() })).toMatchObject({ ok: false, status: 400 });
     // after the read time it is accepted
-    expect(await send("f", { shownAt: at(12_000), answeredAt: at(0), activeMs: 11_500 })).toMatchObject({ ok: true, duplicate: false });
+    expect(await send("f", { shownAt: at(60_000), flippedAt: at(12_000), answeredAt: at(0), activeMs: 11_500 })).toMatchObject({ ok: true, duplicate: false });
   });
 });

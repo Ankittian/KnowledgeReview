@@ -9,6 +9,7 @@ import { X } from "lucide-react";
 import { deviceInfo, enqueue, startOutbox, trackEvent, uid } from "@/lib/client/outbox";
 import type { ClientCard } from "@/lib/deck";
 import { FLAG_POINTS_MULTIPLIER, READ_LOCK_ENABLED } from "@/lib/cards/spec";
+import { useAnswerReadTime } from "@/hooks/use-answer-read-time";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FeedbackSheet, type FeedbackValue } from "@/components/deck/FeedbackSheet";
@@ -177,37 +178,15 @@ export function BrowseExpanded({
   onAnswered: () => void;
 }) {
   const [flipped, setFlipped] = useState(false);
+  const [showingQuestion, setShowingQuestion] = useState(false);
   const shownAt = useRef(new Date().toISOString());
-  const activeMs = useRef(0);
-  const lastActivity = useRef(Date.now());
-  const [remainingMs, setRemainingMs] = useState(READ_LOCK_ENABLED ? card.minRead * 1000 : 0);
-
-  // the read-time clock, as in the daily deck: runs only while the tab is visible and the user is active
-  useEffect(() => {
-    const need = card.minRead * 1000;
-    const bump = () => {
-      lastActivity.current = Date.now();
-    };
-    const evs = ["pointermove", "pointerdown", "keydown", "scroll", "touchstart"] as const;
-    evs.forEach((e) => window.addEventListener(e, bump, { passive: true }));
-    let last = Date.now();
-    const t = setInterval(() => {
-      const now = Date.now();
-      const d = Math.min(now - last, 1000);
-      last = now;
-      if (document.visibilityState === "visible" && now - lastActivity.current <= 60_000) {
-        activeMs.current += d;
-        if (READ_LOCK_ENABLED) setRemainingMs(Math.max(0, need - activeMs.current));
-      }
-    }, 250);
-    return () => {
-      clearInterval(t);
-      evs.forEach((e) => window.removeEventListener(e, bump));
-    };
-  }, [card.v, card.minRead]);
+  const flippedAt = useRef<string | null>(null);
+  const activeMs = useAnswerReadTime(card.v, flipped && !showingQuestion && !viewed);
+  const remainingMs = READ_LOCK_ENABLED && !viewed ? Math.max(0, card.minRead * 1000 - activeMs) : 0;
 
   const flip = () => {
     if (flipped) return;
+    flippedAt.current = new Date().toISOString();
     startOutbox();
     trackEvent("browse_flip", card.v);
     setFlipped(true);
@@ -231,8 +210,8 @@ export function BrowseExpanded({
       knewIt: kind !== "new",
       verdict: kind === "incorrect" ? "needs_improvement" : "correct",
       shownAt: shownAt.current,
-      activeMs: Math.round(activeMs.current),
-      flippedAt: null,
+      activeMs,
+      flippedAt: flippedAt.current,
       answeredAt: new Date().toISOString(),
       device: deviceInfo(),
       feedback: fb ? { category: fb.category, suggestedText: fb.suggestedText || null, comment: fb.comment || null } : null,
@@ -259,7 +238,7 @@ export function BrowseExpanded({
             <X /> Close
           </Button>
         </div>
-      <StatementCard card={card} remainingMs={remainingMs} flipped={flipped} onFlip={flip} />
+      <StatementCard card={card} remainingMs={remainingMs} flipped={flipped} onFlip={flip} onShowFrontChange={setShowingQuestion} noTimer={viewed} />
 
       <div className="mt-9">
         {!flipped ? (

@@ -24,6 +24,13 @@ type Result = { ok: true; duplicate: boolean; deckCompleted: boolean } | { ok: f
 
 const toDate = (s?: string | null) => (s ? new Date(s) : null);
 
+function readTimeError(answeredAt: Date, minReadMs: number, attendedMs: number) {
+  if (answeredAt.getTime() > Date.now() + 60_000) return { ok: false, status: 400, error: "Invalid answer time." } as const;
+  if (attendedMs >= minReadMs - 750) return null;
+  const wait = Math.max(1, Math.ceil((minReadMs - attendedMs) / 1000));
+  return { ok: false, status: 409, error: `Read the card first: ${wait} more second${wait === 1 ? "" : "s"} before you can answer.` } as const;
+}
+
 /**
  * Records one flashcard answer. The client only sends the opaque version id; the card is resolved server-side
  * (its KB item and source field are reached through the version, so they are never copied onto the answer).
@@ -89,30 +96,14 @@ export async function recordReview(
   const shownAt = toDate(input.shownAt);
   const flippedAt = toDate(input.flippedAt);
   const answeredAt = toDate(input.answeredAt) ?? new Date();
-  // Same read-time lock as the daily deck: attended time is capped by the wall clock between shown and answered.
-  if (enforceReadTime) {
-    const shownAt = toDate(input.shownAt);
-    const minReadMs = minReadSeconds(countWords(ver.back), ver.level) * 1000;
-    const wallMs = shownAt ? answeredAt.getTime() - shownAt.getTime() : 0;
-    const attendedMs = input.activeMs == null ? wallMs : Math.min(input.activeMs, wallMs);
-    if (answeredAt.getTime() > Date.now() + 60_000) return { ok: false, status: 400, error: "Invalid answer time." };
-    if (attendedMs < minReadMs - 750) {
-      const wait = Math.max(1, Math.ceil((minReadMs - attendedMs) / 1000));
-      return { ok: false, status: 409, error: `Read the card first: ${wait} more second${wait === 1 ? "" : "s"} before you can answer.` };
-    }
-  }
-
-  // Read-time lock: an answer is only valid after the card's designated read time (10 s easy, 15-18 s medium, 20-22 s hard) of attended time.
-  // The browser can only report time to subtract (hidden/idle), never to add: attended time is capped by the wall clock between shown and answered.
+  // Older queued reviews recorded only when the card was shown.
+  const readStart = flippedAt ?? shownAt;
   const minReadMs = minReadSeconds(countWords(ver.back), ver.level) * 1000;
-  const wallMs = shownAt ? answeredAt.getTime() - shownAt.getTime() : 0;
+  const wallMs = readStart ? answeredAt.getTime() - readStart.getTime() : 0;
   const attendedMs = input.activeMs == null ? wallMs : Math.min(input.activeMs, wallMs);
   if (enforceReadTime) {
-    if (answeredAt.getTime() > Date.now() + 60_000) return { ok: false, status: 400, error: "Invalid answer time." };
-    if (attendedMs < minReadMs - 750) {
-      const wait = Math.max(1, Math.ceil((minReadMs - attendedMs) / 1000));
-      return { ok: false, status: 409, error: `Read the card first: ${wait} more second${wait === 1 ? "" : "s"} before you can answer.` };
-    }
+    const error = readTimeError(answeredAt, minReadMs, attendedMs);
+    if (error) return error;
   }
 
   return db.transaction(async (tx) => {
@@ -334,6 +325,7 @@ async function recordBrowseReview(db: DB, userId: string, input: ReviewInput, me
     .where(and(eq(cardReviews.userId, userId), eq(cardVersions.cardId, ver.cardId)))
     .limit(1);
   const answeredAt = toDate(input.answeredAt) ?? new Date();
+  const flippedAt = toDate(input.flippedAt);
   const wantsFeedback = input.verdict === "needs_improvement" && !!input.feedback;
   if (prior) {
     if (!wantsFeedback) return { ok: true, duplicate: true, deckCompleted: false };
@@ -347,6 +339,13 @@ async function recordBrowseReview(db: DB, userId: string, input: ReviewInput, me
     return { ok: true, duplicate: false, deckCompleted: false };
   }
 
+  if (enforceReadTime && flippedAt) {
+    const wallMs = answeredAt.getTime() - flippedAt.getTime();
+    const attendedMs = Math.min(input.activeMs ?? wallMs, wallMs);
+    const error = readTimeError(answeredAt, minReadSeconds(countWords(ver.back), ver.level) * 1000, attendedMs);
+    if (error) return error;
+  }
+
   return db.transaction(async (tx) => {
     const inserted = await tx
       .insert(cardReviews)
@@ -358,7 +357,7 @@ async function recordBrowseReview(db: DB, userId: string, input: ReviewInput, me
         knewIt: input.knewIt,
         verdict: input.verdict,
         shownAt: toDate(input.shownAt),
-        flippedAt: null,
+        flippedAt,
         answeredAt,
         clientEventId: input.clientEventId,
       })
