@@ -20,7 +20,7 @@ export function EmailBanner() {
   }, []);
   if (hidden || path.startsWith("/profile")) return null;
   return (
-    <div role="status" data-testid="email-banner" className="flex items-start gap-2.5 border-b border-info/30 bg-info/10 px-4 py-2.5 text-sm sm:px-6">
+    <div role="status" data-testid="email-banner" className="flex shrink-0 items-start gap-2.5 border-b border-info/30 bg-info/10 px-4 py-2.5 text-sm sm:px-6">
       <Mail className="mt-0.5 size-4 shrink-0 text-info" />
       <p className="min-w-0 flex-1 text-pretty">
         Add an email to your account so you can recover your password if you forget it.{" "}

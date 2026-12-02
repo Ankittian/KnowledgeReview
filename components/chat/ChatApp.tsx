@@ -445,7 +445,7 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
   );
 
   return (
-    <div className="flex min-h-0 flex-1 bg-background md:-mb-10 md:h-[calc(100dvh-3.5rem)] md:flex-none">
+    <div data-chat-viewport className="flex min-h-0 flex-1 bg-background">
       {/* chat list: collapsible panel on desktop, sheet on phones */}
       <aside
         className={cn(
@@ -468,7 +468,7 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
       </Sheet>
 
       <section className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-12 shrink-0 items-center gap-2 px-3 md:px-4">
+        <header className="flex h-12 shrink-0 items-center gap-2 px-3 md:px-4 [@media(max-height:450px)]:h-10">
           <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setDrawer(true)} aria-label="Open chat list">
             <Menu />
           </Button>
@@ -557,7 +557,7 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
           )}
         </header>
 
-        <div ref={scrollRef} onScroll={onScroll} className="thin-scroll flex-1 overflow-y-auto px-3 py-6 md:px-6" data-testid="messages">
+        <div ref={scrollRef} onScroll={onScroll} className="thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-6 md:px-6 [@media(max-height:450px)]:py-0" data-testid="messages">
           {messages.length === 0 ? (
             <motion.div
               className="mx-auto mt-6 max-w-xl text-center sm:mt-12"

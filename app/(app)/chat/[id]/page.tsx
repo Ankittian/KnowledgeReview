@@ -27,8 +27,8 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   const nextCard = deck.cards.find((c) => !deck.answered.includes(c.v));
 
   return (
-    <div className="flex gap-4 pr-4">
-      <div className="flex h-[calc(100dvh-3.5rem-6rem)] min-w-0 flex-1 flex-col md:block md:h-auto">
+    <div className="flex min-h-0 flex-1 gap-4 pr-4">
+      <div className="flex min-w-0 flex-1 flex-col">
         <FlashcardBanner remaining={remaining} total={deck.cards.length} streak={streak} />
         <ChatApp key={id} {...data} />
       </div>

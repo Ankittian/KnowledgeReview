@@ -17,13 +17,15 @@ export async function AppShell({ user, needsEmail = false, children }: { user: S
   const sidebarOpen = (await cookies()).get("sidebar_state")?.value !== "false";
 
   return (
-    <SidebarProvider defaultOpen={sidebarOpen}>
+    <SidebarProvider defaultOpen={sidebarOpen} className="max-md:has-[[data-chat-viewport]]:h-dvh max-md:has-[[data-chat-viewport]]:flex-col">
       <AppSidebar isStaff={isStaff} isAdmin={isAdmin} />
-      <SidebarInset className="min-w-0">
+      <SidebarInset className="min-w-0 has-[[data-chat-viewport]]:min-h-0 has-[[data-chat-viewport]]:overflow-clip md:has-[[data-chat-viewport]]:h-dvh">
         <TopBar isStaff={isStaff} isAdmin={isAdmin} />
         {announcement && <AnnouncementBanner announcement={announcement} />}
         {needsEmail && <EmailBanner />}
-        <div className="flex-1 pb-24 md:pb-10">{children}</div>
+        <div className="flex-1 pb-24 has-[[data-chat-viewport]]:flex has-[[data-chat-viewport]]:min-h-0 has-[[data-chat-viewport]]:flex-col has-[[data-chat-viewport]]:pb-0 md:pb-10">
+          {children}
+        </div>
       </SidebarInset>
       <MobileTabBar isStaff={isStaff} />
       <WelcomeTour userId={user.id} name={user.displayName} />

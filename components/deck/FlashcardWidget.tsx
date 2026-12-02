@@ -234,7 +234,7 @@ export function FlashcardBanner({ remaining, total, streak }: Pick<FlashcardWidg
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
 
   return (
-    <div className="xl:hidden mx-3 mb-2 flex items-center gap-3 rounded-xl border bg-card px-3 py-2 shadow-sm ring-1 ring-foreground/[0.06]">
+    <div className="mx-3 mb-2 flex shrink-0 items-center gap-3 rounded-xl border bg-card px-3 py-2 shadow-sm ring-1 ring-foreground/[0.06] xl:hidden [@media(max-height:450px)]:hidden">
       <Layers className="size-4 shrink-0 text-primary" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2 text-xs">
