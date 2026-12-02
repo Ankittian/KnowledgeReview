@@ -577,81 +577,83 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
           )}
         </header>
 
-        <div ref={scrollRef} onScroll={onScroll} className="thin-scroll grid min-h-0 flex-1 content-start gap-2 overflow-y-auto overscroll-contain px-3 pt-1 pb-6 @lg/chat-pane:grid-cols-[minmax(0,1fr)_auto] @lg/chat-pane:gap-x-4 md:px-6 [@media(max-height:450px)]:pb-0" data-testid="messages">
-          <div className="col-start-1 row-start-1 self-start justify-self-end @lg/chat-pane:sticky @lg/chat-pane:top-1 @lg/chat-pane:col-start-2">
-            {flashcardWidget}
-          </div>
-          {messages.length === 0 ? (
-            <motion.div
-              className="col-start-1 row-start-2 mx-auto mt-3 w-full min-w-0 max-w-xl text-center @lg/chat-pane:row-start-1 sm:mt-7"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <LogoMark className="mx-auto size-10" />
-              <p className="mt-4 text-xl font-semibold tracking-tight">Ask about SpectrumERP</p>
-              <p className="mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">
-                Answers come from the {kgNewOk && newKb === "spectrumerp_new" ? `${KB_LABEL.spectrumerp_new} ` : ""}knowledge base
-                {isAdmin ? "" : `, written in the ${roleLabel(myRole)} style`}.{" "}
-                {isAdmin && "Pick the answer style above; it stays fixed for this chat."}
-              </p>
-              <div className="mt-7 grid gap-2 text-left sm:grid-cols-2">
-                {SUGGESTIONS.map(({ q, icon: Icon }, i) => (
-                  <motion.button
-                    key={q}
-                    type="button"
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.12 + i * 0.05, duration: 0.3 }}
-                    whileHover={{ y: -1 }}
-                    className="group flex items-start gap-3 rounded-lg bg-card px-3.5 py-3 text-sm shadow-card ring-1 ring-foreground/[0.08] transition-colors outline-none hover:ring-foreground/20 focus-visible:ring-3 focus-visible:ring-ring/50"
-                    onClick={() => {
-                      setInput(q);
-                      inputRef.current?.focus();
-                    }}
-                  >
-                    <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" />
-                    <span>{q}</span>
-                  </motion.button>
-                ))}
-              </div>
-            </motion.div>
-          ) : (
-            <ol className="col-start-1 row-start-2 mx-auto w-full min-w-0 max-w-3xl space-y-6 pt-2 @lg/chat-pane:row-start-1">
-              {messages.map((m) =>
-                m.sender === "user" ? (
-                  <motion.li
-                    key={m.id}
-                    className="flex justify-end"
-                    data-testid="user-message"
-                    initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ type: "spring", stiffness: 400, damping: 32 }}
-                  >
-                    <div className="group/user flex max-w-[85%] flex-col items-end gap-0.5">
-                      <div className="rounded-2xl rounded-br-md bg-secondary px-4 py-2.5 text-[15px] whitespace-pre-wrap text-secondary-foreground ring-1 ring-foreground/[0.05]">
-                        {m.content}
+        <div ref={scrollRef} onScroll={onScroll} className="thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-6 md:px-6 [@media(max-height:450px)]:pb-0" data-testid="messages">
+          <div className="grid content-start gap-2 pt-1 @lg/chat-pane:grid-cols-[minmax(0,1fr)_auto] @lg/chat-pane:gap-x-4">
+            <div className="col-start-1 row-start-1 self-start justify-self-end @lg/chat-pane:sticky @lg/chat-pane:top-1 @lg/chat-pane:col-start-2">
+              {flashcardWidget}
+            </div>
+            {messages.length === 0 ? (
+              <motion.div
+                className="col-start-1 row-start-2 mx-auto mt-3 w-full min-w-0 max-w-xl text-center @lg/chat-pane:row-start-1 sm:mt-7"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <LogoMark className="mx-auto size-10" />
+                <p className="mt-4 text-xl font-semibold tracking-tight">Ask about SpectrumERP</p>
+                <p className="mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">
+                  Answers come from the {kgNewOk && newKb === "spectrumerp_new" ? `${KB_LABEL.spectrumerp_new} ` : ""}knowledge base
+                  {isAdmin ? "" : `, written in the ${roleLabel(myRole)} style`}.{" "}
+                  {isAdmin && "Pick the answer style above; it stays fixed for this chat."}
+                </p>
+                <div className="mt-7 grid gap-2 text-left sm:grid-cols-2">
+                  {SUGGESTIONS.map(({ q, icon: Icon }, i) => (
+                    <motion.button
+                      key={q}
+                      type="button"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.12 + i * 0.05, duration: 0.3 }}
+                      whileHover={{ y: -1 }}
+                      className="group flex items-start gap-3 rounded-lg bg-card px-3.5 py-3 text-sm shadow-card ring-1 ring-foreground/[0.08] transition-colors outline-none hover:ring-foreground/20 focus-visible:ring-3 focus-visible:ring-ring/50"
+                      onClick={() => {
+                        setInput(q);
+                        inputRef.current?.focus();
+                      }}
+                    >
+                      <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" />
+                      <span>{q}</span>
+                    </motion.button>
+                  ))}
+                </div>
+              </motion.div>
+            ) : (
+              <ol className="col-start-1 row-start-2 mx-auto w-full min-w-0 max-w-3xl space-y-6 pt-2 @lg/chat-pane:row-start-1">
+                {messages.map((m) =>
+                  m.sender === "user" ? (
+                    <motion.li
+                      key={m.id}
+                      className="flex justify-end"
+                      data-testid="user-message"
+                      initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      transition={{ type: "spring", stiffness: 400, damping: 32 }}
+                    >
+                      <div className="group/user flex max-w-[85%] flex-col items-end gap-0.5">
+                        <div className="rounded-2xl rounded-br-md bg-secondary px-4 py-2.5 text-[15px] whitespace-pre-wrap text-secondary-foreground ring-1 ring-foreground/[0.05]">
+                          {m.content}
+                        </div>
+                        <CopyButton
+                          text={m.content}
+                          label="Copy prompt"
+                          className="opacity-100 transition-opacity md:opacity-0 md:group-hover/user:opacity-100 md:focus-visible:opacity-100"
+                        />
                       </div>
-                      <CopyButton
-                        text={m.content}
-                        label="Copy prompt"
-                        className="opacity-100 transition-opacity md:opacity-0 md:group-hover/user:opacity-100 md:focus-visible:opacity-100"
-                      />
-                    </div>
-                  </motion.li>
-                ) : (
-                  <AssistantMessage
-                    key={m.id}
-                    m={m}
-                    live={live?.messageId === m.id ? live : null}
-                    canRetry={m.id === lastAssistantId && !busy && !readOnly}
-                    onRetry={() => void retry(m.id)}
-                    onRate={(v, c) => void rate(m.id, v, c)}
-                  />
-                ),
-              )}
-            </ol>
-          )}
+                    </motion.li>
+                  ) : (
+                    <AssistantMessage
+                      key={m.id}
+                      m={m}
+                      live={live?.messageId === m.id ? live : null}
+                      canRetry={m.id === lastAssistantId && !busy && !readOnly}
+                      onRetry={() => void retry(m.id)}
+                      onRate={(v, c) => void rate(m.id, v, c)}
+                    />
+                  ),
+                )}
+              </ol>
+            )}
+          </div>
         </div>
 
         <div className="shrink-0 px-3 pt-2 pb-3 md:px-4 md:pb-4">
