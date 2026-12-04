@@ -111,6 +111,7 @@ export async function AccountsTab() {
                         <NativeSelect name="role" defaultValue={u.role} size="sm" className="w-28" aria-label={`Role for ${u.username}`}>
                           <NativeSelectOption value="functional">Functional</NativeSelectOption>
                           <NativeSelectOption value="technical">Technical</NativeSelectOption>
+                          <NativeSelectOption value="customer">Customer</NativeSelectOption>
                           <NativeSelectOption value="admin">Admin</NativeSelectOption>
                         </NativeSelect>
                         <button className={buttonVariants({ variant: "outline", size: "sm" })}>Save</button>
@@ -118,7 +119,11 @@ export async function AccountsTab() {
                     )}
                   </TableCell>
                   <TableCell className={cn(tcell, "align-middle")}>
-                    {u.role === "admin" ? (
+                    {u.role === "customer" ? (
+                      <Tag tone="outline" title="A customer's answer style is permanent">
+                        Customer
+                      </Tag>
+                    ) : u.role === "admin" ? (
                       <span className="text-xs text-muted-foreground">Chosen per chat</span>
                     ) : (
                       <form action={setUserAnswerRole} className="flex gap-1.5">
@@ -141,7 +146,9 @@ export async function AccountsTab() {
                     )}
                   </TableCell>
                   <TableCell className={cn(tcell, "align-middle")}>
-                    {u.role === "admin" ? (
+                    {u.role === "customer" ? (
+                      <span className="text-xs text-muted-foreground">Always (customer token)</span>
+                    ) : u.role === "admin" ? (
                       <span className="text-xs text-muted-foreground">Always (admin)</span>
                     ) : (
                       <form action={setUserKgNewAccess} className="flex items-center gap-2">
@@ -219,6 +226,11 @@ export async function AccountsTab() {
                       {u.department ? ` · ${u.department}` : ""}
                       {u.primaryModule ? ` · ${u.primaryModule}` : ""}
                     </p>
+                    {u.requestedRole && (
+                      <p className="mt-0.5 text-xs text-muted-foreground" data-testid="requested-role">
+                        Requested role: <span className="font-medium capitalize text-foreground">{u.requestedRole}</span>
+                      </p>
+                    )}
                     <p className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
                       <Clock className="size-3" /> Requested {fmt(u.createdAt)}
                     </p>
@@ -227,9 +239,10 @@ export async function AccountsTab() {
                 <div className="mt-4 flex flex-wrap gap-2 border-t pt-3">
                   <form action={approveUser} className="flex flex-1 gap-2">
                     <input type="hidden" name="userId" value={u.id} />
-                    <NativeSelect name="role" defaultValue="functional" aria-label="Role" className="w-32">
+                    <NativeSelect name="role" defaultValue={u.requestedRole ?? "functional"} aria-label="Role" className="w-32">
                       <NativeSelectOption value="functional">Functional</NativeSelectOption>
                       <NativeSelectOption value="technical">Technical</NativeSelectOption>
+                      <NativeSelectOption value="customer">Customer</NativeSelectOption>
                       <NativeSelectOption value="admin">Admin</NativeSelectOption>
                     </NativeSelect>
                     <button className={cn(buttonVariants(), "flex-1 bg-success/10 text-success hover:bg-success/20")} data-testid="approve">

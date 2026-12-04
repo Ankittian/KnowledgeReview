@@ -76,8 +76,8 @@ export async function loginAction(_prev: FormState, fd: FormData): Promise<FormS
 }
 
 export async function signupAction(_prev: FormState, fd: FormData): Promise<FormState> {
-  const raw = pick(fd, ["username", "displayName", "department", "primaryModule", "password", "confirmPassword"]);
-  const values = { username: raw.username, displayName: raw.displayName, department: raw.department, primaryModule: raw.primaryModule };
+  const raw = pick(fd, ["username", "displayName", "department", "primaryModule", "requestedRole", "password", "confirmPassword"]);
+  const values = { username: raw.username, displayName: raw.displayName, department: raw.department, primaryModule: raw.primaryModule, requestedRole: raw.requestedRole };
   const parsed = signupSchema.safeParse(raw);
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
@@ -103,7 +103,8 @@ export async function signupAction(_prev: FormState, fd: FormData): Promise<Form
       displayName: d.displayName,
       department: d.department,
       primaryModule: d.primaryModule,
-      roleId: roleIdOf("functional"),
+      roleId: roleIdOf("functional"), // placeholder until an admin approves; the request is only a hint for them
+      requestedRole: d.requestedRole,
       status: "pending",
     })
     .onConflictDoNothing()

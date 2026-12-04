@@ -1,4 +1,4 @@
-export type Role = "admin" | "functional" | "technical";
+export type Role = "admin" | "functional" | "technical" | "customer";
 
 export interface SessionUser {
   id: string;
