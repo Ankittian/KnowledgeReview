@@ -5,6 +5,7 @@ import {
   KG_SERVER_NAME,
   kbServer,
   kgNewConfigured,
+  intentRoleFor,
   tokenRoleFor,
   type AnswerRole,
   type ChatConfig,
@@ -39,6 +40,7 @@ const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 const OLD_TOKEN = "old-token-0001";
 const NEW_TECH = "new-technical-0002";
 const NEW_FUNC = "new-functional-0003";
+const NEW_CUST = "new-customer-0004";
 const testCfg = (over: Partial<ChatConfig> = {}): ChatConfig => ({
   ...chatConfig(),
   kgMcpUrl: "https://old.example/mcp",
@@ -46,6 +48,7 @@ const testCfg = (over: Partial<ChatConfig> = {}): ChatConfig => ({
   kgNewMcpUrl: "https://new.example/mcp-new",
   kgNewMcpTokenTechnical: NEW_TECH,
   kgNewMcpTokenFunctional: NEW_FUNC,
+  kgNewMcpTokenCustomer: NEW_CUST,
   timeoutMs: 120_000,
   maxTurns: 16,
   newTimeoutMs: 300_000,
@@ -160,6 +163,39 @@ describe("role -> token role and per-KB server config (D3, D8, D9)", () => {
     }
     expect(kbServer("spectrumerp", "technical", testCfg({ kgMcpUrl: "" })).configured).toBe(false);
     expect(kbServer("spectrumerp_new", "technical", testCfg({ kgMcpUrl: "" })).configured).toBe(true);
+  });
+});
+
+describe("customer role (customer token on the new server)", () => {
+  it("uses the new server with the customer token, whatever the answer role", () => {
+    for (const role of ["technical", "functional", "product"] as const) {
+      expect(kbServer("spectrumerp_new", role, testCfg(), true)).toMatchObject({ serverName: "spectrum-kg-new", url: "https://new.example/mcp-new", token: NEW_CUST, tokenRole: "customer", configured: true });
+    }
+    expect(kbServer("spectrumerp_new", "functional", testCfg(), false).token).toBe(NEW_FUNC); // non-customers are unchanged
+  });
+  it("a customer never gets the old server or its token", () => {
+    const s = kbServer("spectrumerp", "functional", testCfg(), true);
+    expect(s.configured).toBe(false);
+    expect(s.token).toBe("");
+  });
+  it("the customer token is optional: its absence only affects customers", () => {
+    const cfg = testCfg({ kgNewMcpTokenCustomer: "" });
+    expect(kbServer("spectrumerp_new", "functional", cfg, true).configured).toBe(false);
+    expect(kbServer("spectrumerp_new", "functional", cfg, false).configured).toBe(true);
+    expect(kgNewConfigured(cfg)).toBe(true);
+    // customers do not need the technical/functional tokens
+    expect(kbServer("spectrumerp_new", "functional", testCfg({ kgNewMcpTokenTechnical: "", kgNewMcpTokenFunctional: "" }), true).configured).toBe(true);
+  });
+  it("sends X-App-User-Role: customer and the customer bearer token; intent checks map to functional", () => {
+    const h = kgHeaders(kbServer("spectrumerp_new", "functional", testCfg(), true), { id: "u-2", username: "cust" }, "functional");
+    expect(h).toEqual({ "X-App-User-Id": "u-2", "X-App-Username": "cust", "X-App-User-Role": "customer", Authorization: `Bearer ${NEW_CUST}` });
+    expect(intentRoleFor("customer")).toBe("functional");
+    expect(intentRoleFor("technical")).toBe("technical");
+  });
+  it("never passes the customer token to the Claude process", () => {
+    const env = harnessEnv(testCfg(), { PATH: "/bin", KG_NEW_MCP_TOKEN_CUSTOMER: NEW_CUST });
+    expect(env.KG_NEW_MCP_TOKEN_CUSTOMER).toBeUndefined();
+    expect(JSON.stringify(env)).not.toContain(NEW_CUST);
   });
 });
 

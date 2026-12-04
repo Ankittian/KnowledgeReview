@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { query, type DB } from "@/db/client";
 import { chatFeedback, chatMessages, chatToolCalls, conversations, roles, users } from "@/db/schema";
-import { DEFAULT_ANSWER_ROLE, DEFAULT_KB_SOURCE, kgNewConfigured, type AnswerRole, type KbSource } from "./config";
+import { DEFAULT_ANSWER_ROLE, DEFAULT_KB_SOURCE, kgNewConfigured, kgNewCustomerConfigured, type AnswerRole, type KbSource } from "./config";
 import type { ReplayTurn } from "./prompts";
 
 /**
@@ -32,7 +32,7 @@ export interface MessageView {
 
 /** Answer style when the admin has not picked one: follow the account role (technical users get technical answers). */
 export function defaultAnswerRole(accountRole: string | null | undefined): AnswerRole {
-  return accountRole === "technical" ? "technical" : DEFAULT_ANSWER_ROLE;
+  return accountRole === "technical" ? "technical" : DEFAULT_ANSWER_ROLE; // customers follow the functional behaviour
 }
 
 /** General users answer in their admin-assigned style, else in their account role. Admins choose per conversation (REQ-ROLE-01, 04). */
@@ -42,6 +42,7 @@ export async function getAnswerRole(db: DB, userId: string): Promise<AnswerRole>
     .from(users)
     .innerJoin(roles, eq(roles.id, users.roleId))
     .where(eq(users.id, userId));
+  if (r?.account === "customer") return "functional"; // customers have no answer-style choice
   return r?.style ?? defaultAnswerRole(r?.account);
 }
 
@@ -55,10 +56,18 @@ export async function setAnswerRole(db: DB, userId: string, role: AnswerRole): P
  * while the new server is not configured. Checked on the new-chat screen and again on every send/retry (D17).
  */
 export async function canUseKgNew(db: DB, userId: string, isAdmin: boolean): Promise<boolean> {
+  const [r] = await db.select({ allowed: users.canUseKgNew, account: roles.name }).from(users).innerJoin(roles, eq(roles.id, users.roleId)).where(eq(users.id, userId));
+  // Customers always use the new KB; it only needs the customer token (not the technical/functional ones).
+  if (r?.account === "customer") return kgNewCustomerConfigured();
   if (!kgNewConfigured()) return false;
   if (isAdmin) return true;
-  const [r] = await db.select({ allowed: users.canUseKgNew }).from(users).where(eq(users.id, userId));
   return r?.allowed === true;
+}
+
+/** True when the account role is `customer`. */
+export async function isCustomerUser(db: DB, userId: string): Promise<boolean> {
+  const [r] = await db.select({ account: roles.name }).from(users).innerJoin(roles, eq(roles.id, users.roleId)).where(eq(users.id, userId));
+  return r?.account === "customer";
 }
 
 /** Who changed it is recorded by the admin action's audit event. */
@@ -71,7 +80,12 @@ export async function setCanUseKgNew(db: DB, userId: string, allowed: boolean): 
  * read-only: "revoked" = the user lost the permission, "unconfigured" = the new server is no longer configured.
  * The chat stays visible either way; send and retry are refused on the server.
  */
-export async function kbReadOnly(db: DB, conv: Pick<Conversation, "kbSource" | "userId">, isAdmin: boolean): Promise<KbReadOnly> {
+export async function kbReadOnly(db: DB, conv: Pick<Conversation, "kbSource" | "userId" | "asCustomer">, isAdmin: boolean): Promise<KbReadOnly> {
+  // A chat opened as a customer keeps the customer token, so it needs that token whoever the user is now.
+  if (conv.asCustomer && !kgNewCustomerConfigured()) return "unconfigured";
+  // A customer can only continue chats they opened as a customer: older chats (from before the role change) would run
+  // on the technical/functional token, so they stay read-only.
+  if (await isCustomerUser(db, conv.userId)) return conv.asCustomer && conv.kbSource === "spectrumerp_new" ? null : "unconfigured";
   if (conv.kbSource !== "spectrumerp_new") return null;
   if (!kgNewConfigured()) return "unconfigured";
   return (await canUseKgNew(db, conv.userId, isAdmin)) ? null : "revoked";
@@ -96,8 +110,8 @@ export async function getOwnConversation(db: DB, userId: string, id: string): Pr
   return c ?? null;
 }
 
-export async function createConversation(db: DB, userId: string, title: string, role: AnswerRole, kbSource: KbSource = DEFAULT_KB_SOURCE): Promise<Conversation> {
-  const [c] = await db.insert(conversations).values({ userId, title, roleUsed: role, kbSource }).returning();
+export async function createConversation(db: DB, userId: string, title: string, role: AnswerRole, kbSource: KbSource = DEFAULT_KB_SOURCE, asCustomer = false): Promise<Conversation> {
+  const [c] = await db.insert(conversations).values({ userId, title, roleUsed: role, kbSource, asCustomer }).returning();
   return c;
 }
 
@@ -221,6 +235,8 @@ export interface AdminChatRow {
   id: string;
   title: string;
   roleUsed: AnswerRole;
+  /** Opened by a customer account: its answer style is shown as "customer". */
+  asCustomer: boolean;
   kbSource: KbSource;
   username: string;
   displayName: string;
@@ -276,7 +292,7 @@ export async function adminListChats(db: DB, f: AdminChatFilter): Promise<AdminC
                  count(*) FILTER (WHERE f.value = 'down')::int AS downs
           FROM chat_feedback f JOIN chat_messages cm ON cm.id = f.message_id GROUP BY cm.conversation_id
         ), rows AS (
-          SELECT c.id, c.title, c.role_used AS "roleUsed", c.kb_source AS "kbSource", u.username, u.display_name AS "displayName",
+          SELECT c.id, c.title, c.role_used AS "roleUsed", c.as_customer AS "asCustomer", c.kb_source AS "kbSource", u.username, u.display_name AS "displayName",
                  c.created_at AS "createdAt", c.updated_at AS "updatedAt", c.deleted_at AS "deletedAt",
                  coalesce(m.questions, 0) AS questions, coalesce(fb.ups, 0) AS ups, coalesce(fb.downs, 0) AS downs,
                  coalesce(m.errors, 0) AS errors, coalesce(m.tokens, 0) AS tokens,

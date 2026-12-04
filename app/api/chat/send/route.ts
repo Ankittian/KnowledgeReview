@@ -42,7 +42,7 @@ export async function POST(req: Request) {
     if (!existing) return json({ error: "Conversation not found" }, 404);
     const readOnly = await kbReadOnly(db, existing, caller.isAdmin);
     if (readOnly) return kbReadOnlyResponse(readOnly);
-  } else if (parsed.data.kbSource === "spectrumerp_new" && !(await canUseKgNew(db, user.id, caller.isAdmin))) {
+  } else if ((caller.isCustomer || parsed.data.kbSource === "spectrumerp_new") && !(await canUseKgNew(db, user.id, caller.isAdmin))) {
     return kbForbidden();
   }
 
@@ -71,7 +71,9 @@ async function send(db: Awaited<ReturnType<typeof getDb>>, caller: ChatCaller, d
     // General users always get their assigned role; admins pick one per conversation (REQ-ROLE-04). The KB is chosen
     // by admins and approved users alike (D18) and fixed for the conversation (D1).
     const role = caller.isAdmin ? (data.role ?? (await getAnswerRole(db, user.id))) : await getAnswerRole(db, user.id);
-    conv = await createConversation(db, user.id, titleFrom(text), role, data.kbSource ?? DEFAULT_KB_SOURCE);
+    // Customers are always on the new KB, whatever the client asked for.
+    const kbSource = caller.isCustomer ? "spectrumerp_new" : (data.kbSource ?? DEFAULT_KB_SOURCE);
+    conv = await createConversation(db, user.id, titleFrom(text), role, kbSource, caller.isCustomer);
   }
 
   const question = await insertMessage(db, { conversationId: conv.id, sender: "user", content: text });
@@ -92,6 +94,7 @@ async function send(db: Awaited<ReturnType<typeof getDb>>, caller: ChatCaller, d
     kbSource: conv.kbSource,
     user: { id: user.id, username: user.username },
     isAdmin: caller.isAdmin,
+    isCustomer: conv.asCustomer, // fixed when the chat was opened, not the user's current role
     userMessageId: question.id,
     assistantMessageId: answer.id,
     question: text,
