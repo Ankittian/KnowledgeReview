@@ -104,7 +104,7 @@ feedback is stored for admins (**Admin → All chats**).
 ```
 CHAT_ENABLED=true
 KG_MCP_URL=...              KG_MCP_TOKEN=...             # SpectrumERP
-KG_NEW_MCP_URL=...          KG_NEW_MCP_TOKEN_TECHNICAL=...  KG_NEW_MCP_TOKEN_FUNCTIONAL=...   # optional SpectrumERP-new
+KG_NEW_MCP_URL=...          KG_NEW_MCP_TOKEN_TECHNICAL=...  KG_NEW_MCP_TOKEN_FUNCTIONAL=...  KG_NEW_MCP_TOKEN_CUSTOMER=...   # optional SpectrumERP-new (customer token: optional, for the `customer` role)
 ANTHROPIC_API_KEY=...       # or CLAUDE_CODE_OAUTH_TOKEN
 ```
 
