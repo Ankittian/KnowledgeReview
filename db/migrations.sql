@@ -65,3 +65,13 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS can_use_kg_new boolean NOT NULL DEFAU
 -- Intent classifier (docs/INTENT-CLASSIFIER.md): the category that made the classifier refuse a question
 -- (jailbreak | out_of_domain | restricted_object | classifier_error). NULL = answered normally.
 ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS blocked_category text;
+
+-- Customer role: chat-only accounts that use the SpectrumERP-new MCP with the customer token (KG_NEW_MCP_TOKEN_CUSTOMER).
+INSERT INTO roles (name) VALUES ('customer') ON CONFLICT (name) DO NOTHING;
+
+-- Role asked for at sign-up (functional | technical | customer); only a hint shown to the approving admin.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS requested_role text;
+
+-- Chats opened by a customer account keep the customer token for their whole life, even if the user's role changes later
+-- (an MCP session stays bound to the token that opened it).
+ALTER TABLE conversations ADD COLUMN IF NOT EXISTS as_customer boolean DEFAULT false NOT NULL;
