@@ -13,22 +13,23 @@ import { WelcomeTour } from "./WelcomeTour";
 export async function AppShell({ user, needsEmail = false, children }: { user: SessionUser; needsEmail?: boolean; children: React.ReactNode }) {
   const isStaff = user.role === "admin";
   const isAdmin = user.role === "admin";
+  const isCustomer = user.role === "customer";
   const announcement = await getActiveAnnouncement(await getDb());
   const sidebarOpen = (await cookies()).get("sidebar_state")?.value !== "false";
 
   return (
     <SidebarProvider defaultOpen={sidebarOpen} className="max-md:has-[[data-chat-viewport]]:h-dvh max-md:has-[[data-chat-viewport]]:flex-col">
-      <AppSidebar isStaff={isStaff} isAdmin={isAdmin} />
+      <AppSidebar isStaff={isStaff} isAdmin={isAdmin} isCustomer={isCustomer} />
       <SidebarInset className="min-w-0 has-[[data-chat-viewport]]:min-h-0 has-[[data-chat-viewport]]:overflow-clip md:has-[[data-chat-viewport]]:h-dvh">
-        <TopBar isStaff={isStaff} isAdmin={isAdmin} />
+        <TopBar isStaff={isStaff} isAdmin={isAdmin} isCustomer={isCustomer} />
         {announcement && <AnnouncementBanner announcement={announcement} />}
         {needsEmail && <EmailBanner />}
         <div className="flex-1 pb-24 has-[[data-chat-viewport]]:flex has-[[data-chat-viewport]]:min-h-0 has-[[data-chat-viewport]]:flex-col has-[[data-chat-viewport]]:pb-0 md:pb-10">
           {children}
         </div>
       </SidebarInset>
-      <MobileTabBar isStaff={isStaff} />
-      <WelcomeTour userId={user.id} name={user.displayName} />
+      <MobileTabBar isStaff={isStaff} isCustomer={isCustomer} />
+      {!isCustomer && <WelcomeTour userId={user.id} name={user.displayName} />}
     </SidebarProvider>
   );
 }

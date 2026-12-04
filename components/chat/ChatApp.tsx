@@ -79,6 +79,8 @@ interface Props {
   myRole: AnswerRole;
   /** Admin, or a user an admin approved, and SpectrumERP-new is configured (D2, D18). */
   canUseKgNew: boolean;
+  /** Customer account: chat only, no knowledge-base or answer-style wording. */
+  isCustomer?: boolean;
 }
 
 interface Live {
@@ -121,7 +123,7 @@ async function api<T>(url: string, init?: RequestInit & { json?: unknown }): Pro
   return data;
 }
 
-export function ChatApp({ conversations: initialConvs, active: initialActive, messages: initialMessages, flashcardWidget, isAdmin, myRole, canUseKgNew }: Props) {
+export function ChatApp({ conversations: initialConvs, active: initialActive, messages: initialMessages, flashcardWidget, isAdmin, myRole, canUseKgNew, isCustomer = false }: Props) {
   const [convs, setConvs] = useState(initialConvs);
   const [active, setActive] = useState(initialActive);
   const [messages, setMessages] = useState<Msg[]>(initialMessages);
@@ -516,7 +518,7 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
             <div className="flex items-center gap-1.5">
               <KbBadge kb={active.kbSource} />
               <Tooltip>
-                <TooltipTrigger render={<Badge variant="secondary" className="font-normal" data-testid="chat-role" />}>{roleLabel(active.roleUsed)}</TooltipTrigger>
+                <TooltipTrigger render={<Badge variant="secondary" className="font-normal" data-testid="chat-role" />}>{isCustomer ? "Customer" : roleLabel(active.roleUsed)}</TooltipTrigger>
                 <TooltipContent>
                   Answer style for this chat
                   {active.kbSource === "spectrumerp_new" ? `. Knowledge base: ${KB_LABEL.spectrumerp_new}; start a new chat to use another.` : ""}
@@ -570,7 +572,7 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
                 </div>
               ) : (
                 <Badge variant="secondary" className="font-normal">
-                  {roleLabel(myRole)}
+                  {isCustomer ? "Customer" : roleLabel(myRole)}
                 </Badge>
               )}
             </div>
@@ -596,7 +598,7 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
                 <p className="mt-4 text-xl font-semibold tracking-tight">Ask about SpectrumERP</p>
                 <p className="mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">
                   Answers come from the {kgNewOk && newKb === "spectrumerp_new" ? `${KB_LABEL.spectrumerp_new} ` : ""}knowledge base
-                  {isAdmin ? "" : `, written in the ${roleLabel(myRole)} style`}.{" "}
+                  {isAdmin ? "" : `, written in the ${isCustomer ? "Customer" : roleLabel(myRole)} style`}.{" "}
                   {isAdmin && "Pick the answer style above; it stays fixed for this chat."}
                 </p>
                 <div className="mt-7 grid gap-2 text-left sm:grid-cols-2">

@@ -29,6 +29,9 @@ export const MAIN_NAV: NavItem[] = [
   { href: "/browse", label: "Browse cards", icon: Search, description: "Search and study every card" },
 ];
 
+/** Customers see the chat only (plus account/profile via the user menu). */
+export const mainNav = (isCustomer: boolean) => (isCustomer ? MAIN_NAV.filter((i) => i.href === "/chat") : MAIN_NAV);
+
 /** Admin + reviewer sections. `adminOnly` items are hidden from reviewers. */
 export const ADMIN_NAV: (NavItem & { adminOnly?: boolean })[] = [
   { href: "/admin/people", label: "People", icon: Users, adminOnly: true, description: "Accounts, roles and what each employee knows" },

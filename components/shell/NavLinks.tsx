@@ -4,12 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
-import { ADMIN_ROOT, MAIN_NAV, isActive } from "./nav";
+import { ADMIN_ROOT, isActive, mainNav } from "./nav";
 
 /** Phone tab bar (the desktop uses the sidebar). */
-export function MobileTabBar({ isStaff }: { isStaff: boolean }) {
+export function MobileTabBar({ isStaff, isCustomer = false }: { isStaff: boolean; isCustomer?: boolean }) {
   const path = usePathname();
-  const items = isStaff ? [...MAIN_NAV, ADMIN_ROOT] : MAIN_NAV;
+  const items = isStaff ? [...mainNav(isCustomer), ADMIN_ROOT] : mainNav(isCustomer);
   return (
     <nav
       className="safe-bottom fixed inset-x-0 bottom-0 z-30 shrink-0 border-t bg-background/90 pt-1.5 backdrop-blur-lg group-has-[[data-chat-viewport]]/sidebar-wrapper:static supports-backdrop-filter:bg-background/75 md:hidden"
