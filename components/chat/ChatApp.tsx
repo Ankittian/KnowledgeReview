@@ -363,7 +363,7 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
 
   // ---- render
   const sidebar = (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center gap-2 p-3">
         <Link href="/chat" className={cn(buttonVariants(), "h-9 flex-1")} onClick={startNewChat} data-testid="new-chat">
           <MessageSquarePlus /> New chat
@@ -391,7 +391,7 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, height: 0 }}
                 transition={{ duration: 0.18 }}
-                className="group/conv relative"
+                className="group/conv relative min-w-0"
               >
                 {renaming?.id === c.id ? (
                   <form
@@ -421,7 +421,7 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
                       onClick={() => setDrawer(false)}
                       aria-current={on ? "page" : undefined}
                       className={cn(
-                        "relative block rounded-md py-2 pr-9 pl-3 text-sm transition-colors",
+                        "relative block min-w-0 rounded-md py-2 pr-9 pl-3 text-sm transition-colors",
                         on ? "bg-accent font-medium text-accent-foreground" : "text-foreground/80 hover:bg-accent/60 hover:text-foreground",
                       )}
                     >
@@ -476,7 +476,7 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
           listOpen ? "w-(--chat-list-width) border-r" : "w-0 border-r-0",
         )}
       >
-        <div className="flex min-h-0 w-(--chat-list-width) shrink-0">{sidebar}</div>
+        <div className="flex min-h-0 w-(--chat-list-width) min-w-0 shrink-0">{sidebar}</div>
       </aside>
       <Sheet open={isMobile && drawer} onOpenChange={setDrawer}>
         <SheetContent side="left" className="gap-0 p-0 data-[side=left]:w-[min(18rem,75vw)]">
@@ -515,7 +515,7 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
             {active?.title ?? "New chat"}
           </h1>
           {active ? (
-            <div className="flex items-center gap-1.5">
+            <div className="flex min-w-0 shrink items-center gap-1.5">
               <KbBadge kb={active.kbSource} />
               <Tooltip>
                 <TooltipTrigger render={<Badge variant="secondary" className="font-normal" data-testid="chat-role" />}>{isCustomer ? "Customer" : roleLabel(active.roleUsed)}</TooltipTrigger>
