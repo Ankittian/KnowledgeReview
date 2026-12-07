@@ -188,7 +188,7 @@ export default async function AllChatsPage({ searchParams }: { searchParams: Pro
                   </TableCell>
                   <TableCell className={tcell}>
                     <Tag tone="outline" className="capitalize">
-                      {r.roleUsed}
+                      {r.asCustomer ? "customer" : r.roleUsed}
                     </Tag>
                   </TableCell>
                   <TableCell className={tcell}>

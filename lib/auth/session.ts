@@ -99,8 +99,18 @@ export async function requireRole(allowed: Role[]): Promise<Session> {
     .where(and(eq(loginSessions.id, s.sessionId), eq(users.id, s.user.id)));
   if (!live || live.status !== "active") redirect("/login");
   const liveRole = live.role as Role;
-  if (!allowed.includes(liveRole)) redirect("/today");
+  if (!allowed.includes(liveRole)) redirect(liveRole === "customer" ? "/chat" : "/today");
   return { sessionId: s.sessionId, user: { ...s.user, role: liveRole } };
+}
+
+/**
+ * For every app page except chat, account and profile: signed in, and not a customer. Customers are chat-only, so they
+ * are sent to /chat. Uses the access token's role (live role changes apply on the next token refresh).
+ */
+export async function requireMember(): Promise<Session> {
+  const s = await requireUser();
+  if (s.user.role === "customer") redirect("/chat");
+  return s;
 }
 
 export const canReview = (role: Role) => role === "admin";

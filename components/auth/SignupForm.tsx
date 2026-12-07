@@ -61,6 +61,14 @@ export function SignupForm({ modules }: { modules: { code: string; name: string 
           </NativeSelect>
         </Field>
       </div>
+      <Field id="requestedRole" label="Role you are requesting" error={fe.requestedRole}>
+        <NativeSelect id="requestedRole" name="requestedRole" size="lg" className="w-full" defaultValue={v.requestedRole || "functional"}>
+          <NativeSelectOption value="functional">Functional</NativeSelectOption>
+          <NativeSelectOption value="technical">Technical</NativeSelectOption>
+          <NativeSelectOption value="customer">Customer</NativeSelectOption>
+        </NativeSelect>
+        <p className="text-xs text-muted-foreground">An administrator reviews your request and assigns your role when approving your account.</p>
+      </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="password" label="Password" error={fe.password}>
           <Input id="password" name="password" type="password" className="h-10" autoComplete="new-password" required minLength={8} aria-invalid={!!fe.password || undefined} />

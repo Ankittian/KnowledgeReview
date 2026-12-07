@@ -16,11 +16,16 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   const { found, ...data } = await loadChatPage(session, id);
   if (!found) notFound(); // someone else's or deleted conversation looks exactly like a missing one
 
-  const db = await getDb();
-  const deck = await getOrCreateDeck(db, session.user, todayStr(), session.sessionId);
-  const completed = deck.cards.filter((c) => deck.answered.includes(c.v)).length;
+  // Customers are chat-only: no flashcard deck or widget.
+  let flashcardWidget: React.ReactNode = null;
+  if (!data.isCustomer) {
+    const db = await getDb();
+    const deck = await getOrCreateDeck(db, session.user, todayStr(), session.sessionId);
+    const completed = deck.cards.filter((c) => deck.answered.includes(c.v)).length;
+    flashcardWidget = <FlashcardWidget completed={completed} total={deck.cards.length} />;
+  }
 
   return (
-    <ChatApp key={id} {...data} flashcardWidget={<FlashcardWidget completed={completed} total={deck.cards.length} />} />
+    <ChatApp key={id} {...data} flashcardWidget={flashcardWidget} />
   );
 }

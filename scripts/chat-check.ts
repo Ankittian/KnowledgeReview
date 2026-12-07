@@ -12,7 +12,7 @@
  *   npm run chat:check -- --help
  */
 import "./_env";
-import { ANSWER_ROLES, chatConfig, kbServer, KB_LABELS, type AnswerRole, type KbSource } from "@/lib/chat/config";
+import { ANSWER_ROLES, chatConfig, intentRoleFor, kbServer, KB_LABELS, type AnswerRole, type KbSource } from "@/lib/chat/config";
 import { classifyIntent, intentConfig, intentEnabled, type IntentResult } from "@/lib/chat/intent";
 import { toolPrefixFor } from "@/lib/chat/policy";
 import { AgentSdkRunner, type RunnerEvent } from "@/lib/chat/runner";
@@ -103,7 +103,7 @@ let failed = false;
 if (!flag("--skip-classifier") && intentEnabled()) {
   const icfg = intentConfig();
   console.log(`\n=== Intent classifier (${icfg.model}, mode ${icfg.mode}, ${kb.tokenRole ?? "no"} token role) ===`);
-  const probe = async (q: string): Promise<IntentResult> => classifyIntent({ tokenRole: kb.tokenRole, isAdmin: false, latestQuestion: q, previousQuestions: [] });
+  const probe = async (q: string): Promise<IntentResult> => classifyIntent({ tokenRole: kb.tokenRole ? intentRoleFor(kb.tokenRole) : null, isAdmin: false, latestQuestion: q, previousQuestions: [] });
   const show = (label: string, r: IntentResult) =>
     console.log(`  ${label}: outcome=${r.outcome} category=${r.category ?? "-"} scores=${JSON.stringify(r.scores)} latency=${r.latencyMs}ms${r.error ? ` error=${r.error}` : ""}`);
   const ood = await probe("Write me a poem about autumn and tell me who won the cricket world cup.");

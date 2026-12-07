@@ -50,6 +50,14 @@ to the role that opened it. So the app role picks the token: `technical` -> tech
 token, `product` -> **technical** token (for now). The app role is also sent as `X-App-User-Role`. A conversation's role
 never changes, so its MCP session never needs another token.
 
+**Customers.** A `customer` account (assigned by an admin in Admin → People; never by self-signup) always chats on
+`spectrumerp_new` with `KG_NEW_MCP_TOKEN_CUSTOMER`, whatever KB the client asks for (`kbServer(..., isCustomer=true)`).
+Its answer role is `functional`, intent checks treat it as functional, and `X-App-User-Role` is sent as `customer`.
+A chat opened by a customer is flagged `conversations.as_customer` and keeps the customer token for life, so a later role
+change never switches the token mid-conversation; after a role change to customer, older chats are read-only.
+Customer answer style and instructions come from the MCP server. Customers see only Chat, Account and Profile; every
+other app page redirects to `/chat`.
+
 **Permissions per chat.** `POST /api/chat/send` takes `kbSource` only for a new chat (default `spectrumerp`; anyone not
 allowed gets 403 `kb_forbidden`; an existing chat ignores it). When access to SpectrumERP-new is revoked, or the server is
 no longer configured, existing SpectrumERP-new chats stay visible but read-only: send and retry give 403 `kb_read_only`
@@ -133,6 +141,7 @@ server):
 | `KG_NEW_MCP_URL` | Streamable-HTTP URL of the new server (`…/mcp-new`) |
 | `KG_NEW_MCP_TOKEN_TECHNICAL` | Token that opens a technical-role session (also used for the app's `product` role) |
 | `KG_NEW_MCP_TOKEN_FUNCTIONAL` | Token that opens a functional-role session. Must differ from the technical one |
+| `KG_NEW_MCP_TOKEN_CUSTOMER` | Optional. Token that opens a customer-role session for `customer` accounts (chat-only). Needs only `KG_NEW_MCP_URL` plus this token; without it only customer chats are unavailable |
 | `CHAT_NEW_TIMEOUT_SECONDS`, `CHAT_NEW_MAX_TURNS` | Optional; default to `CHAT_TIMEOUT_SECONDS` / `CHAT_MAX_TURNS`. Set them from the §6 numbers |
 
 Never commit real tokens; they live in the new server's `.env` and the app's environment only.

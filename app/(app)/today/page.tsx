@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getDb } from "@/db/client";
 import { DeckClient } from "@/components/deck/DeckClient";
 import { ChatWidget } from "@/components/chat/ChatWidget";
-import { requireUser } from "@/lib/auth/session";
+import { requireMember } from "@/lib/auth/session";
 import { pickAudiences } from "@/lib/cards/audience";
 import { APP_TZ, todayStr } from "@/lib/dates";
 import { getOrCreateDeck } from "@/lib/deck";
@@ -12,7 +12,7 @@ import { canUseKgNew, getAnswerRole } from "@/lib/chat/service";
 export const metadata: Metadata = { title: "Today" };
 
 export default async function TodayPage({ searchParams }: { searchParams: Promise<{ audience?: string }> }) {
-  const { user, sessionId } = await requireUser();
+  const { user, sessionId } = await requireMember();
   const sp = await searchParams;
   const db = await getDb();
   const today = todayStr();

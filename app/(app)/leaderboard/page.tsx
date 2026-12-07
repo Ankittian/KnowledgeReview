@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Medal, Trophy, UserRound } from "lucide-react";
 import { getDb } from "@/db/client";
-import { requireUser } from "@/lib/auth/session";
+import { requireMember } from "@/lib/auth/session";
 import { FLAG_POINTS_MULTIPLIER, LEVELS } from "@/lib/cards/spec";
 import { getModuleNames } from "@/lib/deck";
 import { getLeaderboard, type LeaderboardPeriod } from "@/lib/leaderboard";
@@ -32,7 +32,7 @@ function PointsKey({ dot, label, points }: { dot: string; label: string; points:
 }
 
 export default async function LeaderboardPage({ searchParams }: { searchParams: Promise<{ period?: string; module?: string }> }) {
-  const { user } = await requireUser();
+  const { user } = await requireMember();
   const sp = await searchParams;
   const period: LeaderboardPeriod = sp.period === "all" ? "all" : "week";
   const db = await getDb();

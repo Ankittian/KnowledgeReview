@@ -2,7 +2,7 @@ import { and, desc, eq, isNull, lt } from "drizzle-orm";
 import type { DB } from "@/db/client";
 import { chatMessages, conversations } from "@/db/schema";
 import { logEvent } from "@/lib/events";
-import { chatConfig, kbServer, tokenRoleFor, type AnswerRole, type KbSource, type KgTokenRole } from "./config";
+import { chatConfig, intentRoleFor, kbServer, tokenRoleFor, type AnswerRole, type KbSource, type KgTokenRole } from "./config";
 import { looksLikeResumeFailure, type ChatErrorCode } from "./errors";
 import { blockedCategoryOf, checkSetFor, classifyIntent, intentConfig, intentEnabled, REFUSALS, type IntentResult } from "./intent";
 import { toolActivityLabel } from "./policy";
@@ -99,6 +99,8 @@ export interface StartAnswerInput {
   user: RunUser;
   /** Admins always get the common intent checks (never restricted_object). Omitted = not an admin (the stricter set). */
   isAdmin?: boolean;
+  /** The user's account role is `customer`: new KB with the customer token. */
+  isCustomer?: boolean;
   /** The user's question row; earlier rows are the history replayed if the session cannot be resumed. */
   userMessageId: number;
   /** The assistant placeholder row (status 'streaming') this run fills in. */
@@ -291,7 +293,7 @@ async function finishBlocked(run: LiveRun, input: StartAnswerInput, tokenRole: K
 async function execute(run: LiveRun, input: StartAnswerInput) {
   const { db } = input;
   const cfg = chatConfig();
-  const kb = kbServer(input.kbSource, input.role, cfg);
+  const kb = kbServer(input.kbSource, input.role, cfg, input.isCustomer === true);
   const started = Date.now();
   const tools: ToolCallRec[] = [];
   let flushedLen = 0;
@@ -312,7 +314,7 @@ async function execute(run: LiveRun, input: StartAnswerInput) {
   if (intentEnabled()) {
     // Checks follow the conversation's role on BOTH knowledge bases: the new KB's token role, or for the old single-token
     // KB the role the answer role would map to (functional stays functional; technical and product are technical).
-    const checkRole = kb.tokenRole ?? tokenRoleFor(input.role);
+    const checkRole = kb.tokenRole ? intentRoleFor(kb.tokenRole) : tokenRoleFor(input.role);
     const verdict = await classifyTurn(run, input, checkRole);
     // A Stop pressed during the check falls through: the queue sees the aborted signal and ends the turn as "stopped".
     if (verdict.block && run.stopReason !== "user") return finishBlocked(run, input, checkRole, verdict, started);
@@ -345,6 +347,7 @@ async function execute(run: LiveRun, input: StartAnswerInput) {
         role: input.role,
         kbSource: input.kbSource,
         user: input.user,
+        isCustomer: input.isCustomer,
         resumeSessionId,
         signal: run.abort.signal,
         onEvent: (e) => {

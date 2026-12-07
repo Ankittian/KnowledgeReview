@@ -8,6 +8,7 @@ export async function loadChatPage(session: Session, conversationId: string | nu
   const db = await getDb();
   const userId = session.user.id;
   const isAdmin = session.user.role === "admin";
+  const isCustomer = session.user.role === "customer";
   const [list, myRole, conv, kgNewAllowed] = await Promise.all([
     listConversations(db, userId),
     getAnswerRole(db, userId),
@@ -23,7 +24,9 @@ export async function loadChatPage(session: Session, conversationId: string | nu
     messages,
     isAdmin,
     myRole,
-    canUseKgNew: kgNewAllowed,
+    // Customers are always on the new KB: no selector (the server forces it).
+    canUseKgNew: kgNewAllowed && !isCustomer,
+    isCustomer,
     found: !conversationId || !!conv,
   };
 }

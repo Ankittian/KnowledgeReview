@@ -9,6 +9,7 @@ export async function POST(req: Request) {
   if (!isSameOrigin(req)) return json({ error: "Bad origin" }, 403);
   const session = await getSession();
   if (!session) return json({ error: "Not signed in" }, 401);
+  if (session.user.role === "customer") return json({ error: "Not available for your account." }, 403); // customers are chat-only
   let body: unknown;
   try {
     body = await req.json();

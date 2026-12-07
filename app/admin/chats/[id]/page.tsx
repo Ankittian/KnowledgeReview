@@ -40,12 +40,12 @@ export default async function AdminChatPage({ params }: { params: Promise<{ id: 
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-lg font-semibold tracking-tight">{c.title}</h2>
             <Tag tone="outline" className="capitalize">
-              {c.roleUsed} style
+              {c.asCustomer ? "customer" : c.roleUsed} style
             </Tag>
             <Tag tone={c.kbSource === "spectrumerp_new" ? "primary" : "neutral"}>{KB_LABELS[c.kbSource]}</Tag>
             {c.kbSource === "spectrumerp_new" && (
               <Tag tone="outline" className="capitalize" title="SpectrumERP-new picks its answer voice from the token role it is given">
-                {c.roleUsed} ({tokenRoleFor(c.roleUsed)} token)
+                {c.asCustomer ? "customer (customer token)" : `${c.roleUsed} (${tokenRoleFor(c.roleUsed)} token)`}
               </Tag>
             )}
             {c.deletedAt && <Tag tone="destructive">deleted by user {fmt(c.deletedAt)}</Tag>}

@@ -15,7 +15,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { TOUR_EVENT } from "./WelcomeTour";
 import { sectionFor } from "./nav";
 
-export function TopBar({ isStaff, isAdmin }: { isStaff: boolean; isAdmin: boolean }) {
+export function TopBar({ isStaff, isAdmin, isCustomer = false }: { isStaff: boolean; isAdmin: boolean; isCustomer?: boolean }) {
   const path = usePathname();
   const { group, label } = sectionFor(path);
   return (
@@ -39,7 +39,7 @@ export function TopBar({ isStaff, isAdmin }: { isStaff: boolean; isAdmin: boolea
         </BreadcrumbList>
       </Breadcrumb>
       <div className="ml-auto flex items-center gap-1">
-        <CommandMenu isStaff={isStaff} isAdmin={isAdmin} />
+        <CommandMenu isStaff={isStaff} isAdmin={isAdmin} isCustomer={isCustomer} />
         <ThemeToggle />
         <Tooltip>
           <TooltipTrigger

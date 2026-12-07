@@ -149,6 +149,7 @@ CREATE TABLE "conversations" (
 	"title" text NOT NULL,
 	"role_used" "answer_role" NOT NULL,
 	"kb_source" "kb_source" DEFAULT 'spectrumerp' NOT NULL,
+	"as_customer" boolean DEFAULT false NOT NULL,
 	"claude_session_id" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -254,6 +255,7 @@ CREATE TABLE "users" (
 	"department" text,
 	"primary_module" text,
 	"answer_role" "answer_role",
+	"requested_role" text,
 	"can_use_kg_new" boolean DEFAULT false NOT NULL,
 	"role_id" integer NOT NULL,
 	"status" "user_status" DEFAULT 'active' NOT NULL,
@@ -315,4 +317,4 @@ CREATE INDEX "login_sessions_user_idx" ON "login_sessions" USING btree ("user_id
 CREATE INDEX "refresh_tokens_session_idx" ON "refresh_tokens" USING btree ("session_id");
 CREATE INDEX "review_schedule_due_idx" ON "review_schedule" USING btree ("user_id","due_date");
 
-INSERT INTO "roles" ("name") VALUES ('admin'), ('functional'), ('technical') ON CONFLICT ("name") DO NOTHING;
+INSERT INTO "roles" ("name") VALUES ('admin'), ('functional'), ('technical'), ('customer') ON CONFLICT ("name") DO NOTHING;
