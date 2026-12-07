@@ -35,7 +35,7 @@ function Explorer({ graph, newAvailable }: { graph: KgGraphName; newAvailable: b
   const kgGet = useKgGet();
   const router = useRouter();
   const [switching, startSwitch] = useTransition();
-  const switchTo = (g: KgGraphName) => startSwitch(() => router.replace(g === "new" ? "/admin/graph?graph=new" : "/admin/graph", { scroll: false }));
+  const switchTo = (g: KgGraphName) => startSwitch(() => router.replace(g === "new" ? "/admin/graph" : "/admin/graph?graph=old", { scroll: false }));
   const [overview, setOverview] = useState<KgOverview | null>(null);
   const [view, setView] = useState<View>("schema");
   const [rel, setRel] = useState<RelSelection>({});
