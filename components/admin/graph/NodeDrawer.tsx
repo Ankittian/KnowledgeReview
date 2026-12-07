@@ -5,7 +5,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, Check, Columns2, Copy, Loader2, Orbit
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import type { KgCode, KgEdge, KgEdgeDetail, KgHopHint, KgNode, KgNodeDetail, KgNodePage, KgOverview } from "@/lib/kg/types";
+import type { KgCode, KgEdge, KgGraph, KgEdgeDetail, KgHopHint, KgNode, KgNodeDetail, KgNodePage, KgOverview } from "@/lib/kg/types";
 import { FALLBACK_COLOR, layerName, splitKeyProps, useKgGet } from "./api";
 import type { RelSelection } from "./RelationshipView";
 
@@ -183,13 +183,14 @@ const SKIP_AUTO = new Set(["id", "name", "title", "summary", "kind", "label"]);
 
 // ---------------------------------------------------------------- node
 
-function NodePanel({ id, seed, overview, colors, onClose, onOpenType, onExplore, onOpenRelationship }: { id: string; seed?: KgNode; overview: KgOverview; colors: Map<string, string> } & DrawerActions) {
+function NodePanel({ id, seed, overview, colors, onClose, onOpenNode, onOpenType, onExplore, onOpenRelationship }: { id: string; seed?: KgNode; overview: KgOverview; colors: Map<string, string> } & DrawerActions) {
   const [detail, setDetail] = useState<KgNodeDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<"summary" | "rels" | "props" | "code">("summary");
   const kgGet = useKgGet();
   const [filter, setFilter] = useState("");
   const [copied, setCopied] = useState(false);
+  const [openRows, setOpenRows] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -220,11 +221,15 @@ function NodePanel({ id, seed, overview, colors, onClose, onOpenType, onExplore,
     try { await navigator.clipboard.writeText(id); setCopied(true); setTimeout(() => setCopied(false), 1200); } catch { /* clipboard blocked */ }
   };
 
-  const hintRow = (h: KgHopHint) => (
-    <li key={`${h.direction}${h.type}`} className="group flex items-center gap-1">
+  const hintRow = (h: KgHopHint) => {
+    const key = `${h.direction}${h.type}`, open = openRows.has(key);
+    return (
+    <li key={key}>
+     <div className="group flex items-center gap-1">
       <button
-        onClick={() => node && onExplore(node, { rel: h.type, dir: h.direction })}
-        title={`Show these ${h.count} in Explore`}
+        onClick={() => { if (node) onExplore(node, { rel: h.type, dir: h.direction }); setOpenRows((r) => { const n = new Set(r); if (n.has(key)) n.delete(key); else n.add(key); return n; }); }}
+        aria-expanded={open}
+        title={`Show these ${h.count} in Explore and list them here`}
         className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs hover:bg-muted"
       >
         {h.direction === "out" ? <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" /> : <ArrowLeft className="size-3.5 shrink-0 text-muted-foreground" />}
@@ -245,8 +250,11 @@ function NodePanel({ id, seed, overview, colors, onClose, onOpenType, onExplore,
           <Columns2 />
         </Button>
       )}
+     </div>
+     {open && <NeighbourList id={id} rel={h.type} dir={h.direction} total={h.count} colors={colors} onOpenNode={onOpenNode} />}
     </li>
-  );
+    );
+  };
 
   return (
     <div className="flex h-full flex-col">
@@ -294,7 +302,7 @@ function NodePanel({ id, seed, overview, colors, onClose, onOpenType, onExplore,
             {hints.length === 0 && <p className="text-xs text-muted-foreground">No relationships.</p>}
             {out.length > 0 && <div><div className="mb-1 text-xs font-medium text-muted-foreground">Outgoing</div><ul className="space-y-0.5">{out.map(hintRow)}</ul></div>}
             {inn.length > 0 && <div><div className="mb-1 text-xs font-medium text-muted-foreground">Incoming</div><ul className="space-y-0.5">{inn.map(hintRow)}</ul></div>}
-            <p className="text-[11px] text-muted-foreground">Click a row to add those neighbours to Explore. <Columns2 className="inline size-3" /> shows every link of that kind side by side.</p>
+            <p className="text-[11px] text-muted-foreground">Click a row to add those neighbours to Explore and list their names. <Columns2 className="inline size-3" /> shows every link of that kind side by side.</p>
           </div>
         ) : tab === "code" ? (
           <CodePanel id={id} />
@@ -312,6 +320,37 @@ function NodePanel({ id, seed, overview, colors, onClose, onOpenType, onExplore,
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Names of the nodes at the other end of one relationship type, listed under its row; click a name to open it. */
+function NeighbourList({ id, rel, dir, total, colors, onOpenNode }: { id: string; rel: string; dir: "in" | "out"; total: number; colors: Map<string, string>; onOpenNode: (n: KgNode) => void }) {
+  const kgGet = useKgGet();
+  const [items, setItems] = useState<KgNode[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    kgGet<KgGraph>("expand", { id, rel, dir, limit: 100 }, ctrl.signal)
+      .then((g) => setItems(g.nodes.filter((n) => n.id !== id).sort((a, b) => a.name.localeCompare(b.name))))
+      .catch((e) => { if (!ctrl.signal.aborted) setError(e.message); });
+    return () => ctrl.abort();
+  }, [id, rel, dir, kgGet]);
+  return (
+    <div className="mt-0.5 mb-1.5 ml-5 border-l pl-2">
+      {error ? <p className="text-[11px] text-destructive">{error}</p> : !items ? <Loader2 className="size-3.5 animate-spin text-muted-foreground" /> : (
+        <ul className="space-y-0.5">
+          {items.map((n) => (
+            <li key={n.id}>
+              <button onClick={() => onOpenNode(n)} title={n.id} className="flex w-full min-w-0 items-center gap-1.5 rounded px-1.5 py-1 text-left text-xs hover:bg-muted">
+                <span className="size-1.5 shrink-0 rounded-full" style={{ background: colors.get(n.label) ?? FALLBACK_COLOR }} />
+                <span className="truncate">{n.name}</span>
+              </button>
+            </li>
+          ))}
+          {items.length < total && <li className="px-1.5 text-[11px] text-muted-foreground">Showing {items.length} of {total.toLocaleString()}</li>}
+        </ul>
+      )}
     </div>
   );
 }
