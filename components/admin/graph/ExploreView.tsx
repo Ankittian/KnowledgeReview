@@ -49,6 +49,9 @@ export function ExploreView({
   const drag = useRef<{ id: string; sx: number; sy: number; moved: boolean } | null>(null);
   const edgeDown = useRef<{ id: string; sx: number; sy: number } | null>(null);
   const [hoverEdge, setHoverEdge] = useState<string | null>(null);
+  // Nodes brought in by the latest expand (e.g. a relationship row in the drawer) glow for a few seconds.
+  const [glow, setGlow] = useState<Set<string>>(new Set());
+  const glowTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // ---- small dependency-free force simulation ----
   const step = useCallback(() => {
@@ -83,7 +86,7 @@ export function ExploreView({
     };
     raf.current = requestAnimationFrame(loop);
   }, [step]);
-  useEffect(() => () => { if (raf.current != null) cancelAnimationFrame(raf.current); }, []);
+  useEffect(() => () => { if (raf.current != null) cancelAnimationFrame(raf.current); if (glowTimer.current) clearTimeout(glowTimer.current); }, []);
 
   const merge = useCallback((g: Pick<KgGraph, "nodes" | "edges">, near?: string) => {
     const origin = near ? pos.current.get(near) : undefined;
@@ -102,6 +105,9 @@ export function ExploreView({
     try {
       const g = await kgGet<KgGraph>("expand", { id, rel, dir, limit: 25 });
       merge(g, id);
+      setGlow(new Set(g.nodes.map((n) => n.id).filter((nid) => nid !== id)));
+      if (glowTimer.current) clearTimeout(glowTimer.current);
+      glowTimer.current = setTimeout(() => setGlow(new Set()), 2000);
       if (g.truncated) onError("Showing the first 25 neighbours. Pick a single relationship in the drawer to narrow it.");
     } catch (e) { onError(e instanceof Error ? e.message : "Request failed"); } finally { onBusy(false); }
   }, [merge, onBusy, onError, kgGet]);
@@ -192,6 +198,7 @@ export function ExploreView({
       )}
       <svg ref={pz.svgRef} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" className="h-full w-full cursor-grab touch-none select-none active:cursor-grabbing" {...pz.bind}>
         <defs>
+          <style>{`@keyframes kg-glow{0%,100%{r:10px;opacity:.9}50%{r:20px;opacity:.15}}.kg-glow{animation:kg-glow 1.1s ease-in-out infinite;filter:drop-shadow(0 0 6px currentColor)}`}</style>
           <marker id="kg-explore-arrow" viewBox="0 0 10 10" refX="19" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
             <path d="M0 0 10 5 0 10z" className="fill-muted-foreground" />
           </marker>
@@ -239,6 +246,7 @@ export function ExploreView({
                 onDoubleClick={() => void expand(n.id)}
               >
                 <title>{`${n.label}: ${n.name}`}</title>
+                {glow.has(n.id) && <circle r={8} fill="none" strokeWidth={3} className="kg-glow stroke-primary" />}
                 <circle r={sel ? 11 : 8} fill={colors.get(n.label) ?? FALLBACK_COLOR} strokeWidth={sel ? 3 : 1.5} className={sel ? "stroke-foreground" : "stroke-card"} />
                 <text y={21} textAnchor="middle" paintOrder="stroke" strokeWidth={3} className="fill-foreground stroke-card text-[10px]">{truncate(n.name, 26)}</text>
               </g>
