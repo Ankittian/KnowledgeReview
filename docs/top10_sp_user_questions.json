@@ -1,0 +1,699 @@
+[
+  {
+    "rank": 1,
+    "sp_name": "Sales.SDSOSave",
+    "questions": [
+      {
+        "id": "SDSOSave-U1",
+        "persona": "functional",
+        "category": "error",
+        "question": "I am saving a sales order and it says Sales Organization is not set for login company. What do I fix?",
+        "expected_answer": "The company/division I am logged into has no sales organization set up. The save is refused until it is configured."
+      },
+      {
+        "id": "SDSOSave-U2",
+        "persona": "functional",
+        "category": "error",
+        "question": "Why can't I change my sales order amendment? It says Authorized Sales Order can't be updated.",
+        "expected_answer": "The amendment is already authorized, so edits are refused."
+      },
+      {
+        "id": "SDSOSave-U3",
+        "persona": "functional",
+        "category": "status",
+        "question": "What status does a sales order go into when I save it as draft, when I release it and when I authorize it?",
+        "expected_answer": "Draft/save gives status 5, release gives 6 (and records who released it), authorize gives 1. A stored status outside 0, 1, 5 and 6 is left alone."
+      },
+      {
+        "id": "SDSOSave-U4",
+        "persona": "functional",
+        "category": "edge",
+        "question": "I released a sales order, someone saved it again, and the released-by user did not change. Is that right?",
+        "expected_answer": "Yes. If the order was released earlier, the earlier ReleasedBy is kept."
+      },
+      {
+        "id": "SDSOSave-U5",
+        "persona": "functional",
+        "category": "edge",
+        "question": "I saved an order again and the turnaround time approval entries disappeared. Why?",
+        "expected_answer": "On a re-save the TAT rows are dropped if the TAT changed or the old status was 10."
+      },
+      {
+        "id": "SDSOSave-U6",
+        "persona": "functional",
+        "category": "edge",
+        "question": "After saving a changed amendment, the old line items of the order are gone. Is that expected?",
+        "expected_answer": "Yes. When the amendment is authorized, or it is amendment 0, the order's child rows are cleared and the order header is overwritten; details are saved by other calls."
+      },
+      {
+        "id": "SDSOSave-U7",
+        "persona": "functional",
+        "category": "side effect",
+        "question": "Does saving a sales order do anything to the quotation I picked it from?",
+        "expected_answer": "The previously linked quotation is freed and the referenced one is marked status 2."
+      },
+      {
+        "id": "SDSOSave-U8",
+        "persona": "functional",
+        "category": "side effect",
+        "question": "A cost center was created automatically for my sales order. What triggers that?",
+        "expected_answer": "Authorized orders when the company setting to create a cost center on sales orders is on; it is named after the customer order number."
+      },
+      {
+        "id": "SDSOSave-U9",
+        "persona": "functional",
+        "category": "edge",
+        "question": "Where does the sales order number come from and when is it generated?",
+        "expected_answer": "On a new order, from the document number series when a document setting is given."
+      },
+      {
+        "id": "SDSOSave-U10",
+        "persona": "functional",
+        "category": "side effect",
+        "question": "Does saving or authorizing a sales agreement update the status of its items?",
+        "expected_answer": "Yes. Agreement item status is refreshed."
+      },
+      {
+        "id": "SDSOSave-U11",
+        "persona": "technical",
+        "category": "failure",
+        "question": "If the sales order save fails halfway, can I end up with a half-saved order?",
+        "expected_answer": "Yes. There is no transaction, only TRY/CATCH, so earlier writes stay. New ids come from IDENT_CURRENT."
+      },
+      {
+        "id": "SDSOSave-U12",
+        "persona": "technical",
+        "category": "edge",
+        "question": "The sales organization error happened but the status output stayed empty. Why?",
+        "expected_answer": "That exit returns Select 0 without setting the output status parameter."
+      }
+    ]
+  },
+  {
+    "rank": 2,
+    "sp_name": "Sales.SDSODelete",
+    "questions": [
+      {
+        "id": "SDSODelete-U1",
+        "persona": "functional",
+        "category": "error",
+        "question": "I cannot delete a sales order. It says Can't be deleted as some record exist against this entry. What is blocking it?",
+        "expected_answer": "A sales order cannot be deleted once amendments exist; an agreement cannot be deleted when an order references it."
+      },
+      {
+        "id": "SDSODelete-U2",
+        "persona": "functional",
+        "category": "edge",
+        "question": "What disappears when I delete the base version (amendment 0) of a sales order?",
+        "expected_answer": "The order with its details, freight links, held commission, account assignment and cost center; the quotation is reopened."
+      },
+      {
+        "id": "SDSODelete-U3",
+        "persona": "functional",
+        "category": "edge",
+        "question": "I deleted the latest authorized amendment. Do I get the earlier version back?",
+        "expected_answer": "If the previous amendment is also authorized, the details and header are rebuilt from it. Otherwise the order details stay empty."
+      },
+      {
+        "id": "SDSODelete-U4",
+        "persona": "functional",
+        "category": "side effect",
+        "question": "After deleting a sales order, my quotation became open again. Is that normal?",
+        "expected_answer": "Yes, deleting amendment 0 reopens the quotation."
+      },
+      {
+        "id": "SDSODelete-U5",
+        "persona": "functional",
+        "category": "side effect",
+        "question": "Does deleting a sales order or agreement change the status of agreement items?",
+        "expected_answer": "Yes, agreement item status is refreshed, only when amendment 0 is deleted."
+      },
+      {
+        "id": "SDSODelete-U6",
+        "persona": "functional",
+        "category": "edge",
+        "question": "Are turnaround time approval rows removed when I delete an amendment?",
+        "expected_answer": "Only for a sales order amendment, not for the other document types."
+      },
+      {
+        "id": "SDSODelete-U7",
+        "persona": "technical",
+        "category": "edge",
+        "question": "In what case does the delete keep the order and amendment and only reload the details?",
+        "expected_answer": "Copy mode: the order and amendment are kept and only the details are refilled."
+      },
+      {
+        "id": "SDSODelete-U8",
+        "persona": "technical",
+        "category": "failure",
+        "question": "If the delete fails in the middle, is anything left deleted?",
+        "expected_answer": "No. It runs in one transaction under TRY/CATCH and rolls back."
+      },
+      {
+        "id": "SDSODelete-U9",
+        "persona": "technical",
+        "category": "callers",
+        "question": "Besides the sales screens, what else deletes sales orders?",
+        "expected_answer": "The user approval step and a few custom routines call it."
+      }
+    ]
+  },
+  {
+    "rank": 3,
+    "sp_name": "Purchase.PMPODelete",
+    "questions": [
+      {
+        "id": "PMPODelete-U1",
+        "persona": "functional",
+        "category": "error",
+        "question": "I want to delete a purchase order but it says PO Amendment is done againt this PO.",
+        "expected_answer": "An amendment above 0 exists, so the PO itself cannot be deleted; delete the amendment first."
+      },
+      {
+        "id": "PMPODelete-U2",
+        "persona": "functional",
+        "category": "error",
+        "question": "Why can't I delete a PO that came from a letter of intent?",
+        "expected_answer": "Delete is refused if a PO has been made against that LOI. It is also refused if an advance request or bank guarantee exists against the PO."
+      },
+      {
+        "id": "PMPODelete-U3",
+        "persona": "functional",
+        "category": "edge",
+        "question": "When I delete a PO amendment, does the PO go back to the earlier version?",
+        "expected_answer": "If this and the previous amendment are both authorized, the PO details and header are rebuilt from the previous one."
+      },
+      {
+        "id": "PMPODelete-U4",
+        "persona": "functional",
+        "category": "edge",
+        "question": "I deleted the only version of a PO. What else disappears with it?",
+        "expected_answer": "With no previous amendment the PO and its follow-up rows are removed."
+      },
+      {
+        "id": "PMPODelete-U5",
+        "persona": "functional",
+        "category": "side effect",
+        "question": "After deleting a PO, my agreement, LOI and quotation show open again and the booked quantity dropped. Normal?",
+        "expected_answer": "Yes. Their statuses are reopened and re-derived and the booked PO quantity is reset."
+      },
+      {
+        "id": "PMPODelete-U6",
+        "persona": "functional",
+        "category": "side effect",
+        "question": "After a PO is deleted, what happens to the indents it was raised against?",
+        "expected_answer": "The PO detail rows are cleared and indent status is recalculated for each indent line."
+      },
+      {
+        "id": "PMPODelete-U7",
+        "persona": "technical",
+        "category": "edge",
+        "question": "What does it mean when the PO delete is called by the approval step with an empty form code?",
+        "expected_answer": "That call runs in copy mode: it rebuilds from the given amendment and keeps its rows."
+      },
+      {
+        "id": "PMPODelete-U8",
+        "persona": "technical",
+        "category": "failure",
+        "question": "If something fails during PO delete, is it rolled back?",
+        "expected_answer": "Yes, one transaction with TRY/CATCH rollback; it loops over table variables."
+      },
+      {
+        "id": "PMPODelete-U9",
+        "persona": "technical",
+        "category": "return",
+        "question": "How does the screen know whether the PO delete worked?",
+        "expected_answer": "It returns a row with status 1 Success or 0 with the error text."
+      }
+    ]
+  },
+  {
+    "rank": 4,
+    "sp_name": "Purchase.PMPOSave",
+    "questions": [
+      {
+        "id": "PMPOSave-U1",
+        "persona": "functional",
+        "category": "error",
+        "question": "Saving a PO gives Someone updated this Purchase Order, please reload. What happened?",
+        "expected_answer": "Another user saved the PO after it was loaded; the last-modified date no longer matches, so reload."
+      },
+      {
+        "id": "PMPOSave-U2",
+        "persona": "functional",
+        "category": "error",
+        "question": "Why does a PO save say Authorized Entry can't be updated?",
+        "expected_answer": "The amendment is already authorized."
+      },
+      {
+        "id": "PMPOSave-U3",
+        "persona": "functional",
+        "category": "error",
+        "question": "I can't edit a completed PO. Why?",
+        "expected_answer": "A PO in completed status (2) cannot be saved unless a completed Change PO Status exists."
+      },
+      {
+        "id": "PMPOSave-U4",
+        "persona": "functional",
+        "category": "error",
+        "question": "Why is a cancelled PO not saving?",
+        "expected_answer": "A cancelled PO (status 4) cannot be saved when an authorized pending Change PO Status exists."
+      },
+      {
+        "id": "PMPOSave-U5",
+        "persona": "functional",
+        "category": "status",
+        "question": "What status does a PO get when saved, released and authorized?",
+        "expected_answer": "Status 5, 6 and 1 respectively; release stamps the release user and date."
+      },
+      {
+        "id": "PMPOSave-U6",
+        "persona": "functional",
+        "category": "edge",
+        "question": "Does saving the PO also save the item lines?",
+        "expected_answer": "No. Only the header and amendment header are saved here; detail rows are saved by other procedures."
+      },
+      {
+        "id": "PMPOSave-U7",
+        "persona": "functional",
+        "category": "side effect",
+        "question": "After saving a PO, the linked quotation, LOI and agreement lines look reopened and reset. Why?",
+        "expected_answer": "The save first reopens them, then re-derives; the LOI is set to completed (status 2) and the booked quantity is reset."
+      },
+      {
+        "id": "PMPOSave-U8",
+        "persona": "functional",
+        "category": "edge",
+        "question": "What changes when I authorize an amendment compared with a normal save?",
+        "expected_answer": "An authorized amendment clears the PO details, recalculates indent status and updates the PO header, and takes PO quantity off the indents."
+      },
+      {
+        "id": "PMPOSave-U9",
+        "persona": "technical",
+        "category": "failure",
+        "question": "If the PO save fails midway, is the earlier work kept?",
+        "expected_answer": "Yes. There is no transaction, so earlier writes stay."
+      },
+      {
+        "id": "PMPOSave-U10",
+        "persona": "technical",
+        "category": "edge",
+        "question": "On the stale-data error, why do the output values come back empty?",
+        "expected_answer": "That exit does not set the output parameters."
+      }
+    ]
+  },
+  {
+    "rank": 5,
+    "sp_name": "Purchase.SCSODelete",
+    "questions": [
+      {
+        "id": "SCSODelete-U1",
+        "persona": "functional",
+        "category": "error",
+        "question": "I cannot delete a service order. It says Material is issued Against this Order.",
+        "expected_answer": "Material has been issued against the amendment; delete is blocked."
+      },
+      {
+        "id": "SCSODelete-U2",
+        "persona": "functional",
+        "category": "error",
+        "question": "Why can't I delete a service order when a purchase requisition exists?",
+        "expected_answer": "If a purchase requisition cites the order it cannot be deleted. The base order also cannot be deleted while amendments above 0 exist."
+      },
+      {
+        "id": "SCSODelete-U3",
+        "persona": "functional",
+        "category": "edge",
+        "question": "I deleted the latest service order amendment. Is the previous version restored?",
+        "expected_answer": "If the previous amendment is also authorized, live details and header are rebuilt from it; otherwise they stay empty."
+      },
+      {
+        "id": "SCSODelete-U4",
+        "persona": "functional",
+        "category": "side effect",
+        "question": "After deleting a service order, the requisition status changed. Why?",
+        "expected_answer": "The requisition status is recomputed per requisition line, except for document type 1. BOQ and a single freight-order link are cleared too."
+      },
+      {
+        "id": "SCSODelete-U5",
+        "persona": "functional",
+        "category": "side effect",
+        "question": "What else is deleted with the service order amendment?",
+        "expected_answer": "Its turnaround approval rows and, for the base version, the order itself."
+      },
+      {
+        "id": "SCSODelete-U6",
+        "persona": "technical",
+        "category": "callers",
+        "question": "Who else deletes service orders besides the screen?",
+        "expected_answer": "The final approval step, in copy mode, on amendments above 0."
+      },
+      {
+        "id": "SCSODelete-U7",
+        "persona": "technical",
+        "category": "failure",
+        "question": "Is the service order delete atomic?",
+        "expected_answer": "Yes. One transaction with TRY/CATCH rollback, returning 1 Success or 0 and the error."
+      }
+    ]
+  },
+  {
+    "rank": 6,
+    "sp_name": "Purchase.PMPOSaveUserApproval",
+    "questions": [
+      {
+        "id": "PMPOSaveUserApproval-U1",
+        "persona": "functional",
+        "category": "error",
+        "question": "A PO approver clicks approve and gets PO already authorized for this level. Why?",
+        "expected_answer": "Their approval row for that level is already approved (13) or finished (9)."
+      },
+      {
+        "id": "PMPOSaveUserApproval-U2",
+        "persona": "functional",
+        "category": "error",
+        "question": "An approver says they are not authorized person to approve. What can cause it?",
+        "expected_answer": "They have no approval row for that level, or it is not their turn yet (the row is not ready)."
+      },
+      {
+        "id": "PMPOSaveUserApproval-U3",
+        "persona": "functional",
+        "category": "error",
+        "question": "Approve says PO is already authorized.",
+        "expected_answer": "The amendment is already authorized."
+      },
+      {
+        "id": "PMPOSaveUserApproval-U4",
+        "persona": "functional",
+        "category": "edge",
+        "question": "What happens to the other approvers when one rejects?",
+        "expected_answer": "All approval rows reset to 14 and ready flags are cleared; each row's old status and comment are kept as last values."
+      },
+      {
+        "id": "PMPOSaveUserApproval-U5",
+        "persona": "functional",
+        "category": "edge",
+        "question": "What happens at the last approval level?",
+        "expected_answer": "The amendment is authorized (status 1); for amendment 0 the PO is authorized too, otherwise the PO is refilled from that amendment."
+      },
+      {
+        "id": "PMPOSaveUserApproval-U6",
+        "persona": "functional",
+        "category": "edge",
+        "question": "Which approval screen calls this?",
+        "expected_answer": "No screen or procedure calls it."
+      },
+      {
+        "id": "PMPOSaveUserApproval-U7",
+        "persona": "technical",
+        "category": "edge",
+        "question": "Why does approval skip the already-authorized check and the final step for some form codes?",
+        "expected_answer": "The tests are NOT IN the PO/amendment form codes, so those checks are skipped when the form code is PMPO, PMPA or empty."
+      },
+      {
+        "id": "PMPOSaveUserApproval-U8",
+        "persona": "technical",
+        "category": "failure",
+        "question": "Is the approval atomic?",
+        "expected_answer": "No. TRY/CATCH only, no transaction."
+      }
+    ]
+  },
+  {
+    "rank": 7,
+    "sp_name": "payroll.ChangeEmpUnitInsert",
+    "questions": [
+      {
+        "id": "ChangeEmpUnitInsert-U1",
+        "persona": "functional",
+        "category": "error",
+        "question": "Employee unit change says Entered effective from already Exists. What does that mean?",
+        "expected_answer": "A live shift change already has that date in the new company."
+      },
+      {
+        "id": "ChangeEmpUnitInsert-U2",
+        "persona": "functional",
+        "category": "error",
+        "question": "It says Effective from should be greater than last Salary Month. What do I do?",
+        "expected_answer": "Choose an effective date after the last processed salary month."
+      },
+      {
+        "id": "ChangeEmpUnitInsert-U3",
+        "persona": "functional",
+        "category": "edge",
+        "question": "After the unit change, the employee's city, bank and designation look different. Why?",
+        "expected_answer": "They are remapped to same-named records of the new company."
+      },
+      {
+        "id": "ChangeEmpUnitInsert-U4",
+        "persona": "functional",
+        "category": "edge",
+        "question": "The new salary structure doesn't have my allowances and deductions from the form. Why?",
+        "expected_answer": "Allowance and deduction inputs are ignored; the structure is copied from the current one. A zero or blank gross is computed from gross-field allowances."
+      },
+      {
+        "id": "ChangeEmpUnitInsert-U5",
+        "persona": "functional",
+        "category": "edge",
+        "question": "Does the leave balance move to the new unit?",
+        "expected_answer": "The year's leave allotment is copied with zero balances; the balance is carried over only when leave transfer is chosen."
+      },
+      {
+        "id": "ChangeEmpUnitInsert-U6",
+        "persona": "functional",
+        "category": "edge",
+        "question": "What happens to the employee's running advances?",
+        "expected_answer": "Open advances move to the new company at the unpaid amount and the old ones are closed."
+      },
+      {
+        "id": "ChangeEmpUnitInsert-U7",
+        "persona": "functional",
+        "category": "edge",
+        "question": "What happens to ESIC and PF numbers on unit change?",
+        "expected_answer": "Depending on the choice, the previous number (P) is kept or a new one (N) is saved."
+      },
+      {
+        "id": "ChangeEmpUnitInsert-U8",
+        "persona": "functional",
+        "category": "side effect",
+        "question": "Attendance entries after the effective date moved to the new unit. Why?",
+        "expected_answer": "Attendance is repointed from the effective date."
+      },
+      {
+        "id": "ChangeEmpUnitInsert-U9",
+        "persona": "technical",
+        "category": "failure",
+        "question": "The error message ends with -->Change Emp Dept. What does that tell me?",
+        "expected_answer": "The failure happened in the department change step; the message is tagged with the failing step."
+      },
+      {
+        "id": "ChangeEmpUnitInsert-U10",
+        "persona": "technical",
+        "category": "failure",
+        "question": "Is the unit change atomic? Where are errors logged?",
+        "expected_answer": "It opens no transaction itself; the form's transaction wraps it. Errors are written to the error log."
+      }
+    ]
+  },
+  {
+    "rank": 8,
+    "sp_name": "Purchase.SCSOSave",
+    "questions": [
+      {
+        "id": "SCSOSave-U1",
+        "persona": "functional",
+        "category": "error",
+        "question": "Saving a service order says Someone updated this Service Order, please reload.",
+        "expected_answer": "Another user saved it after you loaded it; reload."
+      },
+      {
+        "id": "SCSOSave-U2",
+        "persona": "functional",
+        "category": "error",
+        "question": "Service order won't save: Authorized Entry can't be updated.",
+        "expected_answer": "The amendment is authorized."
+      },
+      {
+        "id": "SCSOSave-U3",
+        "persona": "functional",
+        "category": "status",
+        "question": "What status does a service order get on save, release and authorize?",
+        "expected_answer": "5, 6 (with the releaser recorded) and 1; status is kept unless it is 0, 1, 5 or 6."
+      },
+      {
+        "id": "SCSOSave-U4",
+        "persona": "functional",
+        "category": "edge",
+        "question": "What is different between the first save, a new amendment and a re-save?",
+        "expected_answer": "First save numbers it and creates order and amendment 0; a new amendment adds only the amendment row; a re-save rewrites the amendment and drops TAT rows if TAT changed or status was 10."
+      },
+      {
+        "id": "SCSOSave-U5",
+        "persona": "functional",
+        "category": "side effect",
+        "question": "After re-saving, linked service requisitions went back to open. Why?",
+        "expected_answer": "On a re-save they are reset to status 1 unless they are 4."
+      },
+      {
+        "id": "SCSOSave-U6",
+        "persona": "functional",
+        "category": "edge",
+        "question": "When are the order's line items cleared on save?",
+        "expected_answer": "When amendment 0 is re-saved or an authorized amendment is saved."
+      },
+      {
+        "id": "SCSOSave-U7",
+        "persona": "functional",
+        "category": "side effect",
+        "question": "Pending mobile approvals disappeared after saving.",
+        "expected_answer": "Pending service order mobile approvals are deleted on save."
+      },
+      {
+        "id": "SCSOSave-U8",
+        "persona": "technical",
+        "category": "failure",
+        "question": "Who controls the transaction when saving a service order?",
+        "expected_answer": "The form owns it; the procedure does not open one."
+      }
+    ]
+  },
+  {
+    "rank": 9,
+    "sp_name": "Sales.SDEISave",
+    "questions": [
+      {
+        "id": "SDEISave-U1",
+        "persona": "functional",
+        "category": "error",
+        "question": "Excise invoice won't save: Duplicate Document No. not allowed.",
+        "expected_answer": "The invoice number is already used in the same company, year and division."
+      },
+      {
+        "id": "SDEISave-U2",
+        "persona": "functional",
+        "category": "error",
+        "question": "Why can't I edit my excise invoice? Authorized Excise Invoice can't be updated.",
+        "expected_answer": "The invoice is authorized."
+      },
+      {
+        "id": "SDEISave-U3",
+        "persona": "functional",
+        "category": "error",
+        "question": "A dispatch-based excise invoice refuses to save without a dispatch advice. Why?",
+        "expected_answer": "For source 23 the dispatch advice is mandatory."
+      },
+      {
+        "id": "SDEISave-U4",
+        "persona": "functional",
+        "category": "status",
+        "question": "What status does an excise invoice get on save, release and authorize?",
+        "expected_answer": "5, 6 (release also stamps the releaser) and 1."
+      },
+      {
+        "id": "SDEISave-U5",
+        "persona": "functional",
+        "category": "edge",
+        "question": "I re-saved an invoice and its item lines are gone.",
+        "expected_answer": "Child rows are cleared on a re-save and not refilled by this save; unauthorized issue and asset rows are cleared too."
+      },
+      {
+        "id": "SDEISave-U6",
+        "persona": "functional",
+        "category": "side effect",
+        "question": "Saving an invoice changed the sales order status. Why?",
+        "expected_answer": "The status of each linked sales order item is recalculated (status 2)."
+      },
+      {
+        "id": "SDEISave-U7",
+        "persona": "functional",
+        "category": "side effect",
+        "question": "Did it post accounts and a cash entry?",
+        "expected_answer": "Vouchers are posted; a cash counter entry is added when authorized with payment mode 1."
+      },
+      {
+        "id": "SDEISave-U8",
+        "persona": "technical",
+        "category": "failure",
+        "question": "Is the excise invoice save atomic?",
+        "expected_answer": "No. TRY/CATCH without a transaction; the id comes from IDENT_CURRENT."
+      }
+    ]
+  },
+  {
+    "rank": 10,
+    "sp_name": "Production.PBOMSave",
+    "questions": [
+      {
+        "id": "PBOMSave-U1",
+        "persona": "functional",
+        "category": "error",
+        "question": "I cannot change a BOM revision. It says Authorized Entry can't be updated.",
+        "expected_answer": "The revision is authorized."
+      },
+      {
+        "id": "PBOMSave-U2",
+        "persona": "functional",
+        "category": "error",
+        "question": "Why can't I save a BOM that a work order is using?",
+        "expected_answer": "Refused when an unauthorized work order uses the BOM."
+      },
+      {
+        "id": "PBOMSave-U3",
+        "persona": "functional",
+        "category": "error",
+        "question": "BOM linked to a sales order amendment won't save.",
+        "expected_answer": "Refused when the sales order amendment is unauthorized and its order has a BOQ."
+      },
+      {
+        "id": "PBOMSave-U4",
+        "persona": "functional",
+        "category": "status",
+        "question": "How does the BOM status change with release and authorize?",
+        "expected_answer": "Release sets 6 and records the releaser, authorize sets 1, anything else 5."
+      },
+      {
+        "id": "PBOMSave-U5",
+        "persona": "functional",
+        "category": "edge",
+        "question": "When is a new BOM number created and how is the revision number given?",
+        "expected_answer": "A new BOM is numbered when none exists; revision 1 becomes the maximum plus one."
+      },
+      {
+        "id": "PBOMSave-U6",
+        "persona": "functional",
+        "category": "edge",
+        "question": "When are the BOM's lines cleared on save?",
+        "expected_answer": "When the revision is authorized, or on a re-save with revision 0."
+      },
+      {
+        "id": "PBOMSave-U7",
+        "persona": "functional",
+        "category": "edge",
+        "question": "How is the actual quantity of a child item worked out?",
+        "expected_answer": "The entered quantity, or for a child the parent's quantity times the line's production quantity."
+      },
+      {
+        "id": "PBOMSave-U8",
+        "persona": "functional",
+        "category": "edge",
+        "question": "At authorization, what happens to the two conversion factors?",
+        "expected_answer": "At status 30 they are written to the parent line."
+      },
+      {
+        "id": "PBOMSave-U9",
+        "persona": "technical",
+        "category": "callers",
+        "question": "Which screens and routines save a BOM?",
+        "expected_answer": "The BOM and revised BOM screens plus the BOM generation routines."
+      },
+      {
+        "id": "PBOMSave-U10",
+        "persona": "technical",
+        "category": "failure",
+        "question": "Is the BOM save atomic?",
+        "expected_answer": "No. TRY/CATCH, no transaction."
+      }
+    ]
+  }
+]
