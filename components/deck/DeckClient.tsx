@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
 import { ArrowRight, BarChart3, ChevronLeft, ChevronRight, CloudOff, Flame, Inbox, Search } from "lucide-react";
 import type { ClientCard, DeckAnswer } from "@/lib/deck";
@@ -120,9 +120,14 @@ export function DeckClient({ deckId, date, dateLabel, cards, answered: initialAn
     }
   }, [allDone, date, stats]);
 
+  // Swipe left / right moves along the deck; the card slides in from the side it was swiped towards.
+  const dirRef = useRef<1 | -1>(1);
+  const dragged = useRef(false);
+  const reduceMotion = useReducedMotion();
   const go = useCallback(
     (delta: number) => {
       if (sheetOpen) return;
+      dirRef.current = delta > 0 ? 1 : -1;
       setIndex((i) => Math.min(cards.length - 1, Math.max(0, i + delta)));
     },
     [cards.length, sheetOpen],
@@ -164,7 +169,7 @@ export function DeckClient({ deckId, date, dateLabel, cards, answered: initialAn
       const next = cards.findIndex((c, i) => i > index && !answers[c.v]);
       const other = cards.findIndex((c) => c.v !== current.v && !answers[c.v]);
       const target = next >= 0 ? next : other;
-      if (target >= 0) setIndex(target);
+      if (target >= 0) { dirRef.current = 1; setIndex(target); }
     },
     [current, date, deckId, editing, cards, index, answers, activeMs],
   );
@@ -286,7 +291,33 @@ export function DeckClient({ deckId, date, dateLabel, cards, answered: initialAn
             <section aria-label="Daily flashcards" className={cn("grid min-h-0 flex-1", styles.session)}>
               <div className={cn("grid min-h-0 place-items-center [container-type:size]", styles.stage)}>
                 <div className="relative aspect-[3/4] w-[min(22rem,calc(100cqw-4.75rem),75cqh)]">
-                  <div className="absolute inset-0" data-testid="deck-current">
+                  {/* soft glow behind the card; a little stronger once the answer side is showing */}
+                  <motion.div
+                    aria-hidden
+                    className="pointer-events-none absolute -inset-3 rounded-[2rem] bg-gradient-to-br from-primary/45 via-primary/25 to-warning/30 blur-2xl"
+                    initial={false}
+                    animate={reduceMotion ? { opacity: 0.6 } : { opacity: revealed(current) ? [0.7, 0.95, 0.7] : [0.45, 0.7, 0.45], scale: [1, 1.04, 1] }}
+                    transition={reduceMotion ? { duration: 0 } : { duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
+                  />
+                  <motion.div
+                    key={current.v}
+                    className="absolute inset-0 touch-pan-y"
+                    data-testid="deck-current"
+                    initial={reduceMotion ? false : { opacity: 0, x: dirRef.current * 48 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ type: "spring", stiffness: 260, damping: 28 }}
+                    drag={sheetOpen ? false : "x"}
+                    dragSnapToOrigin
+                    dragElastic={0.5}
+                    dragConstraints={{ left: 0, right: 0 }}
+                    onDragStart={() => { dragged.current = true; }}
+                    onDragEnd={(_, info) => {
+                      setTimeout(() => { dragged.current = false; }, 0);
+                      if (info.offset.x < -70 || info.velocity.x < -500) go(1);
+                      else if (info.offset.x > 70 || info.velocity.x > 500) go(-1);
+                    }}
+                    onClickCapture={(e) => { if (dragged.current) e.stopPropagation(); }}
+                  >
                     <StatementCard
                       key={current.v}
                       card={current}
@@ -297,7 +328,7 @@ export function DeckClient({ deckId, date, dateLabel, cards, answered: initialAn
                       noTimer={editing}
                       focused
                     />
-                  </div>
+                  </motion.div>
                   <Button
                     type="button"
                     variant="outline"

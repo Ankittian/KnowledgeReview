@@ -41,7 +41,7 @@ export function StatementCard({
   focused?: boolean;
 }) {
   const reduce = useReducedMotion();
-  const animateFlip = !reduce && !focused;
+  const animateFlip = !reduce;
   // After the reveal, clicking the card turns it back to the question and again to the description. Purely visual:
   // the answer buttons and read timing stay driven by `revealed`.
   const [showFront, setShowFront] = useState(false);
@@ -75,11 +75,11 @@ export function StatementCard({
   );
 
   return (
-    <div className={focused ? "h-full" : "perspective"} data-testid="flashcard" data-statement="true">
+    <div className={focused ? "perspective h-full" : "perspective"} data-testid="flashcard" data-statement="true">
       <motion.div
         className={cn("grid cursor-pointer grid-cols-[minmax(0,1fr)]", focused && "h-full grid-rows-[minmax(0,1fr)]", animateFlip && "preserve-3d")}
         animate={animateFlip ? { rotateY: flipped ? 180 : 0 } : undefined}
-        transition={{ type: "spring", stiffness: 240, damping: 26 }}
+        transition={{ type: "spring", stiffness: 170, damping: 20 }}
         onClick={() => {
           if (!revealed) return onFlip();
           setShowFront(!showFront);
@@ -91,8 +91,8 @@ export function StatementCard({
       >
         {/* front: the question */}
         <div
-          className={cn(faceClass, "group", focused && flipped && "hidden")}
-          style={!focused && !animateFlip ? { visibility: flipped ? "hidden" : "visible" } : undefined}
+          className={cn(faceClass, "group", focused && !animateFlip && flipped && "hidden")}
+          style={!animateFlip && !focused ? { visibility: flipped ? "hidden" : "visible" } : undefined}
           aria-hidden={flipped}
         >
           <Meta />
@@ -114,8 +114,8 @@ export function StatementCard({
 
         {/* back: the description */}
         <div
-          className={cn(faceClass, focused && !flipped && "hidden")}
-          style={focused ? undefined : animateFlip ? { transform: "rotateY(180deg)" } : { visibility: flipped ? "visible" : "hidden" }}
+          className={cn(faceClass, focused && !animateFlip && !flipped && "hidden")}
+          style={animateFlip ? { transform: "rotateY(180deg)" } : focused ? undefined : { visibility: flipped ? "visible" : "hidden" }}
           aria-hidden={!flipped}
         >
           <Meta timer />
