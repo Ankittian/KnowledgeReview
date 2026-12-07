@@ -189,6 +189,30 @@ function Explorer({ graph, newAvailable }: { graph: KgGraphName; newAvailable: b
   );
 }
 
+/** Menu -> screens -> code -> database logic -> data -> lookups, matching the hierarchy of the graph. Unknown types sort after these. */
+const TYPE_RANK = Object.fromEntries(["Form", "Module", "FormClass", "Report", "WebPage", "UserControl", "WebUserControl", "UIControl", "Class", "Method", "SP", "Function", "View", "Trigger", "Table", "Column", "GlobalDataTable", "EnumValue"].map((t, i) => [t, i]));
+const norm = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, "");
+/** Best name matches first (exact, starts with, contains), then the hierarchy above, then the server's own order. */
+export function rankHits(hits: KgNode[], term: string): KgNode[] {
+  const t = norm(term);
+  const tier = (n: KgNode) => { const name = norm(n.name.split(/[./]/).pop() ?? n.name), full = norm(n.name); return name === t ? 0 : name.startsWith(t) ? 1 : full.includes(t) ? 2 : 3; };
+  return hits.map((n, i) => ({ n, i, tier: tier(n), rank: TYPE_RANK[n.label] ?? 99 }))
+    .sort((a, b) => a.tier - b.tier || a.rank - b.rank || a.i - b.i)
+    .map((x) => x.n);
+}
+
+/** Long names are qualified paths ("M:Project/Folder/frmX.vb/NextRecord", "TB:SpectrumERP.masterdata.UnitMaster"): the last part tells results apart. */
+const FILE_EXT = new Set(["vb", "cs", "aspx", "ascx", "asmx", "sql", "rpt", "xml", "config"]);
+function nameParts(name: string): string[] {
+  const out: string[] = [];
+  for (const p of name.replace(/^[A-Za-z]{1,5}:/, "").split(/[/.]/).filter(Boolean)) {
+    if (FILE_EXT.has(p.toLowerCase()) && out.length) out[out.length - 1] += `.${p}`; else out.push(p);
+  }
+  return out;
+}
+const shortName = (name: string) => nameParts(name).pop() ?? name;
+const parentName = (name: string) => nameParts(name).slice(-2, -1)[0] ?? "";
+
 function SearchBox({ colors, onPick }: { colors: Map<string, string>; onPick: (n: KgNode) => void }) {
   const kgGet = useKgGet();
   const [q, setQ] = useState("");
@@ -203,8 +227,8 @@ function SearchBox({ colors, onPick }: { colors: Map<string, string>; onPick: (n
     const ctrl = new AbortController();
     const t = setTimeout(() => {
       setLoading(true);
-      kgGet<{ hits: KgNode[] }>("search", { q: term, limit: 15 }, ctrl.signal)
-        .then((r) => { setHits(r.hits); setActive(0); setOpen(true); })
+      kgGet<{ hits: KgNode[] }>("search", { q: term, limit: 30 }, ctrl.signal)
+        .then((r) => { setHits(rankHits(r.hits, term)); setActive(0); setOpen(true); })
         .catch(() => { if (!ctrl.signal.aborted) setHits([]); })
         .finally(() => { if (!ctrl.signal.aborted) setLoading(false); });
     }, 300);
@@ -244,11 +268,13 @@ function SearchBox({ colors, onPick }: { colors: Map<string, string>; onPick: (n
               <button
                 onMouseEnter={() => setActive(i)}
                 onClick={() => choose(n)}
+                title={`${n.id}
+${n.name}`}
                 className={cn("flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left", i === active && "bg-muted")}
               >
                 <span className="size-2 shrink-0 rounded-full" style={{ background: colors.get(n.label) ?? FALLBACK_COLOR }} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-xs font-medium">{n.name}</span>
+                  <span className="block truncate text-xs font-medium">{[parentName(n.name), shortName(n.name)].filter(Boolean).join(".")}</span>
                   {n.summary && <span className="block truncate text-[11px] text-muted-foreground">{n.summary}</span>}
                 </span>
                 <span className="shrink-0 text-[10px] text-muted-foreground">{n.label}</span>

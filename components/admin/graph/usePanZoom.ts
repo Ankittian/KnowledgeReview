@@ -73,6 +73,8 @@ export function usePanZoom() {
   };
 
   const zoomBy = (f: number) => setT((cur) => ({ ...cur, k: Math.min(4, Math.max(0.15, cur.k * f)) }));
+  /** Pan so a graph coordinate sits at the middle of a W x H viewBox (zoom kept, but at least 0.8). */
+  const centerOn = useCallback((gx: number, gy: number, W: number, H: number) => setT((cur) => { const k = Math.max(cur.k, 0.8); return { k, x: W / 2 - gx * k, y: H / 2 - gy * k }; }), []);
   const reset = useCallback(() => setT({ x: 0, y: 0, k: 1 }), []);
 
   return {
@@ -82,6 +84,7 @@ export function usePanZoom() {
     toGraph,
     reset,
     zoomBy,
+    centerOn,
     bind: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp },
   };
 }

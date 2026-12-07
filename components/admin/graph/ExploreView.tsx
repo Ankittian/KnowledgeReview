@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { Search, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import type { KgEdge, KgGraph, KgNode } from "@/lib/kg/types";
 import { FALLBACK_COLOR, truncate, useKgGet } from "./api";
+import { cn } from "@/lib/utils";
 import { usePanZoom } from "./usePanZoom";
 import { ZoomControls } from "./ZoomControls";
 
@@ -51,6 +53,10 @@ export function ExploreView({
   const [hoverEdge, setHoverEdge] = useState<string | null>(null);
   // Nodes brought in by the latest expand (e.g. a relationship row in the drawer) glow for a few seconds.
   const [glow, setGlow] = useState<Set<string>>(new Set());
+  // Filter within the nodes on the canvas: matches stay bright, the rest dim (name, type or id; every word must match).
+  const [find, setFind] = useState("");
+  const [findIdx, setFindIdx] = useState(0);
+  const jumped = useRef(false);
   const glowTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // ---- small dependency-free force simulation ----
@@ -155,6 +161,23 @@ export function ExploreView({
     edges.forEach((e) => { if (e.source === focus) s.add(e.target); if (e.target === focus) s.add(e.source); });
     return s;
   }, [focus, edges, nodes]);
+  const matches = useMemo(() => {
+    const words = find.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return null;
+    return [...nodes.values()].filter((n) => {
+      if (hidden.has(n.label) || !pos.current.has(n.id)) return false;
+      const hay = `${n.name} ${n.label} ${n.id}`.toLowerCase();
+      return words.every((w) => hay.includes(w));
+    }).map((n) => n.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [find, nodes, hidden]);
+  const matchSet = useMemo(() => (matches ? new Set(matches) : null), [matches]);
+  const goTo = (i: number) => {
+    if (!matches?.length) return;
+    const k = (i + matches.length) % matches.length, p = pos.current.get(matches[k]);
+    setFindIdx(k);
+    if (p) pz.centerOn(p.x, p.y, W, H);
+  };
   const edgeLabels = pz.t.k > 0.8 && shownEdges.length <= 150;
 
   // A link is clicked when the pointer goes down and up on it without moving (the background pans otherwise).
@@ -188,6 +211,26 @@ export function ExploreView({
       {nodes.size > 0 && (
         <Button size="sm" variant="outline" className="absolute top-3 right-3 z-10" onClick={clear}><Trash2 /> Clear</Button>
       )}
+      {nodes.size > 0 && (
+        <div className="absolute bottom-3 left-3 z-10 w-64">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={find}
+            onChange={(e) => { setFind(e.target.value); setFindIdx(0); jumped.current = false; }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") { e.preventDefault(); goTo(!jumped.current ? 0 : e.shiftKey ? findIdx - 1 : findIdx + 1); jumped.current = true; }
+              else if (e.key === "Escape") { setFind(""); }
+            }}
+            placeholder="Find in these nodes…"
+            aria-label="Find in these nodes"
+            className="h-7 bg-card pr-14 pl-8"
+          />
+          {matches && (
+            <span className="absolute top-1/2 right-7 -translate-y-1/2 text-[11px] text-muted-foreground tabular-nums">{matches.length ? `${findIdx + 1}/${matches.length}` : "0"}</span>
+          )}
+          {find && <button aria-label="Clear find" onClick={() => setFind("")} className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground hover:text-foreground"><X className="size-3.5" /></button>}
+        </div>
+      )}
       {nodes.size === 0 && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center p-6 text-center">
           <div className="max-w-sm text-sm text-muted-foreground">
@@ -209,7 +252,7 @@ export function ExploreView({
             const picked = e.id === selectedEdgeId || e.id === hoverEdge;
             const on = picked || (!!linked && (e.source === focus || e.target === focus));
             return (
-              <g key={e.id} opacity={linked && !on ? 0.12 : 1}>
+              <g key={e.id} opacity={matchSet ? (matchSet.has(e.source) && matchSet.has(e.target) ? 1 : 0.06) : linked && !on ? 0.12 : 1}>
                 <line x1={s.x} y1={s.y} x2={t.x} y2={t.y} strokeWidth={e.id === selectedEdgeId ? 2.6 : on ? 1.8 : 1} strokeDasharray={e.derived ? "4 3" : undefined} markerEnd="url(#kg-explore-arrow)" className={on ? "stroke-primary" : "stroke-muted-foreground/60"} />
                 {/* Wide transparent hit area so a thin link is easy to click */}
                 <line
@@ -237,7 +280,7 @@ export function ExploreView({
                 key={n.id}
                 transform={`translate(${p.x} ${p.y})`}
                 className="cursor-pointer"
-                opacity={linked && !linked.has(n.id) ? 0.25 : 1}
+                opacity={matchSet ? (matchSet.has(n.id) ? 1 : 0.12) : linked && !linked.has(n.id) ? 0.25 : 1}
                 onPointerDown={(e) => nodeDown(e, n.id)}
                 onPointerMove={nodeMove}
                 onPointerUp={nodeUp}
@@ -246,6 +289,7 @@ export function ExploreView({
                 onDoubleClick={() => void expand(n.id)}
               >
                 <title>{`${n.label}: ${n.name}`}</title>
+                {matchSet?.has(n.id) && <circle r={14} fill="none" strokeWidth={2.5} className={cn("stroke-primary", matches?.[findIdx] === n.id ? "opacity-100" : "opacity-50")} />}
                 {glow.has(n.id) && <circle r={8} fill="none" strokeWidth={3} className="kg-glow stroke-primary" />}
                 <circle r={sel ? 11 : 8} fill={colors.get(n.label) ?? FALLBACK_COLOR} strokeWidth={sel ? 3 : 1.5} className={sel ? "stroke-foreground" : "stroke-card"} />
                 <text y={21} textAnchor="middle" paintOrder="stroke" strokeWidth={3} className="fill-foreground stroke-card text-[10px]">{truncate(n.name, 26)}</text>
