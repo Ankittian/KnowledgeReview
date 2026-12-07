@@ -31,7 +31,7 @@ const layerOf = (prefix: string) => LAYERS.find(l => l.prefixes.includes(prefix)
 
 const node = (r: Row): KgNode => {
   const id = String(r.id), score = /(\d(?:\.\d+)?)\s*$/.exec(String(r.why ?? ""));
-  return { id, label: r.type ?? r.label ?? "other", name: r.name || id, ...(text(r.purpose ?? r.summary) ? { summary: text(r.purpose ?? r.summary) } : {}), ...(score ? { score: Number(score[1]) } : {}) };
+  return { id, label: r.type ?? r.label ?? PREFIX_LABEL[id.split(":")[0]] ?? "other", name: r.name || id, ...(text(r.purpose ?? r.summary) ? { summary: text(r.purpose ?? r.summary) } : {}), ...(score ? { score: Number(score[1]) } : {}) };
 };
 const edge = (source: string, type: string, target: string, props?: Row): KgEdge => {
   const p = Object.fromEntries(Object.entries(props ?? {}).filter(([, v]) => v != null && v !== false && v !== ""));
