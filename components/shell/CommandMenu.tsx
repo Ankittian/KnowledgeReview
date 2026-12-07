@@ -6,10 +6,10 @@ import { useTheme } from "next-themes";
 import { Monitor, Moon, Plus, Search, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from "@/components/ui/command";
-import { MAIN_NAV, adminItems } from "./nav";
+import { adminItems, mainNav } from "./nav";
 
 /** ⌘K / Ctrl+K palette: jump to any page, start a chat, switch theme. */
-export function CommandMenu({ isStaff, isAdmin }: { isStaff: boolean; isAdmin: boolean }) {
+export function CommandMenu({ isStaff, isAdmin, isCustomer = false }: { isStaff: boolean; isAdmin: boolean; isCustomer?: boolean }) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const { setTheme } = useTheme();
@@ -51,7 +51,7 @@ export function CommandMenu({ isStaff, isAdmin }: { isStaff: boolean; isAdmin: b
           <CommandList>
             <CommandEmpty>No results found.</CommandEmpty>
             <CommandGroup heading="Workspace">
-              {MAIN_NAV.map((i) => (
+              {mainNav(isCustomer).map((i) => (
                 <CommandItem key={i.href} value={`${i.label} ${i.description ?? ""}`} onSelect={() => run(() => router.push(i.href))}>
                   <i.icon />
                   <span>{i.label}</span>

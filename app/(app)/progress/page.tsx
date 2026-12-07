@@ -3,7 +3,7 @@ import Link from "next/link";
 import { sql } from "drizzle-orm";
 import { ArrowRight, Flame, Layers, MessageSquareText, Target } from "lucide-react";
 import { getDb, query } from "@/db/client";
-import { requireUser } from "@/lib/auth/session";
+import { requireMember } from "@/lib/auth/session";
 import { addDays, todayStr } from "@/lib/dates";
 import { getModuleNames } from "@/lib/deck";
 import { getDailyCounts, getStreak, getUserSummary } from "@/lib/stats";
@@ -31,7 +31,7 @@ const monthLabel = (ym: string) => new Intl.DateTimeFormat("en-GB", { month: "sh
 export default async function ProgressPage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
   const sp = await searchParams;
   const range: Range = sp.range === "week" || sp.range === "months" ? sp.range : "month";
-  const { user } = await requireUser();
+  const { user } = await requireMember();
   const db = await getDb();
   const today = todayStr();
   const monthStart = (() => {

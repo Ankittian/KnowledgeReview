@@ -16,9 +16,9 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { ForceLogo } from "./Logo";
-import { MAIN_NAV, adminItems, isActive, type NavItem } from "./nav";
+import { adminItems, isActive, mainNav, type NavItem } from "./nav";
 
-export function AppSidebar({ isStaff, isAdmin }: { isStaff: boolean; isAdmin: boolean }) {
+export function AppSidebar({ isStaff, isAdmin, isCustomer = false }: { isStaff: boolean; isAdmin: boolean; isCustomer?: boolean }) {
   const path = usePathname();
   const { setOpenMobile } = useSidebar();
 
@@ -59,7 +59,7 @@ export function AppSidebar({ isStaff, isAdmin }: { isStaff: boolean; isAdmin: bo
         <SidebarGroup>
           <SidebarGroupLabel>Workspace</SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>{renderItems(MAIN_NAV)}</SidebarMenu>
+            <SidebarMenu>{renderItems(mainNav(isCustomer))}</SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
         {isStaff && (

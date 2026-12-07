@@ -12,11 +12,16 @@ export const metadata: Metadata = { title: "Chat" };
 export default async function ChatPage() {
   const session = await requireUser();
   const { found: _f, ...data } = await loadChatPage(session, null);
-  const db = await getDb();
-  const deck = await getOrCreateDeck(db, session.user, todayStr(), session.sessionId);
-  const completed = deck.cards.filter((c) => deck.answered.includes(c.v)).length;
+  // Customers are chat-only: no flashcard deck or widget.
+  let flashcardWidget: React.ReactNode = null;
+  if (!data.isCustomer) {
+    const db = await getDb();
+    const deck = await getOrCreateDeck(db, session.user, todayStr(), session.sessionId);
+    const completed = deck.cards.filter((c) => deck.answered.includes(c.v)).length;
+    flashcardWidget = <FlashcardWidget completed={completed} total={deck.cards.length} />;
+  }
 
   return (
-    <ChatApp key="new" {...data} flashcardWidget={<FlashcardWidget completed={completed} total={deck.cards.length} />} />
+    <ChatApp key="new" {...data} flashcardWidget={flashcardWidget} />
   );
 }

@@ -13,12 +13,17 @@ export const passwordSchema = z
   .min(8, "Password must be at least 8 characters.")
   .max(128, "Password must be at most 128 characters.");
 
+/** Roles a person may ask for when signing up. `admin` is never requestable; an admin still approves and may change it. */
+export const REQUESTABLE_ROLES = ["functional", "technical", "customer"] as const;
+export type RequestableRole = (typeof REQUESTABLE_ROLES)[number];
+
 export const signupSchema = z
   .object({
     username: z.string().transform(normalizeUsername).pipe(usernameSchema),
     displayName: z.string().trim().min(2, "Enter your name.").max(80),
     department: z.string().trim().max(80).optional().transform((v) => v || null),
     primaryModule: z.string().trim().max(10).optional().transform((v) => v || null),
+    requestedRole: z.enum(REQUESTABLE_ROLES, { message: "Choose a role." }).catch("functional"),
     password: passwordSchema,
     confirmPassword: z.string(),
   })

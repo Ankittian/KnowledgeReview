@@ -18,6 +18,8 @@ export interface RunRequest {
   /** Knowledge base of the conversation: picks the MCP server, token and limits (D3, D8, D9). Fixed per conversation. */
   kbSource: KbSource;
   user: RunUser;
+  /** The user's account role is `customer`: new KB only, customer token. */
+  isCustomer?: boolean;
   /** Claude session to continue (REQ-HARN-04). */
   resumeSessionId?: string | null;
   signal: AbortSignal;
@@ -109,11 +111,12 @@ export function harnessEnv(cfg: ChatConfig, src: Record<string, string | undefin
  * Headers sent to the KB MCP server on every call: its bearer token plus the app user, for its logs (REQ-HARN-05, D20).
  * Same for both servers; `server` is the conversation's `kbServer(...)`, so the token is already the right one.
  */
-export function kgHeaders(server: Pick<KbServer, "token">, user: RunUser, role: AnswerRole): Record<string, string> {
+export function kgHeaders(server: Pick<KbServer, "token"> & Partial<Pick<KbServer, "tokenRole">>, user: RunUser, role: AnswerRole): Record<string, string> {
   const h: Record<string, string> = {
     "X-App-User-Id": user.id,
     "X-App-Username": user.username,
-    "X-App-User-Role": role,
+    // Customers identify as "customer" (their answer role is functional); everyone else sends the answer role.
+    "X-App-User-Role": server.tokenRole === "customer" ? "customer" : role,
   };
   if (server.token) h.Authorization = `Bearer ${server.token}`;
   return h;
@@ -121,7 +124,7 @@ export function kgHeaders(server: Pick<KbServer, "token">, user: RunUser, role: 
 
 /** What to tell the log when the conversation's KB server is not configured (never includes values). */
 const unconfiguredDetail = (kb: KbSource) =>
-  kb === "spectrumerp_new" ? "KG_NEW_MCP_URL / KG_NEW_MCP_TOKEN_TECHNICAL / KG_NEW_MCP_TOKEN_FUNCTIONAL are not all configured" : "KG_MCP_URL is not configured";
+  kb === "spectrumerp_new" ? "KG_NEW_MCP_URL / KG_NEW_MCP_TOKEN_TECHNICAL / KG_NEW_MCP_TOKEN_FUNCTIONAL (KG_NEW_MCP_TOKEN_CUSTOMER for customers) are not all configured" : "KG_MCP_URL is not configured";
 
 // ---------------------------------------------------------------- Claude Agent SDK runner
 
@@ -135,7 +138,7 @@ export class AgentSdkRunner implements ClaudeRunner {
     const { query } = await import("@anthropic-ai/claude-agent-sdk");
     const result: RunResult = { ok: false, tokensIn: 0, tokensOut: 0, numTurns: 0, producedOutput: false };
     // The conversation's own server only; never a fallback to the other one (D19).
-    const kb = kbServer(req.kbSource, req.role, cfg);
+    const kb = kbServer(req.kbSource, req.role, cfg, req.isCustomer === true);
     if (!kb.configured) return { ...result, errorCode: "kb_unavailable", errorDetail: unconfiguredDetail(kb.kb) };
 
     const abort = new AbortController();

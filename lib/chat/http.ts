@@ -9,6 +9,8 @@ import type { KbReadOnly } from "./service";
 export interface ChatCaller {
   session: Session;
   isAdmin: boolean;
+  /** Account role is `customer`: chat only, new KB, customer token. */
+  isCustomer: boolean;
   meta: { sessionId: string; ip: string | null; userAgent: string | null };
 }
 
@@ -33,6 +35,7 @@ export async function chatCaller(req: Request, opts: { mutating: boolean }): Pro
   return {
     session: { ...session, user: { ...session.user, role: live.role as Role } },
     isAdmin: live.role === "admin",
+    isCustomer: live.role === "customer",
     meta: { sessionId: session.sessionId, ip: meta.ip, userAgent: meta.userAgent },
   };
 }

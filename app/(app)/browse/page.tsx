@@ -11,7 +11,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { requireUser } from "@/lib/auth/session";
+import { requireMember } from "@/lib/auth/session";
 import { audienceIn, canSwitchSets, pickAudiences } from "@/lib/cards/audience";
 import { loadBrowseForms, loadKindCounts, parseBrowseKind } from "@/lib/browse-topics";
 import { LEVELS, countWords, minReadSeconds, type Level } from "@/lib/cards/spec";
@@ -27,7 +27,7 @@ export default async function BrowsePage({
 }: {
   searchParams: Promise<{ q?: string; module?: string; page?: string; level?: string; audience?: string; form?: string; kind?: string }>;
 }) {
-  const { user } = await requireUser();
+  const { user } = await requireMember();
   const sp = await searchParams;
   const audiences = pickAudiences(user.role, sp.audience);
   const level = (Object.keys(LEVELS) as Level[]).find((l) => l === sp.level) ?? "";

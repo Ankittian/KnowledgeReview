@@ -19,7 +19,7 @@ const uuid = z.uuid();
 export async function approveUser(fd: FormData) {
   const { user: actor } = await requireRole(["admin"]);
   const id = uuid.parse(fd.get("userId"));
-  const role = z.enum(["admin", "functional", "technical"]).catch("functional").parse(fd.get("role"));
+  const role = z.enum(["admin", "functional", "technical", "customer"]).catch("functional").parse(fd.get("role"));
   const db = await getDb();
   // Only a pending sign-up can be approved: this must not re-enable a disabled account or re-role an active one.
   const approved = await db
@@ -51,7 +51,7 @@ export async function setUserStatus(fd: FormData) {
 export async function setUserRole(fd: FormData) {
   const { user: actor } = await requireRole(["admin"]);
   const id = uuid.parse(fd.get("userId"));
-  const role = z.enum(["admin", "functional", "technical"]).parse(fd.get("role"));
+  const role = z.enum(["admin", "functional", "technical", "customer"]).parse(fd.get("role"));
   if (id === actor.id) throw new Error("You can't change your own role.");
   const db = await getDb();
   // answer style follows the new role again
@@ -118,6 +118,9 @@ export async function setUserAnswerRole(fd: FormData) {
   const id = uuid.parse(fd.get("userId"));
   const role = z.enum(ANSWER_ROLES).parse(fd.get("answerRole"));
   const db = await getDb();
+  // A customer's answer style is permanently "Customer"; it can't be changed.
+  const [target] = await db.select({ role: roles.name }).from(users).innerJoin(roles, eq(roles.id, users.roleId)).where(eq(users.id, id));
+  if (target?.role === "customer") throw new Error("A customer's answer style is fixed.");
   await setAnswerRole(db, id, role);
   await audit(db, actor.id, "user_answer_role_changed", "user", id, { answerRole: role });
   revalidatePath("/admin/people");

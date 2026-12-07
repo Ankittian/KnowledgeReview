@@ -19,8 +19,13 @@ export const isKbSource = (v: unknown): v is KbSource => typeof v === "string" &
 
 /** The new MCP's token roles. The token decides the role on that server (D3). */
 export type KgTokenRole = "technical" | "functional";
+/** Token role a conversation actually runs with. `customer` is the customer account role's own token on the new server. */
+export type KbTokenRole = KgTokenRole | "customer";
 /** App answer role -> new MCP token role: technical -> technical, functional -> functional, product -> technical (D3). */
 export const tokenRoleFor = (role: AnswerRole): KgTokenRole => (role === "functional" ? "functional" : "technical");
+
+/** Intent checks treat a customer like a functional user (customer-specific checks come later). */
+export const intentRoleFor = (t: KbTokenRole): KgTokenRole => (t === "customer" ? "functional" : t);
 
 const int = (v: string | undefined, fallback: number, min = 1) => {
   const n = Number(v);
@@ -56,6 +61,8 @@ export function chatConfig() {
     kgNewMcpUrl: e.KG_NEW_MCP_URL?.trim() || "",
     kgNewMcpTokenTechnical: e.KG_NEW_MCP_TOKEN_TECHNICAL?.trim() || "",
     kgNewMcpTokenFunctional: e.KG_NEW_MCP_TOKEN_FUNCTIONAL?.trim() || "",
+    /** Token for the `customer` account role. Optional: without it only customer chats are unavailable (not the other roles). */
+    kgNewMcpTokenCustomer: e.KG_NEW_MCP_TOKEN_CUSTOMER?.trim() || "",
     /** Optional limits for SpectrumERP-new chats; default to the shared CHAT_TIMEOUT_SECONDS / CHAT_MAX_TURNS (D9). */
     newTimeoutMs: int(e.CHAT_NEW_TIMEOUT_SECONDS, int(e.CHAT_TIMEOUT_SECONDS, 120)) * 1000,
     newMaxTurns: int(e.CHAT_NEW_MAX_TURNS, int(e.CHAT_MAX_TURNS, 16)),
@@ -67,6 +74,9 @@ export type ChatConfig = ReturnType<typeof chatConfig>;
 /** True when SpectrumERP-new has a URL and both tokens. When false the option is hidden and refused (D19). */
 export const kgNewConfigured = (cfg: ChatConfig = chatConfig()) => Boolean(cfg.kgNewMcpUrl && cfg.kgNewMcpTokenTechnical && cfg.kgNewMcpTokenFunctional);
 
+/** True when customers can chat: the new server URL plus the customer token (the technical/functional tokens are not needed). */
+export const kgNewCustomerConfigured = (cfg: ChatConfig = chatConfig()) => Boolean(cfg.kgNewMcpUrl && cfg.kgNewMcpTokenCustomer);
+
 export interface KbServer {
   kb: KbSource;
   /** MCP server name; Claude sees its tools as `mcp__<serverName>__<tool>`. */
@@ -75,15 +85,25 @@ export interface KbServer {
   /** Bearer token. Server-side only: never put it in env passed to the Claude process (NFR-05). */
   token: string;
   /** Token role used on the new server; null for the old server (it has one token). */
-  tokenRole: KgTokenRole | null;
+  tokenRole: KbTokenRole | null;
   timeoutMs: number;
   maxTurns: number;
   /** URL (and, for the new server, both tokens) present. */
   configured: boolean;
 }
 
-/** Connection and limits for one conversation's KB, from its kb_source and answer role. */
-export function kbServer(kb: KbSource, role: AnswerRole, cfg: ChatConfig = chatConfig()): KbServer {
+/**
+ * Connection and limits for one conversation's KB, from its kb_source and answer role. A customer account always uses the
+ * new server with the customer token, whatever the answer role.
+ */
+export function kbServer(kb: KbSource, role: AnswerRole, cfg: ChatConfig = chatConfig(), isCustomer = false): KbServer {
+  // Customers never reach the old KB (and never get its token): refuse rather than fall back.
+  if (kb === "spectrumerp" && isCustomer) {
+    return { kb, serverName: KG_SERVER_NAME, url: cfg.kgMcpUrl, token: "", tokenRole: null, timeoutMs: cfg.timeoutMs, maxTurns: cfg.maxTurns, configured: false };
+  }
+  if (kb === "spectrumerp_new" && isCustomer) {
+    return { kb, serverName: KG_NEW_SERVER_NAME, url: cfg.kgNewMcpUrl, token: cfg.kgNewMcpTokenCustomer, tokenRole: "customer", timeoutMs: cfg.newTimeoutMs, maxTurns: cfg.newMaxTurns, configured: kgNewCustomerConfigured(cfg) };
+  }
   if (kb === "spectrumerp_new") {
     const tokenRole = tokenRoleFor(role);
     return { kb, serverName: KG_NEW_SERVER_NAME, url: cfg.kgNewMcpUrl, token: tokenRole === "functional" ? cfg.kgNewMcpTokenFunctional : cfg.kgNewMcpTokenTechnical, tokenRole, timeoutMs: cfg.newTimeoutMs, maxTurns: cfg.newMaxTurns, configured: kgNewConfigured(cfg) };

@@ -29,7 +29,7 @@ const header = `-- Baseline schema for an EMPTY database: every type, table, col
 
 // Rows the app expects to exist (looked up by name through roleIdOf()). Users and cards are NOT seeded here.
 const seed = `
-INSERT INTO "roles" ("name") VALUES ('admin'), ('functional'), ('technical') ON CONFLICT ("name") DO NOTHING;
+INSERT INTO "roles" ("name") VALUES ('admin'), ('functional'), ('technical'), ('customer') ON CONFLICT ("name") DO NOTHING;
 `;
 
 fs.writeFileSync("db/schema.sql", header + r.stdout.trim() + "\n" + seed);
