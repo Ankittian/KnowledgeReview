@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { Search, Trash2, X } from "lucide-react";
+import { Network, Search, Trash2, Workflow, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { KgEdge, KgGraph, KgNode } from "@/lib/kg/types";
@@ -16,6 +16,16 @@ export interface ExploreHandle {
 }
 
 const W = 1000, H = 640;
+/** Last meaningful part of a qualified name ("SpectrumERP.masterdata.UnitMaster" -> "UnitMaster", "frmX.vb" stays). */
+function tailName(name: string) {
+  const t = name.replace(/^[A-Za-z]{1,5}:/, "").split("/").filter(Boolean).pop() ?? name, d = t.split(".");
+  return d.length > 1 && d[d.length - 1].length > 4 ? d[d.length - 1] : t;
+}
+/** Elbow connector between two boxes: leaves the right edge of the left one and enters the left edge of the right one. */
+function treePath(a: { x: number; y: number }, b: { x: number; y: number }) {
+  const [l, r] = a.x <= b.x ? [a, b] : [b, a], x1 = l.x + 65, x2 = r.x - 65, mx = (x1 + x2) / 2;
+  return x2 <= x1 ? `M${l.x} ${l.y}C${l.x + 90} ${l.y} ${r.x + 90} ${r.y} ${r.x} ${r.y}` : `M${x1} ${l.y}C${mx} ${l.y} ${mx} ${r.y} ${x2} ${r.y}`;
+}
 interface Pos { x: number; y: number; vx: number; vy: number; fixed?: boolean }
 
 /** Free-form neighbourhood graph: add nodes, double-click (or use the drawer) to expand, drag to arrange, click a link for its properties. */
@@ -54,6 +64,10 @@ export function ExploreView({
   // Nodes brought in by the latest expand (e.g. a relationship row in the drawer) glow for a few seconds.
   const [glow, setGlow] = useState<Set<string>>(new Set());
   // Filter within the nodes on the canvas: matches stay bright, the rest dim (name, type or id; every word must match).
+  // Layout: free-form force network, or a tree (first node on top, neighbours level by level below it).
+  const [layout, setLayout] = useState<"network" | "tree">("network");
+  const layoutRef = useRef(layout);
+  const treeTarget = useRef(new Map<string, { x: number; y: number }>());
   const [find, setFind] = useState("");
   const [findIdx, setFindIdx] = useState(0);
   const jumped = useRef(false);
@@ -76,6 +90,15 @@ export function ExploreView({
       const dx = t.x - s.x, dy = t.y - s.y, d = Math.sqrt(dx * dx + dy * dy) || 1, f = (d - 120) * 0.04 * a;
       s.vx += (dx / d) * f; s.vy += (dy / d) * f; t.vx -= (dx / d) * f; t.vy -= (dy / d) * f;
     }
+    if (layoutRef.current === "tree") {
+      for (const [id, p] of P) {
+        const t = treeTarget.current.get(id);
+        if (t && !p.fixed) { p.x += (t.x - p.x) * 0.2; p.y += (t.y - p.y) * 0.2; }
+        p.vx = p.vy = 0;
+      }
+      alpha.current *= 0.97;
+      return;
+    }
     for (const p of P.values()) {
       p.vx += (W / 2 - p.x) * 0.003 * a; p.vy += (H / 2 - p.y) * 0.003 * a;
       if (!p.fixed) { p.x += p.vx; p.y += p.vy; }
@@ -92,7 +115,41 @@ export function ExploreView({
     };
     raf.current = requestAnimationFrame(loop);
   }, [step]);
-  useEffect(() => () => { if (raf.current != null) cancelAnimationFrame(raf.current); if (glowTimer.current) clearTimeout(glowTimer.current); }, []);
+  useEffect(() => () => { if (raf.current != null) cancelAnimationFrame(raf.current); raf.current = null; if (glowTimer.current) clearTimeout(glowTimer.current); }, []);
+
+  // Tidy tree: breadth-first from the first node over links in either direction; leaves take consecutive slots and
+  // every parent sits centred over its children. Separate pieces of the graph become further trees side by side.
+  useEffect(() => {
+    layoutRef.current = layout;
+    if (layout !== "tree") { kick(0.4); return; } // back to the network: let the forces take over again
+    const ids = [...nodes.keys()].filter((id) => pos.current.has(id));
+    const adj = new Map<string, string[]>(ids.map((id) => [id, []]));
+    edges.forEach((e) => { adj.get(e.source)?.push(e.target); adj.get(e.target)?.push(e.source); });
+    const seen = new Set<string>(), kids = new Map<string, string[]>(), roots: string[] = [];
+    for (const r of ids) {
+      if (seen.has(r)) continue;
+      roots.push(r); seen.add(r);
+      const q = [r];
+      for (let i = 0; i < q.length; i++) for (const n of adj.get(q[i]) ?? []) if (adj.has(n) && !seen.has(n)) { seen.add(n); q.push(n); kids.set(q[i], [...(kids.get(q[i]) ?? []), n]); }
+    }
+    // Left-to-right: one column per level, one row per leaf; the whole tree is then fitted into the view.
+    const COLW = 200, ROWH = 46, out = new Map<string, { x: number; y: number }>();
+    let slot = 0;
+    const place = (id: string, depth: number): number => {
+      const c = kids.get(id) ?? [];
+      const y = c.length ? c.map((k) => place(k, depth + 1)).reduce((u, v) => u + v, 0) / c.length : slot++ * ROWH;
+      out.set(id, { x: depth * COLW, y });
+      return y;
+    };
+    roots.forEach((r) => { place(r, 0); slot += 1; });
+    if (out.size) {
+      const xs = [...out.values()].map((t) => t.x), ys = [...out.values()].map((t) => t.y);
+      pz.fitTo(Math.min(...xs) - 80, Math.min(...ys) - 30, Math.max(...xs) + 80, Math.max(...ys) + 30, W, H);
+    }
+    treeTarget.current = out;
+    kick(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layout, nodes, edges, kick]);
 
   const merge = useCallback((g: Pick<KgGraph, "nodes" | "edges">, near?: string) => {
     const origin = near ? pos.current.get(near) : undefined;
@@ -181,8 +238,8 @@ export function ExploreView({
   const edgeLabels = pz.t.k > 0.8 && shownEdges.length <= 150;
 
   // A link is clicked when the pointer goes down and up on it without moving (the background pans otherwise).
-  const linkDown = (e: React.PointerEvent<SVGLineElement>, id: string) => { e.stopPropagation(); edgeDown.current = { id, sx: e.clientX, sy: e.clientY }; };
-  const linkUp = (e: React.PointerEvent<SVGLineElement>, edge: KgEdge) => {
+  const linkDown = (e: React.PointerEvent<SVGElement>, id: string) => { e.stopPropagation(); edgeDown.current = { id, sx: e.clientX, sy: e.clientY }; };
+  const linkUp = (e: React.PointerEvent<SVGElement>, edge: KgEdge) => {
     const d = edgeDown.current;
     edgeDown.current = null;
     if (d?.id === edge.id && Math.abs(e.clientX - d.sx) + Math.abs(e.clientY - d.sy) <= 4) onSelectEdge(edge, nodes.get(edge.source), nodes.get(edge.target));
@@ -209,7 +266,22 @@ export function ExploreView({
         </div>
       )}
       {nodes.size > 0 && (
-        <Button size="sm" variant="outline" className="absolute top-3 right-3 z-10" onClick={clear}><Trash2 /> Clear</Button>
+        <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
+          <div role="group" aria-label="Layout" className="flex rounded-lg bg-muted p-0.5">
+            {([["network", "Network", Network], ["tree", "Tree", Workflow]] as const).map(([k, label, Icon]) => (
+              <button
+                key={k}
+                onClick={() => setLayout(k)}
+                aria-pressed={layout === k}
+                title={k === "tree" ? "Arrange as a tree from the first node" : "Free-form network"}
+                className={cn("flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors", layout === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
+              >
+                <Icon className="size-3.5" /> {label}
+              </button>
+            ))}
+          </div>
+          <Button size="sm" variant="outline" onClick={clear}><Trash2 /> Clear</Button>
+        </div>
       )}
       {nodes.size > 0 && (
         <div className="absolute bottom-3 left-3 z-10 w-64">
@@ -253,11 +325,15 @@ export function ExploreView({
             const on = picked || (!!linked && (e.source === focus || e.target === focus));
             return (
               <g key={e.id} opacity={matchSet ? (matchSet.has(e.source) && matchSet.has(e.target) ? 1 : 0.06) : linked && !on ? 0.12 : 1}>
-                <line x1={s.x} y1={s.y} x2={t.x} y2={t.y} strokeWidth={e.id === selectedEdgeId ? 2.6 : on ? 1.8 : 1} strokeDasharray={e.derived ? "4 3" : undefined} markerEnd="url(#kg-explore-arrow)" className={on ? "stroke-primary" : "stroke-muted-foreground/60"} />
+                {layout === "tree" ? (
+                  <path d={treePath(s, t)} fill="none" strokeWidth={e.id === selectedEdgeId ? 2.6 : on ? 2 : 1.3} strokeDasharray={e.derived ? "4 3" : undefined} className={on ? "stroke-primary" : "stroke-slate-500/70"} />
+                ) : (
+                  <line x1={s.x} y1={s.y} x2={t.x} y2={t.y} strokeWidth={e.id === selectedEdgeId ? 2.6 : on ? 1.8 : 1} strokeDasharray={e.derived ? "4 3" : undefined} markerEnd="url(#kg-explore-arrow)" className={on ? "stroke-primary" : "stroke-muted-foreground/60"} />
+                )}
                 {/* Wide transparent hit area so a thin link is easy to click */}
-                <line
-                  x1={s.x} y1={s.y} x2={t.x} y2={t.y}
-                  stroke="transparent" strokeWidth={10}
+                <path
+                  d={layout === "tree" ? treePath(s, t) : `M${s.x} ${s.y}L${t.x} ${t.y}`}
+                  fill="none" stroke="transparent" strokeWidth={10}
                   className="cursor-pointer"
                   onPointerDown={(ev) => linkDown(ev, e.id)}
                   onPointerUp={(ev) => linkUp(ev, e)}
@@ -265,7 +341,7 @@ export function ExploreView({
                   onPointerLeave={() => setHoverEdge(null)}
                 >
                   <title>{`${e.type}: click for its properties`}</title>
-                </line>
+                </path>
                 {(edgeLabels || on) && (
                   <text x={(s.x + t.x) / 2} y={(s.y + t.y) / 2} textAnchor="middle" dy="0.35em" paintOrder="stroke" strokeWidth={3} className="pointer-events-none fill-muted-foreground stroke-card text-[8px]">{e.type}</text>
                 )}
@@ -289,10 +365,19 @@ export function ExploreView({
                 onDoubleClick={() => void expand(n.id)}
               >
                 <title>{`${n.label}: ${n.name}`}</title>
+                {layout === "tree" ? (
+                  <>
+                    {matchSet?.has(n.id) && <rect x={-70} y={-22} width={140} height={44} rx={8} fill="none" strokeWidth={2.5} className={cn("stroke-primary", matches?.[findIdx] === n.id ? "opacity-100" : "opacity-50")} />}
+                    {glow.has(n.id) && <rect x={-66} y={-18} width={132} height={36} rx={6} fill="none" strokeWidth={3} className="kg-glow stroke-primary" />}
+                    <rect x={-65} y={-17} width={130} height={34} rx={5} fill={colors.get(n.label) ?? FALLBACK_COLOR} strokeWidth={sel ? 3 : 0} className="stroke-foreground" />
+                    <text textAnchor="middle" dy="0.35em" className="pointer-events-none fill-white text-[10px] font-medium">{truncate(tailName(n.name), 20)}</text>
+                  </>
+                ) : (<>
                 {matchSet?.has(n.id) && <circle r={14} fill="none" strokeWidth={2.5} className={cn("stroke-primary", matches?.[findIdx] === n.id ? "opacity-100" : "opacity-50")} />}
                 {glow.has(n.id) && <circle r={8} fill="none" strokeWidth={3} className="kg-glow stroke-primary" />}
                 <circle r={sel ? 11 : 8} fill={colors.get(n.label) ?? FALLBACK_COLOR} strokeWidth={sel ? 3 : 1.5} className={sel ? "stroke-foreground" : "stroke-card"} />
                 <text y={21} textAnchor="middle" paintOrder="stroke" strokeWidth={3} className="fill-foreground stroke-card text-[10px]">{truncate(n.name, 26)}</text>
+                </>)}
               </g>
             );
           })}
