@@ -60,6 +60,35 @@ const textOf = (node: unknown): string => {
   return "";
 };
 
+/**
+ * Knowledge-graph node prefixes the technical answers put in inline code (lib/chat/prompts.ts, TECHNICAL_INSTRUCTION),
+ * grouped by colour: data objects, database code, application code.
+ */
+const DATA = "bg-sky-500/10 text-sky-700 ring-sky-500/25 dark:text-sky-300";
+const DB_CODE = "bg-violet-500/10 text-violet-700 ring-violet-500/25 dark:text-violet-300";
+const APP = "bg-emerald-500/10 text-emerald-700 ring-emerald-500/25 dark:text-emerald-300";
+const GRAPH_KINDS: Record<string, { label: string; cls: string }> = {
+  TB: { label: "Table", cls: DATA },
+  COL: { label: "Column", cls: DATA },
+  VW: { label: "View", cls: DATA },
+  GD: { label: "Lookup table", cls: DATA },
+  EV: { label: "Lookup value", cls: DATA },
+  SP: { label: "Stored procedure", cls: DB_CODE },
+  FN: { label: "Function", cls: DB_CODE },
+  TR: { label: "Trigger", cls: DB_CODE },
+  F: { label: "Form", cls: APP },
+  FORM: { label: "Screen class", cls: APP },
+  M: { label: "Method", cls: APP },
+  CTL: { label: "Control", cls: APP },
+  CLS: { label: "Class", cls: APP },
+  UC: { label: "User control", cls: APP },
+  WP: { label: "Web page", cls: APP },
+  WUC: { label: "Web user control", cls: APP },
+  RPT: { label: "Report", cls: APP },
+  MOD: { label: "Module", cls: APP },
+};
+const GRAPH_REF = /^([A-Z]{1,4}):(\S.*)$/;
+
 const components: Components = {
   pre({ children }) {
     const code = textOf(children).replace(/\n$/, "");
@@ -78,6 +107,15 @@ const components: Components = {
   },
   code({ className, children }) {
     if (className) return <code className={className}>{children}</code>;
+    const ref = typeof children === "string" ? GRAPH_REF.exec(children) : null;
+    const kind = ref ? GRAPH_KINDS[ref[1]] : undefined;
+    if (ref && kind) {
+      return (
+        <code className={cn("rounded-[5px] px-1.5 py-0.5 font-mono text-[0.85em] font-medium ring-1", kind.cls)} title={`${kind.label}: ${ref[2]}`} data-kg-kind={ref[1]}>
+          {ref[2]}
+        </code>
+      );
+    }
     return <code className="rounded-[5px] bg-muted px-1.5 py-0.5 font-mono text-[0.85em] ring-1 ring-foreground/[0.06]">{children}</code>;
   },
   table({ children }) {
