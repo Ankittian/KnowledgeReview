@@ -161,7 +161,7 @@ export class AgentSdkRunner implements ClaudeRunner {
           abortController: abort,
           // Only the harness project's settings; never the server user's ~/.claude settings (REQ-HARN-02).
           settingSources: ["project"],
-          systemPrompt: { type: "custom", prompt: buildSystemPrompt() },
+          systemPrompt: { type: "custom", prompt: buildSystemPrompt(kb.tokenRole) },
           tools: builtinTools(cfg.allowWeb),
           disallowedTools: disallowedToolsFor(kb.kb),
           // No allow rules: every tool call goes through canUseTool, which is the single gate (REQ-HARN-01).
