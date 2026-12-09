@@ -8,6 +8,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { addDays, streakFrom, todayStr } from "@/lib/dates";
 import { getModuleNames } from "@/lib/deck";
+import { Pager } from "@/components/common/Pager";
+
 import { cn } from "@/lib/utils";
 
 /** Heat-map tint: red (0%) → green (100%), kept light so the number stays readable. */
@@ -17,7 +19,7 @@ const heat = (k: number | null) =>
     : { background: `color-mix(in oklch, color-mix(in oklch, var(--success) ${Math.round(k * 100)}%, var(--destructive)) 18%, transparent)` };
 
 /** People > Knowledge: knowledge and coverage per employee, by area and by business process. */
-export async function KnowledgeTab() {
+export async function KnowledgeTab({ page: wanted = 1, size = 25 }: { page?: number; size?: number }) {
   const db = await getDb();
   const today = todayStr();
   const [people, mods, procs, days, moduleNames] = await Promise.all([
@@ -46,6 +48,10 @@ export async function KnowledgeTab() {
     daysBy.set(r.user_id, [...(daysBy.get(r.user_id) ?? []), d]);
   }
   const active = people.filter((p) => p.reviews > 0);
+  // both tables show the same slice of people, so a row lines up across them
+  const page = Math.min(wanted, Math.max(1, Math.ceil(people.length / size)));
+  const pagePeople = people.slice((page - 1) * size, page * size);
+  const pageActive = pagePeople.filter((p) => p.reviews > 0);
 
   return (
     <div className="space-y-6">
@@ -85,7 +91,7 @@ export async function KnowledgeTab() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {people.map((p) => (
+                  {pagePeople.map((p) => (
                     <TableRow key={p.id}>
                       <TableCell className={tcell}>
                         <p className="font-medium">{p.display_name}</p>
@@ -110,7 +116,7 @@ export async function KnowledgeTab() {
                             title={c ? `${c.cards_seen} cards seen · coverage ${pct(Number(c.coverage))}` : "No answers"}
                           >
                             <span className={cn("font-medium tabular-nums", k == null && "text-muted-foreground")}>{pct(k)}</span>
-                            {c && <span className="block text-[10px] text-muted-foreground">{pct(Number(c.coverage))} cov.</span>}
+                            {c && <span className="block text-xs text-muted-foreground">{pct(Number(c.coverage))} cov.</span>}
                           </TableCell>
                         );
                       })}
@@ -119,6 +125,7 @@ export async function KnowledgeTab() {
                 </TableBody>
               </Table>
             </TableCard>
+            <Pager basePath="/admin/people" params={{ tab: "knowledge" }} page={page} total={people.length} pageSize={size} showSizes label="Employees pages" />
           </FadeIn>
 
           {processCols.length > 0 && (
@@ -138,7 +145,7 @@ export async function KnowledgeTab() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {active.map((p) => (
+                      {pageActive.map((p) => (
                         <TableRow key={p.id}>
                           <TableCell className={cn(tcell, "font-medium")}>{p.display_name}</TableCell>
                           {processCols.map(([k]) => {
@@ -171,7 +178,7 @@ export async function KnowledgeTab() {
 
 function HeatLegend() {
   return (
-    <span className="hidden items-center gap-1.5 text-[11px] text-muted-foreground sm:inline-flex">
+    <span className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:inline-flex">
       0%
       <span className="flex h-2 w-24 overflow-hidden rounded-full">
         {[0, 0.25, 0.5, 0.75, 1].map((k) => (

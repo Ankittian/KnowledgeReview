@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Copy, KeyRound } from "lucide-react";
 import { toast } from "sonner";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
@@ -10,9 +11,10 @@ import { Spinner } from "@/components/ui/spinner";
 export function ResetPasswordButton({ action, userId, name }: { action: (fd: FormData) => Promise<{ password?: string; error?: string }>; userId: string; name: string }) {
   const [password, setPassword] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const [confirming, setConfirming] = useState(false);
 
   const run = () => {
-    if (!window.confirm(`Set a temporary password for ${name}? They will be signed out everywhere and must change it after signing in.`)) return;
+    setConfirming(false);
     start(async () => {
       const fd = new FormData();
       fd.set("userId", userId);
@@ -38,9 +40,25 @@ export function ResetPasswordButton({ action, userId, name }: { action: (fd: For
     );
   }
   return (
-    <Button type="button" variant="ghost" size="sm" onClick={run} disabled={pending} aria-label={`Reset password for ${name}`}>
-      {pending ? <Spinner /> : <KeyRound />}
-      Reset password
-    </Button>
+    <>
+      <Button type="button" variant="ghost" size="sm" onClick={() => setConfirming(true)} disabled={pending} aria-label={`Reset password for ${name}`}>
+        {pending ? <Spinner /> : <KeyRound />}
+        Reset password
+      </Button>
+      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Reset password for {name}?</AlertDialogTitle>
+            <AlertDialogDescription>They will be signed out everywhere and must change the temporary password after signing in.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <Button onClick={run} data-testid="confirm-reset-password">
+              Reset password
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }

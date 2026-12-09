@@ -116,6 +116,8 @@ async function api<T>(url: string, init?: RequestInit & { json?: unknown }): Pro
   return data;
 }
 
+const CHAT_LIST_STEP = 30;
+
 export function ChatApp({ conversations: initialConvs, active: initialActive, messages: initialMessages, flashcardWidget, isAdmin, myRole, isCustomer = false }: Props) {
   const [convs, setConvs] = useState(initialConvs);
   const [active, setActive] = useState(initialActive);
@@ -323,6 +325,13 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
     const q = search.trim().toLowerCase();
     return q ? convs.filter((c) => c.title.toLowerCase().includes(q)) : convs;
   }, [convs, search]);
+  // a sidebar list grows with "Show more" rather than page numbers; the open chat always stays in view
+  const [limit, setLimit] = useState(CHAT_LIST_STEP);
+  const visible = useMemo(() => {
+    const head = filtered.slice(0, limit);
+    const open = active && !head.some((c) => c.id === active.id) ? filtered.find((c) => c.id === active.id) : undefined;
+    return open ? [...head, open] : head;
+  }, [filtered, limit, active]);
 
   // A first message swaps the URL to /chat/<id> via history.replaceState, but the rendered route is still /chat,
   // so the router treats <Link href="/chat"> as a no-op. Reset the client state ourselves.
@@ -359,14 +368,14 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
           <InputGroupAddon>
             <Search />
           </InputGroupAddon>
-          <InputGroupInput placeholder="Search chats" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search chats by title" />
+          <InputGroupInput placeholder="Search chats" value={search} onChange={(e) => { setSearch(e.target.value); setLimit(CHAT_LIST_STEP); }} aria-label="Search chats by title" />
         </InputGroup>
       </div>
-      <p className="shrink-0 px-4 pt-2 pb-1 text-[11px] font-medium text-muted-foreground">Recent</p>
+      <p className="shrink-0 px-4 pt-2 pb-1 text-xs font-medium text-muted-foreground">Recent</p>
       <ul className="thin-scroll min-h-0 flex-1 space-y-px overflow-x-hidden overflow-y-auto overscroll-contain px-2 pb-3" data-testid="conversation-list">
         {filtered.length === 0 && <li className="px-3 py-8 text-center text-sm text-muted-foreground">{convs.length ? "No chats match." : "No chats yet."}</li>}
         <AnimatePresence initial={false}>
-          {filtered.map((c) => {
+          {visible.map((c) => {
             const on = active?.id === c.id;
             return (
               <motion.li
@@ -413,7 +422,7 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
                       {on && <motion.span layoutId="conv-active" className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-primary" />}
                       <span className="block truncate">{c.title}</span>
                       {isAdmin && (
-                        <span className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-muted-foreground">{roleLabel(c.roleUsed)}</span>
+                        <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">{roleLabel(c.roleUsed)}</span>
                       )}
                     </Link>
                     <div className="absolute top-1/2 right-1 -translate-y-1/2 opacity-100 transition-opacity md:opacity-0 md:group-hover/conv:opacity-100 md:focus-within:opacity-100 md:has-[[aria-expanded=true]]:opacity-100">
@@ -438,6 +447,13 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
             );
           })}
         </AnimatePresence>
+        {filtered.length > limit && (
+          <li className="px-1 pt-2">
+            <Button variant="ghost" size="sm" className="w-full text-muted-foreground" onClick={() => setLimit((n) => n + CHAT_LIST_STEP)} data-testid="show-more-chats">
+              Show more ({filtered.length - limit} older)
+            </Button>
+          </li>
+        )}
       </ul>
     </div>
   );
@@ -694,7 +710,7 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
               )}
             </AnimatePresence>
           </form>
-          <p className="mx-auto mt-2 hidden max-w-3xl items-center gap-1 text-[11px] text-muted-foreground sm:flex">
+          <p className="mx-auto mt-2 hidden max-w-3xl items-center gap-1 text-xs text-muted-foreground sm:flex">
             <span className="ml-auto">Answers can be wrong; check important details.</span>
           </p>
         </div>

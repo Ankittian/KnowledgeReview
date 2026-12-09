@@ -24,7 +24,7 @@ export function SideTabs({ title, items, active, children, className }: { title?
   return (
     <div className={cn("flex flex-col gap-5 md:flex-row md:items-start md:gap-8", className)}>
       <nav aria-label={title ?? "Sections"} className="md:sticky md:top-20 md:w-52 md:shrink-0">
-        {title && <p className="mb-2 hidden px-3 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase md:block">{title}</p>}
+        {title && <p className="mb-2 hidden px-3 text-xs font-semibold tracking-wider text-muted-foreground uppercase md:block">{title}</p>}
         <ul className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-col md:overflow-visible md:px-0 md:pb-0" role="tablist" aria-orientation="vertical">
           {items.map((i) => {
             const on = i.key === active;
@@ -47,7 +47,7 @@ export function SideTabs({ title, items, active, children, className }: { title?
                   )}
                   <span className={cn("relative", on ? "text-success" : "opacity-70")}>{i.icon}</span>
                   <span className="relative flex-1">{i.label}</span>
-                  {i.count != null && i.count > 0 && <span className="relative rounded-full bg-primary/10 px-1.5 font-mono text-[11px] text-primary tabular-nums">{i.count}</span>}
+                  {i.count != null && i.count > 0 && <span className="relative rounded-full bg-primary/10 px-1.5 font-mono text-xs text-primary tabular-nums">{i.count}</span>}
                 </Link>
               </li>
             );

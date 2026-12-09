@@ -59,7 +59,7 @@ export function StatementCard({
   const Meta = ({ timer = false }: { timer?: boolean }) => (
     <div className={cn("flex shrink-0 flex-col items-start gap-1.5", timer && READ_LOCK_ENABLED && !noTimer && (focused ? "pr-6" : "pr-9"))}>
       <div className={cn("w-full min-w-0", !focused && "flex flex-wrap items-center gap-1.5")}>
-        <Badge variant="secondary" className={cn("h-auto min-w-0 max-w-full rounded-lg py-0.5 leading-snug", focused ? "block w-fit truncate text-[10px]" : "break-words whitespace-normal")} title={card.context}>
+        <Badge variant="secondary" className={cn("h-auto min-w-0 max-w-full rounded-lg py-0.5 leading-snug", focused ? "block w-fit truncate text-xs" : "break-words whitespace-normal")} title={card.context}>
           {card.context}
         </Badge>
       </div>
@@ -119,7 +119,7 @@ export function StatementCard({
           aria-hidden={!flipped}
         >
           <Meta timer />
-          <p className={focused ? "sr-only" : "mt-4 text-[11px] font-medium tracking-wider text-primary uppercase"}>Description</p>
+          <p className={focused ? "sr-only" : "mt-4 text-xs font-medium tracking-wider text-primary uppercase"}>Description</p>
           <div className={focused ? cn(readingArea, "mt-2") : "contents"}>
             <RichText
               text={card.back}
@@ -204,7 +204,7 @@ export function StatementActions({
         >
           <PencilLine className={focused ? "size-4" : "size-5"} />
           <span className="leading-tight">{focused ? "Needs fix" : "Incorrect or incomplete"}</span>
-          {!focused && weight > 0 && <span className="text-[11px] font-normal text-muted-foreground">{weight * FLAG_POINTS_MULTIPLIER} points</span>}
+          {!focused && weight > 0 && <span className="text-xs font-normal text-muted-foreground">{weight * FLAG_POINTS_MULTIPLIER} points</span>}
         </Button>
       </div>
     </section>

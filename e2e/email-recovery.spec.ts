@@ -160,8 +160,8 @@ test("add email with a code → sign in with it → change password by code → 
 
   // 5. admin fallback: a temporary password signs the user out and works once set
   await admin.goto("/admin/users");
-  admin.once("dialog", (d) => d.accept());
   await admin.getByRole("row").filter({ hasText: username }).getByRole("button", { name: /Reset password/ }).click();
+  await admin.getByTestId("confirm-reset-password").click();
   const temp = (await admin.getByTestId("temp-password").textContent())?.trim() ?? "";
   expect(temp.length).toBeGreaterThanOrEqual(12);
   const fresh = await (await browser.newContext()).newPage(); // the old access token lives out its 15 minutes; a new sign-in uses the new password
