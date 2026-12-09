@@ -11,6 +11,7 @@ import { REFUSALS, type IntentInput, type IntentResult } from "@/lib/chat/intent
 import { MockRunner, type RunRequest, type RunResult } from "@/lib/chat/runner";
 import {
   adminListChats,
+  adminListChatsPage,
   createConversation,
   getAnswerRole,
   getOwnConversation,
@@ -101,6 +102,15 @@ describe("ownership (general users never see other users' chats)", () => {
     expect(await getOwnConversation(h.db, alice.id, c.id)).toBeNull();
     expect((await adminListChats(h.db, {})).map((r) => r.id)).not.toContain(c.id);
     expect((await adminListChats(h.db, { includeDeleted: true })).map((r) => r.id)).toContain(c.id);
+  });
+  it("pages the admin chat list and totals the whole filtered set", async () => {
+    for (let i = 0; i < 5; i++) await createConversation(h.db, alice.id, `Paged ${i}`, "functional");
+    const p1 = await adminListChatsPage(h.db, { q: "Paged" }, 1, 2);
+    const p3 = await adminListChatsPage(h.db, { q: "Paged" }, 3, 2);
+    expect([p1.rows.length, p3.rows.length, p1.totals.chats]).toEqual([2, 1, 5]);
+    expect(new Set([...p1.rows, ...p3.rows].map((r) => r.id)).size).toBe(3);
+    const past = await adminListChatsPage(h.db, { q: "Paged" }, 99, 2);
+    expect([past.page, past.rows.length]).toEqual([3, 1]);
   });
   it("answer roles: default functional, set by admin", async () => {
     expect(await getAnswerRole(h.db, bob.id)).toBe("functional");

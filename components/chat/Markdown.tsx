@@ -98,7 +98,7 @@ const components: Components = {
     return (
       <div className="group/code relative my-4 overflow-hidden rounded-lg bg-muted/50 ring-1 ring-foreground/[0.08]">
         <div className="flex h-9 items-center justify-between border-b border-foreground/[0.06] pr-1 pl-3">
-          <span className="font-mono text-[11px] text-muted-foreground">{lang ?? "code"}</span>
+          <span className="font-mono text-xs text-muted-foreground">{lang ?? "code"}</span>
           <CopyButton text={code} label="Copy code" />
         </div>
         <pre className="overflow-x-auto p-3.5 font-mono text-[13px] leading-relaxed">{children}</pre>

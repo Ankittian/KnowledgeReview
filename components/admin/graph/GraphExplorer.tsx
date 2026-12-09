@@ -249,9 +249,9 @@ ${n.name}`}
                 <span className="size-2 shrink-0 rounded-full" style={{ background: colors.get(n.label) ?? FALLBACK_COLOR }} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-medium">{[parentName(n.name), shortName(n.name)].filter(Boolean).join(".")}</span>
-                  {n.summary && <span className="block truncate text-[11px] text-muted-foreground">{n.summary}</span>}
+                  {n.summary && <span className="block truncate text-xs text-muted-foreground">{n.summary}</span>}
                 </span>
-                <span className="shrink-0 text-[10px] text-muted-foreground">{n.label}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">{n.label}</span>
               </button>
             </li>
           ))}

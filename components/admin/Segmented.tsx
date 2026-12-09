@@ -37,7 +37,7 @@ export function Segmented({ id, items, active, className }: { id: string; items:
                 />
               )}
               <span className="relative">{i.label}</span>
-              {i.count != null && <span className="relative font-mono text-[11px] text-muted-foreground tabular-nums">{i.count}</span>}
+              {i.count != null && <span className="relative font-mono text-xs text-muted-foreground tabular-nums">{i.count}</span>}
             </Link>
           );
         })}

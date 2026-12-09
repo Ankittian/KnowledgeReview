@@ -106,7 +106,7 @@ export function Flashcard({ card, flipped: revealed, canSwipe, onFlip, onSwipe, 
           >
             <Meta />
             <div className="mt-3 border-l-2 border-primary/40 pl-3">
-              <p className="text-[11px] font-medium tracking-wider text-primary uppercase">Answer</p>
+              <p className="text-xs font-medium tracking-wider text-primary uppercase">Answer</p>
               <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{card.front.split("\n")[0]}</p>
             </div>
             <div className="mt-3 max-h-[26dvh] flex-1 overflow-y-auto pr-1" data-testid="card-back">

@@ -213,7 +213,7 @@ export function ChatWidget({ myRole }: { myRole: AnswerRole }) {
           >
             <MessageSquare className="size-5 md:size-6" />
             {messages.length > 0 && (
-              <span className="absolute -top-1 -right-1 flex size-5 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground">
+              <span className="absolute -top-1 -right-1 flex size-5 items-center justify-center rounded-full bg-destructive text-xs font-bold text-destructive-foreground">
                 {messages.filter((m) => m.sender === "assistant" && m.status === "ok").length}
               </span>
             )}

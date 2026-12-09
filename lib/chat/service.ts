@@ -234,6 +234,28 @@ export interface AdminChatRow {
 }
 
 export async function adminListChats(db: DB, f: AdminChatFilter): Promise<AdminChatRow[]> {
+  return (await adminChatsQuery(db, f, 300, 0)).rows;
+}
+
+export interface AdminChatTotals {
+  chats: number;
+  questions: number;
+  ups: number;
+  downs: number;
+  tokens: number;
+}
+
+/** One page of the admin chat list, plus totals over every chat the filter matches. */
+export async function adminListChatsPage(db: DB, f: AdminChatFilter, page: number, pageSize: number) {
+  const r = await adminChatsQuery(db, f, pageSize, (page - 1) * pageSize);
+  if (r.rows.length > 0 || page === 1) return { ...r, page };
+  // a page past the end (filters changed): fall back to the last page instead of an empty one
+  const first = await adminChatsQuery(db, f, pageSize, 0);
+  const last = Math.max(1, Math.ceil(first.totals.chats / pageSize));
+  return last === 1 ? { ...first, page: 1 } : { ...(await adminChatsQuery(db, f, pageSize, (last - 1) * pageSize)), page: last };
+}
+
+async function adminChatsQuery(db: DB, f: AdminChatFilter, limit: number, offset: number): Promise<{ rows: AdminChatRow[]; totals: AdminChatTotals }> {
   const conds = [sql`true`];
   if (f.userId && isUuid(f.userId)) conds.push(sql`c.user_id = ${f.userId}`);
   const q = f.q?.trim().slice(0, 100);
@@ -256,7 +278,7 @@ export async function adminListChats(db: DB, f: AdminChatFilter): Promise<AdminC
     : f.feedback === "any" ? sql`WHERE ups + downs > 0`
     : f.feedback === "none" ? sql`WHERE ups + downs = 0`
     : sql``;
-  return query<AdminChatRow>(
+  const raw = await query<AdminChatRow & { total: number; sumQ: number; sumUps: number; sumDowns: number; sumTokens: number }>(
     db,
     sql`WITH m AS (
           SELECT conversation_id,
@@ -283,8 +305,14 @@ export async function adminListChats(db: DB, f: AdminChatFilter): Promise<AdminC
           LEFT JOIN fb ON fb.conversation_id = c.id
           WHERE ${sql.join(conds, sql` AND `)}
         )
-        SELECT * FROM rows ${fbFilter} ORDER BY "updatedAt" DESC LIMIT 300`,
+        SELECT *, count(*) OVER ()::int AS total, coalesce(sum(questions) OVER (), 0)::int AS "sumQ",
+               coalesce(sum(ups) OVER (), 0)::int AS "sumUps", coalesce(sum(downs) OVER (), 0)::int AS "sumDowns",
+               coalesce(sum(tokens) OVER (), 0)::int AS "sumTokens"
+        FROM rows ${fbFilter} ORDER BY "updatedAt" DESC, id LIMIT ${limit} OFFSET ${offset}`,
   );
+  const first = raw[0];
+  const totals = { chats: first?.total ?? 0, questions: first?.sumQ ?? 0, ups: first?.sumUps ?? 0, downs: first?.sumDowns ?? 0, tokens: first?.sumTokens ?? 0 };
+  return { rows: raw.map(({ total: _t, sumQ: _q, sumUps: _u, sumDowns: _d, sumTokens: _k, ...row }) => row), totals };
 }
 
 /** Full transcript for the admin detail view: any conversation, deleted ones included. */

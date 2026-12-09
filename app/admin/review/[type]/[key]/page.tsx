@@ -104,7 +104,7 @@ export default async function EntityPage({ params }: { params: Promise<{ type: s
           </p>
           {typeof meta.source_ref === "string" && <p className="mt-1 text-xs text-muted-foreground">Source: {meta.source_ref}</p>}
           {Array.isArray(meta.implemented_by) && meta.implemented_by.length > 0 && (
-            <p className="mt-1 font-mono text-[11px] break-all text-muted-foreground">Implemented by: {(meta.implemented_by as string[]).join(", ")}</p>
+            <p className="mt-1 font-mono text-xs break-all text-muted-foreground">Implemented by: {(meta.implemented_by as string[]).join(", ")}</p>
           )}
         </header>
       </FadeIn>
@@ -184,7 +184,7 @@ export default async function EntityPage({ params }: { params: Promise<{ type: s
                 title={o.relation}
               >
                 <TypePill type={o.type} /> {o.name}
-                <span className="text-[10px] font-normal text-muted-foreground">{o.relation.replace(/_/g, " ")}</span>
+                <span className="text-xs font-normal text-muted-foreground">{o.relation.replace(/_/g, " ")}</span>
               </Link>
             ))}
           </div>
@@ -216,7 +216,7 @@ function CardTable({ rows, showEntity = false }: { rows: CardRow[]; showEntity?:
                   </Link>
                 )}
                 <p className="font-medium whitespace-pre-line">{r.front}</p>
-                <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+                <p className="mt-1 font-mono text-xs text-muted-foreground">
                   {r.source_field} · v{r.version}
                   {r.relations ? ` · ${r.relations.join(", ")}` : ""}
                 </p>
@@ -226,7 +226,7 @@ function CardTable({ rows, showEntity = false }: { rows: CardRow[]; showEntity?:
               </TableCell>
               <TableCell className={tcell}>
                 <Votes correct={Number(r.correct_votes)} improve={Number(r.improve_votes)} unsure={Number(r.unsure_votes)} />
-                {Number(r.open_feedback) > 0 && <p className="mt-1 text-[11px] font-medium text-warning">{r.open_feedback} open</p>}
+                {Number(r.open_feedback) > 0 && <p className="mt-1 text-xs font-medium text-warning">{r.open_feedback} open</p>}
               </TableCell>
               <TableCell className={cn(tcell, "text-right tabular-nums")}>{pct(r.knew_rate == null ? null : Number(r.knew_rate))}</TableCell>
             </TableRow>

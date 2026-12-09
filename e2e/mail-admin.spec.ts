@@ -39,7 +39,6 @@ async function addConnection(page: Page, preset: string, name: string, host: str
 }
 
 test("admin saves several email connections, switches between them, tests, edits and deletes", async ({ page }) => {
-  page.on("dialog", (d) => d.accept()); // the "are you sure?" prompts
 
   await page.goto("/login");
   await page.getByLabel("Username or email").fill(ADMIN.username);
@@ -91,8 +90,10 @@ test("admin saves several email connections, switches between them, tests, edits
 
   // 6. delete both: back to "not configured"
   await row(page, "E2E Gmail").getByRole("button", { name: "Delete E2E Gmail" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect(row(page, "E2E Gmail")).toHaveCount(0);
   await row(page, "E2E Outlook").getByRole("button", { name: "Delete E2E Outlook" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect(page.getByTestId("mail-connection")).toHaveCount(0);
   await expect(page.getByTestId("mail-status")).toContainText("Email is not configured");
 });

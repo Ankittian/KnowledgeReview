@@ -11,6 +11,8 @@ import { StatCard } from "@/components/common/StatCard";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Pager } from "@/components/common/Pager";
+import { parsePage, parsePageSize } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Leaderboard" };
@@ -31,7 +33,7 @@ function PointsKey({ dot, label, points }: { dot: string; label: string; points:
   );
 }
 
-export default async function LeaderboardPage({ searchParams }: { searchParams: Promise<{ period?: string; module?: string }> }) {
+export default async function LeaderboardPage({ searchParams }: { searchParams: Promise<{ period?: string; module?: string; page?: string; size?: string }> }) {
   const { user } = await requireMember();
   const sp = await searchParams;
   const period: LeaderboardPeriod = sp.period === "all" ? "all" : "week";
@@ -40,6 +42,10 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
   const module = sp.module && moduleNames.has(sp.module) ? sp.module : null;
   const rows = await getLeaderboard(db, period, user.id, module);
   const me = rows.find((r) => r.isMe);
+  // ranks need the whole board, so page it here rather than in SQL
+  const size = parsePageSize(sp.size);
+  const page = Math.min(parsePage(sp.page), Math.max(1, Math.ceil(rows.length / size)));
+  const pageRows = rows.slice((page - 1) * size, page * size);
   const areaName = module ? (moduleNames.get(module) ?? module) : "All areas";
 
   /** Builds a link that keeps the other filter. */
@@ -136,7 +142,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
             </Empty>
           ) : (
             <ol className="divide-y" data-testid="leaderboard">
-              {rows.map((r) => {
+              {pageRows.map((r) => {
                 const top = r.rank === 1 && r.points > 0; // the leader: a golden row that sits a little proud of the list
                 return (
                 <li
@@ -165,6 +171,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
               })}
             </ol>
           )}
+          <Pager basePath="/leaderboard" params={{ period: period === "all" ? "all" : undefined, module: module ?? undefined }} page={page} total={rows.length} pageSize={size} showSizes label="Leaderboard pages" />
         </CardContent>
       </Card>
     </div>

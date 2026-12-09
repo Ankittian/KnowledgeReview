@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { sql } from "drizzle-orm";
-import { ChevronLeft, ChevronRight, SearchX, Search } from "lucide-react";
+import { SearchX, Search } from "lucide-react";
 import { getDb, query } from "@/db/client";
 import { BrowseGrid } from "@/components/browse/BrowseCard";
 import { KindToggle } from "@/components/browse/KindToggle";
 import { ModuleFormSelects } from "@/components/browse/ModuleFormSelects";
+import { FilterForm } from "@/components/common/FilterForm";
+import { Pager } from "@/components/common/Pager";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -16,7 +18,6 @@ import { audienceIn, canSwitchSets, pickAudiences } from "@/lib/cards/audience";
 import { loadBrowseForms, loadKindCounts, parseBrowseKind } from "@/lib/browse-topics";
 import { LEVELS, countWords, minReadSeconds, type Level } from "@/lib/cards/spec";
 import { getModuleNames } from "@/lib/deck";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Browse cards" };
 
@@ -71,14 +72,12 @@ export default async function BrowsePage({
     query<{ n: number }>(db, sql`SELECT count(*)::int AS n FROM cards c JOIN kb_items i ON i.id = c.kb_item_id JOIN card_versions cv ON cv.id = c.current_version_id WHERE ${w}`),
   ]);
   const pages = Math.max(1, Math.ceil(Number(n) / PAGE));
-  const href = (p: number) =>
-    `/browse?${new URLSearchParams({ ...(q ? { q } : {}), ...(module ? { module } : {}), ...(kind ? { kind } : {}), ...(formId ? { form: String(formId) } : {}), ...(level ? { level } : {}), ...(sp.audience && canSwitchSets(user.role) ? { audience: sp.audience } : {}), page: String(p) })}`;
 
   return (
     <div className="mx-auto max-w-6xl space-y-5 px-4 pt-6 sm:px-6 sm:pt-8">
       <PageHeader title="Browse cards" description="Answer a card to earn its points on the leaderboard. Each card scores once." />
 
-      <form className="flex flex-col gap-2 rounded-xl bg-card p-2 shadow-card ring-1 ring-foreground/[0.07]" role="search">
+      <FilterForm autoSubmit={["level", "audience"]} className="flex flex-col gap-2 rounded-xl bg-card p-2 shadow-card ring-1 ring-foreground/[0.07]" role="search">
         <KindToggle kind={kind} counts={counts} />
         <div className="flex flex-col gap-2 sm:flex-row">
           <InputGroup className="h-9 flex-1 border-transparent shadow-none dark:bg-transparent">
@@ -111,7 +110,7 @@ export default async function BrowsePage({
             Search
           </Button>
         </div>
-      </form>
+      </FilterForm>
 
       <div className="flex items-center justify-between text-sm text-muted-foreground">
         <p>
@@ -159,29 +158,14 @@ export default async function BrowsePage({
         />
       )}
 
-      {pages > 1 && (
-        <nav className="flex items-center justify-center gap-2 pt-2" aria-label="Pagination">
-          <Link
-            className={cn(buttonVariants({ variant: "outline" }), page <= 1 && "pointer-events-none opacity-40")}
-            href={href(Math.max(1, page - 1))}
-            aria-disabled={page <= 1}
-            tabIndex={page <= 1 ? -1 : undefined}
-          >
-            <ChevronLeft /> Previous
-          </Link>
-          <span className="px-3 font-mono text-xs text-muted-foreground tabular-nums">
-            {page} / {pages}
-          </span>
-          <Link
-            className={cn(buttonVariants({ variant: "outline" }), page >= pages && "pointer-events-none opacity-40")}
-            href={href(Math.min(pages, page + 1))}
-            aria-disabled={page >= pages}
-            tabIndex={page >= pages ? -1 : undefined}
-          >
-            Next <ChevronRight />
-          </Link>
-        </nav>
-      )}
+      <Pager
+        basePath="/browse"
+        params={{ q, module, kind, form: formId ? String(formId) : undefined, level, audience: sp.audience && canSwitchSets(user.role) ? sp.audience : undefined }}
+        page={Math.min(page, pages)}
+        total={Number(n)}
+        pageSize={PAGE}
+        label="Card pages"
+      />
     </div>
   );
 }

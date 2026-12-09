@@ -56,7 +56,7 @@ export default async function AdminChatPage({ params }: { params: Promise<{ id: 
           <p className="mt-1.5 text-sm text-muted-foreground">
             {data.displayName} ({data.username}) · started {fmt(c.createdAt)}
           </p>
-          <p className="mt-1 font-mono text-[11px] text-muted-foreground">Claude session: {c.claudeSessionId ?? "–"}</p>
+          <p className="mt-1 font-mono text-xs text-muted-foreground">Claude session: {c.claudeSessionId ?? "–"}</p>
         </div>
       </FadeIn>
 

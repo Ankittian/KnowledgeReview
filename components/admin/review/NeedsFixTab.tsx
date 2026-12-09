@@ -11,6 +11,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { loadFlaggers, loadNeedsChange, type NeedsChangeRow } from "@/lib/reports";
+import { ActionForm, PendingButton } from "@/components/common/ActionForm";
+import { Pager } from "@/components/common/Pager";
 import { cn } from "@/lib/utils";
 
 /** What an admin works with. (`applied` and `stale` still exist in the database: older rows and the knowledge-base sync use them; they show under "all".) */
@@ -66,7 +68,9 @@ const href = (status: string, card?: string) => `/admin/review?tab=fix&status=${
  * Card Feedbacks > Suggestions: one row per card that employees flagged or wrote a suggestion for. It shows the votes, the
  * current text and every suggestion on the card, with Accept / Reject right there.
  */
-export async function NeedsFixTab({ status, card, module }: { status: string; card?: string; module: string }) {
+const FIX_PAGE_SIZE = 10;
+
+export async function NeedsFixTab({ status, card, module, page: wanted = 1 }: { status: string; card?: string; module: string; page?: number }) {
   const db = await getDb();
   const where = [sql`true`];
   if (module) where.push(sql`e.module = ${module}`);
@@ -115,6 +119,9 @@ export async function NeedsFixTab({ status, card, module }: { status: string; ca
   const inStatus = (g: Group, s: string) => (s === "all" ? true : s === "open" ? g.fb.some((f) => f.status === "open") || (!!g.flagged && g.fb.length === 0) : g.fb.some((f) => f.status === s));
   const count = Object.fromEntries(FIX_STATUSES.map((s) => [s, all.filter((g) => inStatus(g, s)).length]));
   all = all.filter((g) => inStatus(g, status));
+  const total = all.length;
+  const page = Math.min(wanted, Math.max(1, Math.ceil(total / FIX_PAGE_SIZE)));
+  all = all.slice((page - 1) * FIX_PAGE_SIZE, page * FIX_PAGE_SIZE);
   const shown = (g: Group) => (status === "all" ? g.fb : g.fb.filter((f) => f.status === status));
   const q = status !== "all" ? `&status=${status}` : "";
 
@@ -158,7 +165,7 @@ export async function NeedsFixTab({ status, card, module }: { status: string; ca
                   {r && <Votes correct={r.correct_votes} improve={r.improve_votes} unsure={r.unsure_votes} />}
                   {r?.conflicting && <Tag tone="destructive">conflicting</Tag>}
                 </div>
-                <p className="mt-1 font-mono text-[11px] break-all text-muted-foreground">
+                <p className="mt-1 font-mono text-xs break-all text-muted-foreground">
                   {g.yaml_file} → {g.entity_key} → {g.field}
                 </p>
                 {r && r.linked_forms.length + r.linked_processes.length > 0 && (
@@ -190,18 +197,18 @@ export async function NeedsFixTab({ status, card, module }: { status: string; ca
                     {(flaggers.get(g.card_id) ?? []).length > 0 && (
                       <>
                         <Separator className="my-3" />
-                        <form action={resolveFlag} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <ActionForm action={resolveFlag} success="Flag resolved." className="flex flex-col gap-2 sm:flex-row sm:items-center">
                           <input type="hidden" name="cardId" value={g.card_id} />
                           <Input name="note" className="sm:flex-1" placeholder="Resolution note (optional)" maxLength={2000} aria-label="Resolution note" />
                           <div className="flex flex-wrap items-center gap-2">
-                            <button name="status" value="accepted" className={cn(buttonVariants(), "bg-success/10 text-success hover:bg-success/20")}>
+                            <PendingButton name="status" value="accepted" className={cn(buttonVariants(), "bg-success/10 text-success hover:bg-success/20")}>
                               <Check /> Accept
-                            </button>
-                            <button name="status" value="rejected" className={buttonVariants({ variant: "destructive" })}>
+                            </PendingButton>
+                            <PendingButton name="status" value="rejected" className={buttonVariants({ variant: "destructive" })}>
                               <X /> Reject
-                            </button>
+                            </PendingButton>
                           </div>
-                        </form>
+                        </ActionForm>
                       </>
                     )}
                   </div>
@@ -251,27 +258,27 @@ export async function NeedsFixTab({ status, card, module }: { status: string; ca
                         )}
 
                         <Separator className="my-3" />
-                        <form action={resolveFeedback} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <ActionForm action={resolveFeedback} success="Suggestion updated." className="flex flex-col gap-2 sm:flex-row sm:items-center">
                           <input type="hidden" name="feedbackId" value={f.id} />
                           <Input name="note" className="sm:flex-1" placeholder="Resolution note (optional)" maxLength={2000} aria-label="Resolution note" />
                           <div className="flex flex-wrap items-center gap-2">
                           {f.status !== "accepted" && (
-                            <button name="status" value="accepted" className={cn(buttonVariants(), "bg-success/10 text-success hover:bg-success/20")}>
+                            <PendingButton name="status" value="accepted" className={cn(buttonVariants(), "bg-success/10 text-success hover:bg-success/20")}>
                               <Check /> Accept
-                            </button>
+                            </PendingButton>
                           )}
                           {f.status !== "rejected" && (
-                            <button name="status" value="rejected" className={buttonVariants({ variant: "destructive" })}>
+                            <PendingButton name="status" value="rejected" className={buttonVariants({ variant: "destructive" })}>
                               <X /> Reject
-                            </button>
+                            </PendingButton>
                           )}
                           {f.status !== "open" && (
-                            <button name="status" value="open" className={buttonVariants({ variant: "outline" })}>
+                            <PendingButton name="status" value="open" className={buttonVariants({ variant: "outline" })}>
                               <RotateCcw /> Reopen
-                            </button>
+                            </PendingButton>
                           )}
                           </div>
-                        </form>
+                        </ActionForm>
                       </li>
                     ))}
                   </ul>
@@ -281,6 +288,7 @@ export async function NeedsFixTab({ status, card, module }: { status: string; ca
           })}
         </Stagger>
       )}
+      <Pager basePath="/admin/review" params={{ tab: "fix", status, card, module: module || undefined }} page={page} total={total} pageSize={FIX_PAGE_SIZE} label="Suggestions pages" />
     </div>
   );
 }

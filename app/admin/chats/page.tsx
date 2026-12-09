@@ -14,7 +14,10 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth/session";
 import { ANSWER_ROLES, type AnswerRole } from "@/lib/chat/config";
-import { adminListChats, BLOCKED_FILTERS, isBlockedFilter, type AdminChatFilter } from "@/lib/chat/service";
+import { adminListChatsPage, BLOCKED_FILTERS, isBlockedFilter, type AdminChatFilter } from "@/lib/chat/service";
+import { FilterForm } from "@/components/common/FilterForm";
+import { Pager } from "@/components/common/Pager";
+import { parsePage, parsePageSize } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "All chats" };
@@ -39,18 +42,19 @@ export default async function AllChatsPage({ searchParams }: { searchParams: Pro
     blocked: isBlockedFilter(blocked) ? blocked : undefined,
     includeDeleted: one(sp.deleted) === "1",
   };
+  const size = parsePageSize(one(sp.size));
   const db = await getDb();
-  const [rows, people] = await Promise.all([
-    adminListChats(db, filter),
+  const [{ rows, totals, page }, people] = await Promise.all([
+    adminListChatsPage(db, filter, parsePage(one(sp.page)), size),
     db.select({ id: users.id, displayName: users.displayName, username: users.username }).from(users).orderBy(asc(users.displayName)),
   ]);
-  const totals = rows.reduce((a, r) => ({ questions: a.questions + r.questions, ups: a.ups + r.ups, downs: a.downs + r.downs, tokens: a.tokens + r.tokens }), { questions: 0, ups: 0, downs: 0, tokens: 0 });
+  const keep = { q: filter.q, user: filter.userId, role, feedback, blocked, from: filter.from, to: filter.to, deleted: filter.includeDeleted ? "1" : undefined };
 
   return (
     <div className="space-y-6">
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
         <span>
-          <span className="font-semibold text-foreground tabular-nums">{rows.length}</span> chats
+          <span className="font-semibold text-foreground tabular-nums">{totals.chats.toLocaleString()}</span> chats
         </span>
         <span>
           <span className="font-semibold text-foreground tabular-nums">{totals.questions}</span> questions
@@ -64,7 +68,7 @@ export default async function AllChatsPage({ searchParams }: { searchParams: Pro
         </span>
       </p>
 
-      <form className={cn(surface, "grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-7")} method="get" role="search">
+      <FilterForm autoSubmit={["user", "feedback", "blocked", "from", "to", "deleted"]} className={cn(surface, "grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-7")} method="get" role="search">
         <div className="sm:col-span-2 lg:col-span-7">
           <InputGroup className="h-10">
             <InputGroupAddon>
@@ -127,12 +131,38 @@ export default async function AllChatsPage({ searchParams }: { searchParams: Pro
             </button>
           </div>
         </div>
-      </form>
+      </FilterForm>
 
       {rows.length === 0 ? (
         <Empty title="No chats match these filters" icon={<MessagesSquare />} />
       ) : (
-        <TableCard>
+        <>
+        <ul className="space-y-2 sm:hidden" aria-label="Chats">
+          {rows.map((r) => (
+            <li key={r.id} className={cn(surface, "p-3")}>
+              <Link href={`/admin/chats/${r.id}`} className="font-medium hover:text-primary hover:underline">
+                {r.title}
+              </Link>
+              {r.deletedAt && (
+                <Tag tone="destructive" className="ml-2">
+                  deleted
+                </Tag>
+              )}
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {r.displayName} ({r.username}) · {r.asCustomer ? "customer" : r.roleUsed}
+              </p>
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground tabular-nums">
+                <span>{r.questions} questions</span>
+                <span className="text-success">{r.ups} up</span>
+                <span className="text-destructive">{r.downs} down</span>
+                <span>{r.tokens.toLocaleString()} tokens</span>
+                {r.blocked > 0 && <span className="text-destructive">{r.blocked} blocked</span>}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">{fmt(r.updatedAt)}</p>
+            </li>
+          ))}
+        </ul>
+        <TableCard className="max-sm:hidden">
           <Table className="min-w-[820px]" data-testid="all-chats">
             <TableHeader className={thead}>
               <TableRow className="hover:bg-transparent">
@@ -188,7 +218,9 @@ export default async function AllChatsPage({ searchParams }: { searchParams: Pro
             </TableBody>
           </Table>
         </TableCard>
+        </>
       )}
+      <Pager basePath="/admin/chats" params={keep} page={page} total={totals.chats} pageSize={size} showSizes />
     </div>
   );
 }

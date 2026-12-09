@@ -15,7 +15,7 @@ export function FlashcardWidget({ completed, total }: { completed: number; total
       <span className="grid size-5 place-items-center rounded-md bg-primary/10 text-primary @lg/chat-pane:size-6">
         <Layers aria-hidden className="size-3.5" />
       </span>
-      <span className="text-[10px] leading-none font-medium text-muted-foreground tabular-nums @lg/chat-pane:text-[11px]">
+      <span className="text-xs leading-none font-medium text-muted-foreground tabular-nums @lg/chat-pane:text-xs">
         {total > 0 ? `${completed}/${total}` : "Empty"}
       </span>
       {total > 0 && (
