@@ -2,15 +2,12 @@
  * Shared contract between the knowledge-graph backend (lib/kg/*, app/api/admin/graph/*) and the admin
  * graph explorer UI (app/admin/graph, components/admin/graph/*).
  *
- * The app never talks to Neo4j directly: every read goes through an MCP server, streamable HTTP. Two graphs:
- *   old (default)        spectrum-kg: KG_MCP_URL / KG_MCP_TOKEN; tools describe_graph, search, get_node, expand,
- *                        find_paths, run_cypher                                     (lib/kg/graph.ts)
- *   new (`graph=new`)    SpectrumERP-new: KG_NEW_MCP_URL + KG_NEW_MCP_TOKEN_TECHNICAL; tools search, get_nodes,
- *                        expand, run_cypher, read_code (describe_graph when the server exposes it)  (lib/kg/graph-new.ts)
+ * The app never talks to Neo4j directly: every read goes through the SpectrumERP-new MCP server, streamable HTTP:
+ * KG_NEW_MCP_URL + KG_NEW_MCP_TOKEN_TECHNICAL; tools search, get_nodes, expand, run_cypher, read_code
+ * (describe_graph when the server exposes it)  (lib/kg/graph-new.ts).
  * The backend normalises those tool results into the shapes below.
  *
- * All endpoints are GET, admin only, JSON, under /api/admin/graph. Every endpoint takes `graph=new` to read the
- * new graph; anything else or nothing reads the old one:
+ * All endpoints are GET, admin only, JSON, under /api/admin/graph:
  *
  *   GET /overview                                  -> KgOverview           (cached ~5 min server side)
  *   GET /search?q=&label=A&label=B&limit=20        -> { hits: KgNode[] }    (hybrid search, entry points)
@@ -22,15 +19,15 @@
  *   GET /paths?from=a&to=b&maxHops=6&k=3&excludeDerived=1
  *                                                   -> KgGraph              (shortest paths, merged)
  *   GET /edge?source=a&type=X&target=b             -> KgEdgeDetail         (one relationship with all its properties)
- *   GET /code?graph=new&id=SP:x&start=1            -> KgCode               (new graph only: read-only source text)
+ *   GET /code?id=SP:x&start=1                      -> KgCode               (read-only source text)
  *
  * Errors: non-2xx with body KgError. 400 bad_request, 401/403 auth, 404 not_found,
- * 503 kg_unconfigured (no KG_MCP_URL / KG_NEW_MCP_*), 502 kg_unavailable (MCP/Neo4j down, tool error, or the MCP
+ * 503 kg_unconfigured (no KG_NEW_MCP_*), 502 kg_unavailable (MCP/Neo4j down, tool error, or the MCP
  * server rejected our token: code unauthorized/forbidden), 504 kg_timeout.
  */
 
-/** Which knowledge graph a request reads: spectrum-kg ("old", default) or SpectrumERP-new ("new"). */
-export type KgGraphName = "old" | "new";
+/** The one knowledge graph: SpectrumERP-new. */
+export type KgGraphName = "new";
 
 /** A graph node. `label` is the Neo4j label (= `kind` property), e.g. "Form", "StoredProcedure". */
 export interface KgNode {

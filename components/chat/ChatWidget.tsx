@@ -13,12 +13,11 @@ import {
   X,
 } from "lucide-react";
 import { CHAT_ERROR_TEXT, type ChatErrorCode } from "@/lib/chat/errors";
-import type { KbSource } from "@/lib/chat/config";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { KgLoader } from "./KgLoader";
 import { CopyButton, Markdown } from "./Markdown";
-import { ApiError, KB_LABEL, KB_READ_ONLY_TEXT, KbBadge, type KbReadOnly, type KbReadOnlyState } from "./kb";
+import { ApiError, KB_READ_ONLY_TEXT, type KbReadOnlyState } from "./kb";
 
 /* ---- types (minimal subset of ChatApp) ---------------------------------- */
 type AnswerRole = "technical" | "functional" | "product";
@@ -59,14 +58,10 @@ const errorText = (code: string | null) =>
   CHAT_ERROR_TEXT[(code as ChatErrorCode) ?? "error"] ?? CHAT_ERROR_TEXT.error;
 
 /* ======================================================================== */
-export function ChatWidget({ myRole, canUseKgNew = false }: { myRole: AnswerRole; canUseKgNew?: boolean }) {
+export function ChatWidget({ myRole }: { myRole: AnswerRole }) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [convId, setConvId] = useState<string | null>(null);
-  // KB of the chat being started: defaults to SpectrumERP-new when the user may use it (else SpectrumERP), sent with the first message only, fixed afterwards (D1, D18).
-  const [kb, setKb] = useState<KbSource>(canUseKgNew ? "spectrumerp_new" : "spectrumerp");
-  const [kgNewOk, setKgNewOk] = useState(canUseKgNew);
-  const [chatKb, setChatKb] = useState<KbSource>("spectrumerp");
   const [readOnly, setReadOnly] = useState<KbReadOnlyState | null>(null);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -132,17 +127,12 @@ export function ChatWidget({ myRole, canUseKgNew = false }: { myRole: AnswerRole
   useEffect(() => () => esRef.current?.close(), []);
 
   /* send */
-  /** A 403 about the KB is a state: show the server's text and lock the chat (kb_read_only) or the selector (kb_forbidden). */
+  /** A 403 about the KB is a state: show the server's text and lock the chat (kb_read_only). */
   function failed(e: unknown) {
     if (e instanceof ApiError && e.code === "kb_read_only") {
-      const reason: KbReadOnly = e.reason === "unconfigured" ? "unconfigured" : "revoked";
-      setReadOnly({ reason, text: e.message || KB_READ_ONLY_TEXT[reason] });
+      setReadOnly({ reason: "unconfigured", text: e.message || KB_READ_ONLY_TEXT.unconfigured });
       setBanner(null);
       return;
-    }
-    if (e instanceof ApiError && e.code === "kb_forbidden") {
-      setKgNewOk(false);
-      setKb("spectrumerp");
     }
     setBanner(e instanceof Error ? e.message : String(e));
   }
@@ -154,12 +144,12 @@ export function ChatWidget({ myRole, canUseKgNew = false }: { myRole: AnswerRole
     setBanner(null);
     try {
       const r = await api<{
-        conversation: { id: string; title: string; roleUsed: AnswerRole; kbSource?: KbSource };
+        conversation: { id: string; title: string; roleUsed: AnswerRole };
         userMessage: { id: number };
         assistantMessageId: number;
       }>("/api/chat/send", {
         method: "POST",
-        json: { conversationId: convId, role: convId ? null : myRole, text, ...(!convId && kgNewOk ? { kbSource: kb } : {}) },
+        json: { conversationId: convId, role: convId ? null : myRole, text },
       });
       setInput("");
       stickToBottom.current = true;
@@ -168,10 +158,7 @@ export function ChatWidget({ myRole, canUseKgNew = false }: { myRole: AnswerRole
         { id: r.userMessage.id, sender: "user", content: text, status: "ok", errorCode: null },
         { id: r.assistantMessageId, sender: "assistant", content: "", status: "streaming", errorCode: null },
       ]);
-      if (!convId) {
-        setConvId(r.conversation.id);
-        setChatKb(r.conversation.kbSource ?? (kgNewOk ? kb : "spectrumerp"));
-      }
+      if (!convId) setConvId(r.conversation.id);
       attach(r.assistantMessageId);
     } catch (e) {
       failed(e);
@@ -252,7 +239,6 @@ export function ChatWidget({ myRole, canUseKgNew = false }: { myRole: AnswerRole
                 <Sparkles className="size-3.5" />
               </span>
               <span className="flex-1 truncate text-sm font-semibold">Ask the Assistant</span>
-              {convId && <KbBadge kb={chatKb} />}
               {convId && (
                 <a
                   href={`/chat/${convId}`}
@@ -283,28 +269,6 @@ export function ChatWidget({ myRole, canUseKgNew = false }: { myRole: AnswerRole
                 <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-muted-foreground">
                   <Sparkles className="size-8 opacity-30" />
                   <p className="text-sm">Ask anything about SpectrumERP</p>
-                  {kgNewOk && !convId && (
-                    <div className="flex flex-col items-center gap-1" data-testid="kb-select">
-                      <div role="radiogroup" aria-label="Knowledge base for this chat" className="inline-flex rounded-lg bg-muted p-0.5 text-xs">
-                        {(["spectrumerp", "spectrumerp_new"] as const).map((k) => (
-                          <button
-                            key={k}
-                            type="button"
-                            role="radio"
-                            aria-checked={kb === k}
-                            onClick={() => setKb(k)}
-                            className={cn(
-                              "rounded-md px-2.5 py-1 font-medium transition-colors",
-                              kb === k ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-                            )}
-                          >
-                            {KB_LABEL[k]}
-                          </button>
-                        ))}
-                      </div>
-                      <p className="text-[11px]">Fixed once you send; use a new chat to switch.</p>
-                    </div>
-                  )}
                   <div className="mt-2 flex flex-wrap justify-center gap-1.5">
                     {["What is the GRN form?", "How does voucher auth work?"].map((q) => (
                       <button

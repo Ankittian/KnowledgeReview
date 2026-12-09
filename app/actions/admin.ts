@@ -12,7 +12,7 @@ import { audit } from "@/lib/events";
 import { loadFlaggers } from "@/lib/reports";
 import { ANNOUNCEMENT_MAX_LENGTH, ANNOUNCEMENT_TONES, DAILY_LIMIT_MAX, DAILY_LIMIT_MIN, getAnnouncement, setAnnouncement, setDailyCardLimit } from "@/lib/settings";
 import { ANSWER_ROLES } from "@/lib/chat/config";
-import { setAnswerRole, setCanUseKgNew } from "@/lib/chat/service";
+import { setAnswerRole } from "@/lib/chat/service";
 
 const uuid = z.uuid();
 
@@ -123,24 +123,6 @@ export async function setUserAnswerRole(fd: FormData) {
   if (target?.role === "customer") throw new Error("A customer's answer style is fixed.");
   await setAnswerRole(db, id, role);
   await audit(db, actor.id, "user_answer_role_changed", "user", id, { answerRole: role });
-  revalidatePath("/admin/people");
-}
-
-/**
- * Lets a non-admin user pick SpectrumERP-new for new chats, or takes that away (D2). Admins always have access, so
- * their flag is never touched. Revoking leaves the user's existing SpectrumERP-new chats visible but read-only (D17).
- */
-export async function setUserKgNewAccess(fd: FormData) {
-  const { user: actor } = await requireRole(["admin"]);
-  const id = uuid.parse(fd.get("userId"));
-  const allowed = z.enum(["on", "off"]).parse(fd.get("access")) === "on";
-  const db = await getDb();
-  const [target] = await db.select({ role: roles.name, was: users.canUseKgNew }).from(users).innerJoin(roles, eq(roles.id, users.roleId)).where(eq(users.id, id));
-  if (!target || target.role === "admin") return;
-  if (target.was !== allowed) {
-    await setCanUseKgNew(db, id, allowed);
-    await audit(db, actor.id, "user_kg_new_access_changed", "user", id, { old: target.was, new: allowed });
-  }
   revalidatePath("/admin/people");
 }
 

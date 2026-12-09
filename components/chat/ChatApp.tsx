@@ -25,7 +25,6 @@ import {
   X,
 } from "lucide-react";
 import { CHAT_ERROR_TEXT, type ChatErrorCode } from "@/lib/chat/errors";
-import type { KbSource } from "@/lib/chat/config";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
@@ -49,7 +48,7 @@ import { KgLoader } from "./KgLoader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { LogoMark } from "@/components/shell/Logo";
 import { CopyButton, Markdown } from "./Markdown";
-import { ApiError, KB_LABEL, KB_READ_ONLY_TEXT, KbBadge, readOnlyState, type KbReadOnly, type KbReadOnlyState } from "./kb";
+import { ApiError, KB_READ_ONLY_TEXT, readOnlyState, type KbReadOnly, type KbReadOnlyState } from "./kb";
 
 export type AnswerRole = "technical" | "functional" | "product";
 
@@ -57,7 +56,6 @@ export interface ConvItem {
   id: string;
   title: string;
   roleUsed: AnswerRole;
-  kbSource: KbSource;
   updatedAt: string;
 }
 
@@ -72,13 +70,12 @@ export interface Msg {
 
 interface Props {
   conversations: ConvItem[];
-  active: { id: string; title: string; roleUsed: AnswerRole; kbSource: KbSource; readOnly: KbReadOnly | null } | null;
+  active: { id: string; title: string; roleUsed: AnswerRole; readOnly: KbReadOnly | null } | null;
   messages: Msg[];
   flashcardWidget: ReactNode;
   isAdmin: boolean;
   myRole: AnswerRole;
   /** Admin, or a user an admin approved, and SpectrumERP-new is configured (D2, D18). */
-  canUseKgNew: boolean;
   /** Customer account: chat only, no knowledge-base or answer-style wording. */
   isCustomer?: boolean;
 }
@@ -94,10 +91,6 @@ const ROLES: { value: AnswerRole; label: string; hint: string }[] = [
   { value: "technical", label: "Technical", hint: "Code, tables, stored procedures" },
   { value: "functional", label: "Functional", hint: "Screens, steps, business rules" },
   { value: "product", label: "Product", hint: "Scope, capabilities, gaps" },
-];
-const KB_OPTIONS: { value: KbSource; hint: string }[] = [
-  { value: "spectrumerp", hint: "The current knowledge base" },
-  { value: "spectrumerp_new", hint: "New graph, with code access" },
 ];
 
 const roleLabel = (r: AnswerRole) => ROLES.find((x) => x.value === r)?.label ?? r;
@@ -123,15 +116,12 @@ async function api<T>(url: string, init?: RequestInit & { json?: unknown }): Pro
   return data;
 }
 
-export function ChatApp({ conversations: initialConvs, active: initialActive, messages: initialMessages, flashcardWidget, isAdmin, myRole, canUseKgNew, isCustomer = false }: Props) {
+export function ChatApp({ conversations: initialConvs, active: initialActive, messages: initialMessages, flashcardWidget, isAdmin, myRole, isCustomer = false }: Props) {
   const [convs, setConvs] = useState(initialConvs);
   const [active, setActive] = useState(initialActive);
   const [messages, setMessages] = useState<Msg[]>(initialMessages);
   const [input, setInput] = useState("");
   const [newRole, setNewRole] = useState<AnswerRole>(myRole);
-  // KB for the next new chat: always starts on the default (D18); sent with the first message only (D1).
-  const [newKb, setNewKb] = useState<KbSource>(canUseKgNew ? "spectrumerp_new" : "spectrumerp"); // SpectrumERP-new is the default for those who may use it
-  const [kgNewOk, setKgNewOk] = useState(canUseKgNew);
   const [readOnly, setReadOnly] = useState<KbReadOnlyState | null>(readOnlyState(initialActive?.readOnly));
   const [live, setLive] = useState<Live | null>(null);
   const [sending, setSending] = useState(false);
@@ -220,17 +210,12 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
   };
 
   // ---- actions
-  /** Send/retry failed. A 403 about the KB is a state, not a glitch: show its text and lock the chat or the selector. */
+  /** Send/retry failed. A 403 about the KB is a state, not a glitch: show its text and lock the chat. */
   function failed(e: unknown) {
     if (e instanceof ApiError && e.code === "kb_read_only") {
-      const reason: KbReadOnly = e.reason === "unconfigured" ? "unconfigured" : "revoked";
-      setReadOnly({ reason, text: e.message || KB_READ_ONLY_TEXT[reason] });
+      setReadOnly({ reason: "unconfigured", text: e.message || KB_READ_ONLY_TEXT.unconfigured });
       setBanner(null);
       return;
-    }
-    if (e instanceof ApiError && e.code === "kb_forbidden") {
-      setKgNewOk(false);
-      setNewKb("spectrumerp");
     }
     setBanner(e instanceof Error ? e.message : String(e));
   }
@@ -242,14 +227,14 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
     setBanner(null);
     try {
       const r = await api<{
-        conversation: { id: string; title: string; roleUsed: AnswerRole; kbSource?: KbSource };
+        conversation: { id: string; title: string; roleUsed: AnswerRole };
         userMessage: { id: number };
         assistantMessageId: number;
       }>("/api/chat/send", {
         method: "POST",
-        json: { conversationId: active?.id ?? null, role: active ? null : newRole, text, ...(!active && kgNewOk ? { kbSource: newKb } : {}) },
+        json: { conversationId: active?.id ?? null, role: active ? null : newRole, text },
       });
-      const conversation = { ...r.conversation, kbSource: r.conversation.kbSource ?? (kgNewOk ? newKb : "spectrumerp") };
+      const conversation = r.conversation;
       setInput("");
       stickToBottom.current = true;
       setMessages((ms) => [
@@ -349,7 +334,6 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
     setLive(null);
     setActive(null);
     setReadOnly(null);
-    setNewKb(kgNewOk ? "spectrumerp_new" : "spectrumerp");
     setMessages([]);
     setInput("");
     setBanner(null);
@@ -428,15 +412,8 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
                     >
                       {on && <motion.span layoutId="conv-active" className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-primary" />}
                       <span className="block truncate">{c.title}</span>
-                      {(isAdmin || c.kbSource === "spectrumerp_new") && (
-                        <span className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-muted-foreground">
-                          {isAdmin && roleLabel(c.roleUsed)}
-                          {c.kbSource === "spectrumerp_new" && (
-                            <span className="max-w-full truncate rounded bg-primary/10 px-1 text-[10px] font-medium text-primary" data-testid="conv-kb">
-                              {KB_LABEL.spectrumerp_new}
-                            </span>
-                          )}
-                        </span>
+                      {isAdmin && (
+                        <span className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-muted-foreground">{roleLabel(c.roleUsed)}</span>
                       )}
                     </Link>
                     <div className="absolute top-1/2 right-1 -translate-y-1/2 opacity-100 transition-opacity md:opacity-0 md:group-hover/conv:opacity-100 md:focus-within:opacity-100 md:has-[[aria-expanded=true]]:opacity-100">
@@ -517,41 +494,13 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
           </h1>
           {active ? (
             <div className="flex min-w-0 shrink items-center gap-1.5">
-              <KbBadge kb={active.kbSource} />
               <Tooltip>
                 <TooltipTrigger render={<Badge variant="secondary" className="font-normal" data-testid="chat-role" />}>{isCustomer ? "Customer" : roleLabel(active.roleUsed)}</TooltipTrigger>
-                <TooltipContent>
-                  Answer style for this chat
-                  {active.kbSource === "spectrumerp_new" ? `. Knowledge base: ${KB_LABEL.spectrumerp_new}; start a new chat to use another.` : ""}
-                </TooltipContent>
+                <TooltipContent>Answer style for this chat</TooltipContent>
               </Tooltip>
             </div>
           ) : (
             <div className="flex items-center gap-2 text-sm">
-              {kgNewOk && (
-                <div className="flex items-center gap-2">
-                  <span className="hidden text-xs text-muted-foreground @2xl/chat-pane:inline">Knowledge base</span>
-                  <Select
-                    items={KB_OPTIONS.map((k) => ({ value: k.value, label: KB_LABEL[k.value] }))}
-                    value={newKb}
-                    onValueChange={(v) => v && setNewKb(v as KbSource)}
-                  >
-                    <SelectTrigger size="sm" data-testid="kb-select" aria-label="Knowledge base for this chat">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent align="end">
-                      {KB_OPTIONS.map((k) => (
-                        <SelectItem key={k.value} value={k.value}>
-                          <span className="flex flex-col">
-                            <span>{KB_LABEL[k.value]}</span>
-                            <span className="text-xs text-muted-foreground">{k.hint}</span>
-                          </span>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
               {isAdmin ? (
                 <div className="flex items-center gap-2">
                   <span className="hidden text-xs text-muted-foreground @2xl/chat-pane:inline">Answer style</span>
@@ -598,7 +547,7 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
                 <LogoMark className="mx-auto size-10" />
                 <p className="mt-4 text-xl font-semibold tracking-tight">Ask about SpectrumERP</p>
                 <p className="mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">
-                  Answers come from the {kgNewOk && newKb === "spectrumerp_new" ? `${KB_LABEL.spectrumerp_new} ` : ""}knowledge base
+                  Answers come from the knowledge base
                   {isAdmin ? "" : `, written in the ${isCustomer ? "Customer" : roleLabel(myRole)} style`}.{" "}
                   {isAdmin && "Pick the answer style above; it stays fixed for this chat."}
                 </p>

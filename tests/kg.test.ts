@@ -1,56 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { callTool } from "@/lib/kg/client";
-import { edges, expand, nodeDetail, nodes, overview } from "@/lib/kg/graph";
 
-const reply = (result: unknown) => new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: { structuredContent: result } }));
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
-describe("knowledge graph MCP", () => {
-  it("parses SSE and JSON fallback", async () => {
-    vi.stubEnv("KG_MCP_URL", "https://example.test");
-    const fetcher = vi.fn().mockResolvedValueOnce(new Response('event: message\ndata: {"result":{"structuredContent":{"a":1}}}\n\n')).mockResolvedValueOnce(new Response(JSON.stringify({ result: { content: [{ text: '{"b":2}' }] } })));
-    vi.stubGlobal("fetch", fetcher);
-    expect(await callTool("x")).toEqual({ a: 1 }); expect(await callTool("x")).toEqual({ b: 2 });
-  });
-  it("maps tool errors, timeouts and missing configuration", async () => {
-    vi.stubEnv("KG_MCP_URL", ""); await expect(callTool("x")).rejects.toMatchObject({ code: "kg_unconfigured" });
-    vi.stubEnv("KG_MCP_URL", "https://example.test");
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response('{"result":{"isError":true}}')));
-    await expect(callTool("x")).rejects.toMatchObject({ code: "kg_unavailable" });
-    vi.stubGlobal("fetch", vi.fn().mockImplementation((_url, init) => new Promise((_resolve, reject) => init.signal.addEventListener("abort", () => reject(new Error("aborted"))))));
-    await expect(callTool("x", {}, { timeoutMs: 1 })).rejects.toMatchObject({ code: "kg_timeout" });
-  });
-  it("normalizes hints, directions, allowlists and limits", async () => {
-    vi.stubEnv("KG_MCP_URL", "https://example.test");
-    const fetcher = vi.fn().mockImplementation(async (_url, init) => {
-      const { name, arguments: args } = JSON.parse(init.body).params;
-      if (name === "describe_graph") return reply({ labels: [{ label: "Form", layer: "bridge" }], relationships: [{ type: "HAS_STEP", from: "Form", to: "Form" }] });
-      if (name === "run_cypher") {
-        if (args.query.includes("count(*)")) return reply({ rows: [{ label: "Form", count: 2 }] });
-        if (args.params.ids) return reply({ rows: [{ id: "a", label: "Form", name: "A" }] });
-        return reply({ rows: [] });
-      }
-      if (name === "get_node") return reply({ node: { id: "a", kind: "Form", name: "A" }, hop_hints: { in: { HAS_STEP: { count: 2, labels: ["Form"] } } } });
-      if (name === "expand") return reply({ from: ["a"], results: { a: { "HAS_STEP (in)": [{ id: "b", label: "Form", name: "B", edge: { order: 1 } }], "HAS_STEP (out)": [{ id: "c", label: "Form", name: "C" }] } }, truncated: true, next_cursor: "2" });
-      throw Error(name);
-    }); vi.stubGlobal("fetch", fetcher);
-    expect((await overview()).totalNodes).toBe(2);
-    expect((await nodeDetail("a")).hopHints).toEqual([{ type: "HAS_STEP", direction: "in", count: 2, neighbourLabels: ["Form"] }]);
-    const g = await expand(["a"], ["HAS_STEP"], "both", [], 999);
-    expect(g.nodes).toHaveLength(3); expect(g.edges).toEqual(expect.arrayContaining([expect.objectContaining({ source: "b", target: "a", props: { order: 1 } }), expect.objectContaining({ source: "a", target: "c" })])); expect(g.nextCursor).toBe("2");
-    expect(JSON.parse(fetcher.mock.calls.find(c => JSON.parse(c[1].body).params.name === "expand")![1].body).params.arguments.limit).toBe(100);
-    await nodes("Form", "", 0, 999); await edges("HAS_STEP", 999);
-    const calls = fetcher.mock.calls.map(c => JSON.parse(c[1].body).params).filter(p => p.name === "run_cypher");
-    expect(calls.some(p => p.arguments.params.limit === 201)).toBe(true); expect(calls.some(p => p.arguments.params.limit === 301)).toBe(true);
-    await expect(nodes("Form`) MATCH (n)" )).rejects.toMatchObject({ code: "bad_request" });
-    await expect(edges("BAD")).rejects.toMatchObject({ code: "bad_request" });
-  });
-});
-
-// ---------------------------------------------------------------- SpectrumERP-new (graph=new)
+// ---------------------------------------------------------------- SpectrumERP-new 
 
 vi.mock("@/lib/chat/http", () => ({ chatCaller: vi.fn() }));
 
-const NEW_URL = "https://new.test/mcp-new", OLD_URL = "https://old.test/mcp";
+const NEW_URL = "https://new.test/mcp-new";
 const rpc = (result: unknown, headers: Record<string, string> = {}) => new Response(`event: message\ndata: ${JSON.stringify({ jsonrpc: "2.0", id: 1, result })}\n\n`, { headers: { "content-type": "text/event-stream", ...headers } });
 /** The new server returns tool results as JSON text in content[0].text, not structuredContent. */
 const toolReply = (payload: unknown) => rpc({ content: [{ type: "text", text: JSON.stringify(payload, null, 2) }], isError: false });
@@ -77,8 +32,8 @@ function newServer(handle: (name: string, args: Record<string, any>, n: number) 
   return { calls, log, fetcher, cypher: () => calls.filter(c => c.name === "run_cypher") };
 }
 const standard = (name: string, args: Record<string, any>): unknown => name === "describe_graph" ? describe_(args) : { error: `unexpected ${name}` };
-const load = async () => { vi.resetModules(); return { client: await import("@/lib/kg/client"), g: await import("@/lib/kg/graph-new"), http: await import("@/lib/kg/http"), old: await import("@/lib/kg/graph") }; };
-const configure = () => { vi.stubEnv("KG_NEW_MCP_URL", NEW_URL); vi.stubEnv("KG_NEW_MCP_TOKEN_TECHNICAL", "technical-token"); vi.stubEnv("KG_NEW_MCP_TOKEN_FUNCTIONAL", "functional-token"); vi.stubEnv("KG_MCP_URL", OLD_URL); vi.stubEnv("KG_MCP_TOKEN", "old-token"); };
+const load = async () => { vi.resetModules(); return { client: await import("@/lib/kg/client"), g: await import("@/lib/kg/graph-new"), http: await import("@/lib/kg/http") }; };
+const configure = () => { vi.stubEnv("KG_NEW_MCP_URL", NEW_URL); vi.stubEnv("KG_NEW_MCP_TOKEN_TECHNICAL", "technical-token"); vi.stubEnv("KG_NEW_MCP_TOKEN_FUNCTIONAL", "functional-token"); };
 
 describe("SpectrumERP-new client", () => {
   it("opens an MCP session with the technical token, reuses it, and reopens it when the server drops it", async () => {
@@ -100,13 +55,6 @@ describe("SpectrumERP-new client", () => {
     }));
     await Promise.all([client.callTool("search", {}, { graph: "new" }), client.callTool("expand", {}, { graph: "new" }), client.callTool("run_cypher", {}, { graph: "new" })]);
     expect(new Set(ids).size).toBe(3);
-  });
-  it("keeps the old server on a bare tools/call with its own token", async () => {
-    configure(); const { client } = await load();
-    const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({ result: { structuredContent: { ok: 1 } } }))); vi.stubGlobal("fetch", fetcher);
-    expect(await client.callTool("describe_graph")).toEqual({ ok: 1 });
-    expect(fetcher).toHaveBeenCalledTimes(1); expect(fetcher.mock.calls[0][0]).toBe(OLD_URL);
-    expect(fetcher.mock.calls[0][1].headers).toMatchObject({ Authorization: "Bearer old-token" }); expect(JSON.parse(fetcher.mock.calls[0][1].body).method).toBe("tools/call");
   });
   it("maps 401, 403, timeouts, unconfigured and not-found; never sends log_qa or write-capable tools", async () => {
     const { client } = await load();
@@ -287,32 +235,26 @@ describe("SpectrumERP-new adapter", () => {
 describe("graph parameter routing", () => {
   const request = (path: string) => new Request(`https://app.test/api/admin/graph/${path}`);
   const asAdmin = async (isAdmin = true) => { const { chatCaller } = await import("@/lib/chat/http"); vi.mocked(chatCaller).mockResolvedValue({ isAdmin } as never); };
-  const oldFetch = () => vi.fn().mockImplementation(async (_url, init) => { const { name } = JSON.parse(init.body).params; return reply(name === "describe_graph" ? { labels: [{ label: "Form", layer: "bridge" }], relationships: [] } : { rows: [{ label: "Form", count: 2 }] }); });
 
-  it("sends graph=new to SpectrumERP-new and everything else to the old graph", async () => {
+  it("always reads SpectrumERP-new, whatever the graph query parameter says", async () => {
     configure(); const { http } = await load(); await asAdmin();
     const s = newServer(standard);
-    const fresh = await (await http.graphRoute(request("overview?graph=new"), "overview")).json();
-    expect(fresh.layers.map((l: { id: string }) => l.id)).toContain("menu"); expect(s.log.every(l => l.url === NEW_URL)).toBe(true);
-    const old = oldFetch(); vi.stubGlobal("fetch", old);
-    for (const q of ["overview", "overview?graph=old", "overview?graph=bogus"]) {
+    for (const q of ["overview", "overview?graph=new", "overview?graph=old", "overview?graph=bogus"]) {
       const body = await (await http.graphRoute(request(q), "overview")).json();
-      expect(body.layers.map((l: { id: string }) => l.id)).toEqual(["functional", "bridge", "code", "data", "other"]); expect(body.labels).toEqual([expect.objectContaining({ label: "Form", count: 2, layer: "bridge" })]);
+      expect(body.layers.map((l: { id: string }) => l.id)).toContain("menu");
     }
-    expect(old.mock.calls.every(c => c[0] === OLD_URL)).toBe(true);
+    expect(s.log.every(l => l.url === NEW_URL)).toBe(true);
   });
-  it("serves /code for graph=new only, admins only, and reports unconfigured / upstream failures as 503 / 502", async () => {
+  it("serves /code to admins only, and reports unconfigured / upstream failures as 503 / 502", async () => {
     configure(); const { http } = await load(); await asAdmin();
     newServer((name, args) => name === "read_code" ? { path: "a.sql", start_line: 1, end_line: 2, code: "    1| SELECT 1", more_available: false } : standard(name, args));
     const ok = await http.graphRoute(request("code?graph=new&id=SP%3Aa.b"), "code");
     expect(ok.status).toBe(200); expect(await ok.json()).toMatchObject({ id: "SP:a.b", path: "a.sql", code: "    1| SELECT 1" });
-    expect((await http.graphRoute(request("code?id=SP%3Aa.b"), "code")).status).toBe(400); // old graph has no code
     expect((await http.graphRoute(request("code?graph=new"), "code")).status).toBe(400);
     expect((await http.graphRoute(request("code?graph=new&id=SP%3Aa.b&start=0"), "code")).status).toBe(400);
     await asAdmin(false); expect((await http.graphRoute(request("overview?graph=new"), "overview")).status).toBe(403); await asAdmin();
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 401 })));
     const down = await http.graphRoute(request("node?graph=new&id=SP%3Aa.b"), "node"); expect(down.status).toBe(502); expect(await down.json()).toMatchObject({ code: "unauthorized" });
     vi.stubEnv("KG_NEW_MCP_URL", ""); const off = await http.graphRoute(request("overview?graph=new"), "overview"); expect(off.status).toBe(503); expect(await off.json()).toMatchObject({ code: "kg_unconfigured" });
-    vi.stubGlobal("fetch", oldFetch()); expect((await http.graphRoute(request("overview"), "overview")).status).toBe(200); // old graph unaffected
   });
 });

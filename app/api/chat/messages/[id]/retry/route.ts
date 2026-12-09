@@ -22,7 +22,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const own = await getOwnMessage(db, user.id, id);
   if (!own || own.message.sender !== "assistant" || !own.message.replyToId) return json({ error: "Not found" }, 404);
   // A SpectrumERP-new chat whose access was revoked (or whose server is gone) stays read-only (D17, D19).
-  const readOnly = await kbReadOnly(db, own.conversation, caller.isAdmin);
+  const readOnly = await kbReadOnly(db, own.conversation);
   if (readOnly) return kbReadOnlyResponse(readOnly);
   if (own.message.status !== "error" && own.message.status !== "stopped") return json({ error: "Only failed or stopped answers can be retried." }, 400);
   const [latest] = await db

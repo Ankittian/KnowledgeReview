@@ -29,7 +29,7 @@ export const userStatus = pgEnum("user_status", ["pending", "active", "disabled"
 export const answerRole = pgEnum("answer_role", ["technical", "functional", "product"]);
 
 /** Which knowledge-base MCP server a conversation uses (docs/plans/PLAN-kg-mcp-new.md D1). Fixed per conversation. */
-export const kbSource = pgEnum("kb_source", ["spectrumerp", "spectrumerp_new"]);
+export const kbSource = pgEnum("kb_source", ["spectrumerp_new"]);
 
 export const roles = pgTable("roles", {
   id: serial("id").primaryKey(),
@@ -47,7 +47,6 @@ export const users = pgTable("users", {
   primaryModule: text("primary_module"), // module code, e.g. MM
   answerRole: answerRole("answer_role"), // chat answer style set by an admin; null = default (functional)
   requestedRole: text("requested_role"), // role asked for at sign-up (functional | technical | customer); a hint for the approving admin
-  canUseKgNew: boolean("can_use_kg_new").notNull().default(false), // admin-approved access to SpectrumERP-new (admins always have it)
   roleId: integer("role_id")
     .notNull()
     .references(() => roles.id),
@@ -382,7 +381,7 @@ export const conversations = pgTable(
       .references(() => users.id),
     title: text("title").notNull(),
     roleUsed: answerRole("role_used").notNull(), // fixed for the whole conversation
-    kbSource: kbSource("kb_source").notNull().default("spectrumerp"), // fixed for the whole conversation
+    kbSource: kbSource("kb_source").notNull().default("spectrumerp_new"), // fixed for the whole conversation
     asCustomer: boolean("as_customer").notNull().default(false), // opened by a customer account: runs on the customer token for its whole life, even if the user's role changes later
     claudeSessionId: text("claude_session_id"),
     createdAt: createdAt(),

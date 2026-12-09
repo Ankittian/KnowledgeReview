@@ -123,8 +123,8 @@ export function kgHeaders(server: Pick<KbServer, "token"> & Partial<Pick<KbServe
 }
 
 /** What to tell the log when the conversation's KB server is not configured (never includes values). */
-const unconfiguredDetail = (kb: KbSource) =>
-  kb === "spectrumerp_new" ? "KG_NEW_MCP_URL / KG_NEW_MCP_TOKEN_TECHNICAL / KG_NEW_MCP_TOKEN_FUNCTIONAL (KG_NEW_MCP_TOKEN_CUSTOMER for customers) are not all configured" : "KG_MCP_URL is not configured";
+const unconfiguredDetail = (_kb: KbSource) =>
+  "KG_NEW_MCP_URL / KG_NEW_MCP_TOKEN_TECHNICAL / KG_NEW_MCP_TOKEN_FUNCTIONAL (KG_NEW_MCP_TOKEN_CUSTOMER for customers) are not all configured";
 
 // ---------------------------------------------------------------- Claude Agent SDK runner
 

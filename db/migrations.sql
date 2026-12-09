@@ -55,12 +55,13 @@ CREATE TABLE IF NOT EXISTS mail_connections (
 CREATE UNIQUE INDEX IF NOT EXISTS mail_connections_name_unique ON mail_connections (lower(name));
 CREATE UNIQUE INDEX IF NOT EXISTS mail_connections_one_active ON mail_connections (is_active) WHERE is_active;
 
--- Second knowledge-graph MCP (docs/plans/PLAN-kg-mcp-new.md D1, D2): the KB a conversation uses (fixed per chat) and the
--- per-user permission to choose SpectrumERP-new. Existing conversations become 'spectrumerp'; existing users get false.
--- Kept on ONE line: db/client.ts splitSql() cuts statements at a ';' that ends a line.
-DO $$ BEGIN CREATE TYPE "public"."kb_source" AS ENUM('spectrumerp', 'spectrumerp_new'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
-ALTER TABLE conversations ADD COLUMN IF NOT EXISTS kb_source kb_source NOT NULL DEFAULT 'spectrumerp';
-ALTER TABLE users ADD COLUMN IF NOT EXISTS can_use_kg_new boolean NOT NULL DEFAULT false;
+-- One knowledge base (SpectrumERP-new): every conversation uses it, and the per-user permission is gone.
+-- Kept on ONE line each: db/client.ts splitSql() cuts statements at a ';' that ends a line.
+DO $$ BEGIN CREATE TYPE "public"."kb_source" AS ENUM('spectrumerp_new'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+ALTER TABLE conversations ADD COLUMN IF NOT EXISTS kb_source kb_source NOT NULL DEFAULT 'spectrumerp_new';
+UPDATE conversations SET kb_source = 'spectrumerp_new' WHERE kb_source::text <> 'spectrumerp_new';
+ALTER TABLE conversations ALTER COLUMN kb_source SET DEFAULT 'spectrumerp_new';
+ALTER TABLE users DROP COLUMN IF EXISTS can_use_kg_new;
 
 -- Intent classifier (docs/INTENT-CLASSIFIER.md): the category that made the classifier refuse a question
 -- (jailbreak | out_of_domain | restricted_object | classifier_error). NULL = answered normally.

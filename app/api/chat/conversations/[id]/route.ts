@@ -16,7 +16,7 @@ export async function GET(req: Request, ctx: Ctx) {
   const conv = await getOwnConversation(db, caller.session.user.id, (await ctx.params).id);
   if (!conv) return json({ error: "Not found" }, 404);
   return json({
-    conversation: { id: conv.id, title: conv.title, roleUsed: conv.roleUsed, kbSource: conv.kbSource, readOnly: await kbReadOnly(db, conv, caller.isAdmin) },
+    conversation: { id: conv.id, title: conv.title, roleUsed: conv.roleUsed, kbSource: conv.kbSource, readOnly: await kbReadOnly(db, conv) },
     messages: await loadMessages(db, conv.id, caller.session.user.id),
   });
 }
