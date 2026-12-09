@@ -14,6 +14,12 @@ import {
 } from "@ui-sdk/react/pagination";
 import { PAGE_SIZE, PAGE_SIZES } from "@/lib/pagination";
 
+// Styled here, not with ui-sdk web.css: its global link and data-slot rules restyle the rest of the app.
+const itemCls =
+  "inline-flex h-8 min-w-8 items-center justify-center rounded-md px-2 text-sm text-muted-foreground tabular-nums transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50";
+const currentCls = "data-current:bg-primary data-current:font-medium data-current:text-primary-foreground data-current:hover:bg-primary";
+const stepCls = "data-disabled:pointer-events-none data-disabled:opacity-40 [&_svg]:size-4";
+
 /** URL-driven pager: pages are real links (work before JS, shareable, back button works). */
 export function Pager({
   basePath,
@@ -81,29 +87,29 @@ export function Pager({
       )}
       {pageCount > 1 && (
       <Pagination aria-label={label} pageCount={pageCount} page={current} getHref={getHref}>
-        <PaginationList>
+        <PaginationList className="flex items-center gap-1">
           {({ items }) => (
             <>
               <PaginationItem>
-                <PaginationPrevious data-variant="ghost" render={<Link href={getHref(Math.max(1, current - 1))} />}>
+                <PaginationPrevious className={`${itemCls} ${stepCls}`} render={<Link href={getHref(Math.max(1, current - 1))} />}>
                   <ChevronLeftIcon />
-                  <span data-slot="visually-hidden">Previous page</span>
+                  <span className="sr-only">Previous page</span>
                 </PaginationPrevious>
               </PaginationItem>
               {items.map((item) => (
                 <PaginationItem key={item}>
                   {typeof item === "number" ? (
-                    <PaginationLink data-variant="ghost" page={item} render={<Link href={getHref(item)} />} />
+                    <PaginationLink className={`${itemCls} ${currentCls}`} page={item} render={<Link href={getHref(item)} />} />
                   ) : (
-                    <PaginationEllipsis>
+                    <PaginationEllipsis className="inline-flex size-8 items-center justify-center text-muted-foreground [&_svg]:size-4">
                       <EllipsisIcon />
                     </PaginationEllipsis>
                   )}
                 </PaginationItem>
               ))}
               <PaginationItem>
-                <PaginationNext data-variant="ghost" render={<Link href={getHref(Math.min(pageCount, current + 1))} />}>
-                  <span data-slot="visually-hidden">Next page</span>
+                <PaginationNext className={`${itemCls} ${stepCls}`} render={<Link href={getHref(Math.min(pageCount, current + 1))} />}>
+                  <span className="sr-only">Next page</span>
                   <ChevronRightIcon />
                 </PaginationNext>
               </PaginationItem>
