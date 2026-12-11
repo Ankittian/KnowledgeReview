@@ -19,23 +19,26 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { SidebarChats, useChatList } from "./ChatList";
+import { ClearChatHistory, SidebarChats, useChatList } from "./ChatList";
 import { ForceLogo } from "./Logo";
 import { adminItems, isActive, mainNav, type NavItem } from "./nav";
 
-const ADMIN_OPEN_KEY = "kr_sidebar_admin_open";
+const ADMIN_OPEN_KEY = "kr_sidebar_admin_open_v2";
 
 export function AppSidebar({ isStaff, isAdmin, isCustomer = false }: { isStaff: boolean; isAdmin: boolean; isCustomer?: boolean }) {
   const path = usePathname();
   const { setOpenMobile } = useSidebar();
   const { activeId, resetChat } = useChatList();
   const [search, setSearch] = useState("");
-  // Administration folds away; the choice is remembered per browser.
-  const [adminOpen, setAdminOpen] = useState(true);
+  // Administration starts folded (open on an admin page); a choice the user makes is remembered per browser.
+  const [adminOpen, setAdminOpen] = useState(false);
   useEffect(() => {
+    let saved: string | null = null;
     try {
-      setAdminOpen(localStorage.getItem(ADMIN_OPEN_KEY) !== "false");
+      saved = localStorage.getItem(ADMIN_OPEN_KEY);
     } catch {}
+    setAdminOpen(saved ? saved === "true" : path.startsWith("/admin"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- read once on load
   }, []);
   const toggleAdmin = (open: boolean) => {
     setAdminOpen(open);
@@ -109,6 +112,7 @@ export function AppSidebar({ isStaff, isAdmin, isCustomer = false }: { isStaff: 
         )}
         <SidebarGroup>
           <SidebarGroupLabel>Chats</SidebarGroupLabel>
+          <ClearChatHistory />
           <SidebarGroupContent className="space-y-2">
             <div className="relative px-0.5">
               <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
