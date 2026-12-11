@@ -1,52 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowUp,
   BookOpenText,
   Database,
   GitBranch,
-  Menu,
   MessageSquarePlus,
-  MoreHorizontal,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Pencil,
   RotateCcw,
-  Search,
   ShieldCheck,
   Square,
   ThumbsDown,
   ThumbsUp,
-  Trash2,
   TriangleAlert,
   X,
 } from "lucide-react";
 import { CHAT_ERROR_TEXT, type ChatErrorCode } from "@/lib/chat/errors";
 import { cn } from "@/lib/utils";
-import { useIsMobile } from "@/hooks/use-mobile";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { KgLoader } from "./KgLoader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { LogoMark } from "@/components/shell/Logo";
+import { useChatList } from "@/components/shell/ChatList";
 import { CopyButton, Markdown } from "./Markdown";
 import { ApiError, KB_READ_ONLY_TEXT, readOnlyState, type KbReadOnly, type KbReadOnlyState } from "./kb";
 
@@ -69,7 +49,6 @@ export interface Msg {
 }
 
 interface Props {
-  conversations: ConvItem[];
   active: { id: string; title: string; roleUsed: AnswerRole; readOnly: KbReadOnly | null } | null;
   messages: Msg[];
   flashcardWidget: ReactNode;
@@ -96,7 +75,6 @@ const ROLES: { value: AnswerRole; label: string; hint: string }[] = [
 const roleLabel = (r: AnswerRole) => ROLES.find((x) => x.value === r)?.label ?? r;
 
 const errorText = (code: string | null) => CHAT_ERROR_TEXT[(code as ChatErrorCode) ?? "error"] ?? CHAT_ERROR_TEXT.error;
-const CHAT_LIST_KEY = "kr_chat_list_open";
 
 async function api<T>(url: string, init?: RequestInit & { json?: unknown }): Promise<T> {
   const res = await fetch(url, {
@@ -116,10 +94,9 @@ async function api<T>(url: string, init?: RequestInit & { json?: unknown }): Pro
   return data;
 }
 
-const CHAT_LIST_STEP = 30;
 
-export function ChatApp({ conversations: initialConvs, active: initialActive, messages: initialMessages, flashcardWidget, isAdmin, myRole, isCustomer = false }: Props) {
-  const [convs, setConvs] = useState(initialConvs);
+export function ChatApp({ active: initialActive, messages: initialMessages, flashcardWidget, isAdmin, myRole, isCustomer = false }: Props) {
+  const { convs, setConvs, setActiveId, resetChat } = useChatList();
   const [active, setActive] = useState(initialActive);
   const [messages, setMessages] = useState<Msg[]>(initialMessages);
   const [input, setInput] = useState("");
@@ -128,30 +105,10 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
   const [live, setLive] = useState<Live | null>(null);
   const [sending, setSending] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
-  const isMobile = useIsMobile();
-  const [drawer, setDrawer] = useState(false);
-  const [listOpen, setListOpen] = useState(false);
-  const listPanelId = useId();
-  const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState<{ id: string; title: string } | null>(null);
   const esRef = useRef<EventSource | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-
-  useEffect(() => {
-    try {
-      setListOpen(localStorage.getItem(CHAT_LIST_KEY) === "true");
-    } catch {}
-  }, []);
-
-  function changeChatList(next: boolean) {
-    setListOpen(next);
-    try {
-      localStorage.setItem(CHAT_LIST_KEY, String(next));
-    } catch {}
-  }
 
   const patchMsg = useCallback((id: number, fn: (m: Msg) => Msg) => setMessages((ms) => ms.map((m) => (m.id === id ? fn(m) : m))), []);
 
@@ -297,46 +254,9 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
     return next;
   }
 
-  async function saveRename() {
-    if (!renaming) return;
-    const title = renaming.title.trim();
-    if (!title) return setRenaming(null);
-    try {
-      await api(`/api/chat/conversations/${renaming.id}`, { method: "PATCH", json: { title } });
-      setConvs((cs) => cs.map((c) => (c.id === renaming.id ? { ...c, title } : c)));
-      if (active?.id === renaming.id) setActive({ ...active, title });
-      setRenaming(null);
-    } catch (e) {
-      setBanner(e instanceof Error ? e.message : String(e));
-    }
-  }
-
-  async function remove(id: string) {
-    try {
-      await api(`/api/chat/conversations/${id}`, { method: "DELETE" });
-      setConvs((cs) => cs.filter((c) => c.id !== id));
-      if (active?.id === id) window.location.href = "/chat";
-    } catch (e) {
-      setBanner(e instanceof Error ? e.message : String(e));
-    }
-  }
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return q ? convs.filter((c) => c.title.toLowerCase().includes(q)) : convs;
-  }, [convs, search]);
-  // a sidebar list grows with "Show more" rather than page numbers; the open chat always stays in view
-  const [limit, setLimit] = useState(CHAT_LIST_STEP);
-  const visible = useMemo(() => {
-    const head = filtered.slice(0, limit);
-    const open = active && !head.some((c) => c.id === active.id) ? filtered.find((c) => c.id === active.id) : undefined;
-    return open ? [...head, open] : head;
-  }, [filtered, limit, active]);
-
   // A first message swaps the URL to /chat/<id> via history.replaceState, but the rendered route is still /chat,
   // so the router treats <Link href="/chat"> as a no-op. Reset the client state ourselves.
   function startNewChat() {
-    setDrawer(false);
     if (!active) return;
     esRef.current?.close();
     esRef.current = null;
@@ -351,162 +271,26 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
     setTimeout(() => inputRef.current?.focus(), 0);
   }
 
+  useEffect(() => setActiveId(active?.id ?? null), [active?.id, setActiveId]);
+  useEffect(() => () => setActiveId(null), [setActiveId]);
+  const startNewChatRef = useRef(startNewChat);
+  startNewChatRef.current = startNewChat;
+  useEffect(() => {
+    resetChat.current = () => startNewChatRef.current();
+    return () => {
+      resetChat.current = null;
+    };
+  }, [resetChat]);
+
   const busy = !!live || sending;
   const lastAssistantId = [...messages].reverse().find((m) => m.sender === "assistant")?.id;
 
-  // ---- render
-  const sidebar = (
-    // min-w-0: as a flex item it would otherwise grow to its longest chat title and push the list past the panel.
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="flex shrink-0 items-center gap-2 p-3">
-        <Link href="/chat" className={cn(buttonVariants(), "h-9 flex-1")} onClick={startNewChat} data-testid="new-chat">
-          <MessageSquarePlus /> New chat
-        </Link>
-      </div>
-      <div className="shrink-0 px-3 pb-2">
-        <InputGroup className="h-8">
-          <InputGroupAddon>
-            <Search />
-          </InputGroupAddon>
-          <InputGroupInput placeholder="Search chats" value={search} onChange={(e) => { setSearch(e.target.value); setLimit(CHAT_LIST_STEP); }} aria-label="Search chats by title" />
-        </InputGroup>
-      </div>
-      <p className="shrink-0 px-4 pt-2 pb-1 text-xs font-medium text-muted-foreground">Recent</p>
-      <ul className="thin-scroll min-h-0 flex-1 space-y-px overflow-x-hidden overflow-y-auto overscroll-contain px-2 pb-3" data-testid="conversation-list">
-        {filtered.length === 0 && <li className="px-3 py-8 text-center text-sm text-muted-foreground">{convs.length ? "No chats match." : "No chats yet."}</li>}
-        <AnimatePresence initial={false}>
-          {visible.map((c) => {
-            const on = active?.id === c.id;
-            return (
-              <motion.li
-                key={c.id}
-                layout="position"
-                initial={{ opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.18 }}
-                className="group/conv relative min-w-0"
-              >
-                {renaming?.id === c.id ? (
-                  <form
-                    className="flex gap-1 p-1"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      void saveRename();
-                    }}
-                  >
-                    <Input
-                      autoFocus
-                      className="h-8"
-                      value={renaming.title}
-                      maxLength={120}
-                      onChange={(e) => setRenaming({ ...renaming, title: e.target.value })}
-                      onKeyDown={(e) => e.key === "Escape" && setRenaming(null)}
-                      aria-label="Chat title"
-                    />
-                    <Button type="submit" size="sm" variant="outline" className="h-8">
-                      Save
-                    </Button>
-                  </form>
-                ) : (
-                  <>
-                    <Link
-                      href={`/chat/${c.id}`}
-                      onClick={() => setDrawer(false)}
-                      aria-current={on ? "page" : undefined}
-                      className={cn(
-                        "relative block min-w-0 rounded-md py-2 pr-9 pl-3 text-sm transition-colors",
-                        on ? "bg-accent font-medium text-accent-foreground" : "text-foreground/80 hover:bg-accent/60 hover:text-foreground",
-                      )}
-                    >
-                      {on && <motion.span layoutId="conv-active" className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-primary" />}
-                      <span className="block truncate">{c.title}</span>
-                      {isAdmin && (
-                        <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">{roleLabel(c.roleUsed)}</span>
-                      )}
-                    </Link>
-                    <div className="absolute top-1/2 right-1 -translate-y-1/2 opacity-100 transition-opacity md:opacity-0 md:group-hover/conv:opacity-100 md:focus-within:opacity-100 md:has-[[aria-expanded=true]]:opacity-100">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-xs" aria-label={`Actions for ${c.title}`} />}>
-                          <MoreHorizontal />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-36">
-                          <DropdownMenuItem onClick={() => setRenaming({ id: c.id, title: c.title })} aria-label={`Rename ${c.title}`}>
-                            <Pencil /> Rename
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem variant="destructive" onClick={() => setConfirmDelete({ id: c.id, title: c.title })} aria-label={`Delete ${c.title}`}>
-                            <Trash2 /> Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  </>
-                )}
-              </motion.li>
-            );
-          })}
-        </AnimatePresence>
-        {filtered.length > limit && (
-          <li className="px-1 pt-2">
-            <Button variant="ghost" size="sm" className="w-full text-muted-foreground" onClick={() => setLimit((n) => n + CHAT_LIST_STEP)} data-testid="show-more-chats">
-              Show more ({filtered.length - limit} older)
-            </Button>
-          </li>
-        )}
-      </ul>
-    </div>
-  );
-
   return (
-    <div data-chat-viewport data-fit-viewport className="@container flex min-h-0 min-w-0 flex-1 bg-background [--chat-list-width:clamp(9rem,26cqw,18rem)]">
-      {/* chat list: collapsible panel on desktop, sheet on phones */}
-      <aside
-        id={listPanelId}
-        aria-hidden={!listOpen}
-        inert={!listOpen}
-        className={cn(
-          "hidden shrink-0 overflow-hidden transition-[width,border-color] duration-200 ease-out md:flex",
-          listOpen ? "w-(--chat-list-width) border-r" : "w-0 border-r-0",
-        )}
-      >
-        <div className="flex min-h-0 w-(--chat-list-width) min-w-0 shrink-0">{sidebar}</div>
-      </aside>
-      <Sheet open={isMobile && drawer} onOpenChange={setDrawer}>
-        <SheetContent side="left" className="gap-0 p-0 data-[side=left]:w-[min(18rem,75vw)]">
-          <SheetHeader className="shrink-0 border-b px-4 py-3">
-            <SheetTitle>Chats</SheetTitle>
-            <SheetDescription className="sr-only">Your conversations with the assistant</SheetDescription>
-          </SheetHeader>
-          {sidebar}
-        </SheetContent>
-      </Sheet>
-
+    <div data-chat-viewport data-fit-viewport className="@container flex min-h-0 min-w-0 flex-1 bg-background">
       <section className="@container/chat-pane flex min-w-0 flex-1 flex-col">
         <header className="flex h-12 shrink-0 items-center gap-2 px-3 @max-md/chat-pane:gap-1 @max-md/chat-pane:px-2 md:px-4 [@media(max-height:450px)]:h-10">
-          <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setDrawer(true)} aria-label="Open chat list">
-            <Menu />
-          </Button>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="hidden md:inline-flex"
-                  onClick={() => changeChatList(!listOpen)}
-                  aria-label={listOpen ? "Hide chat list" : "Show chat list"}
-                  aria-expanded={listOpen}
-                  aria-controls={listPanelId}
-                />
-              }
-            >
-              {listOpen ? <PanelLeftClose /> : <PanelLeftOpen />}
-            </TooltipTrigger>
-            <TooltipContent>{listOpen ? "Hide chats" : "Show chats"}</TooltipContent>
-          </Tooltip>
           <h1 className="min-w-0 flex-1 truncate text-sm font-medium" data-testid="chat-title">
-            {active?.title ?? "New chat"}
+            {(active && convs.find((c) => c.id === active.id)?.title) ?? active?.title ?? "New chat"}
           </h1>
           {active ? (
             <div className="flex min-w-0 shrink items-center gap-1.5">
@@ -715,30 +499,6 @@ export function ChatApp({ conversations: initialConvs, active: initialActive, me
           </p>
         </div>
       </section>
-
-      <AlertDialog open={!!confirmDelete} onOpenChange={(o) => !o && setConfirmDelete(null)}>
-        <AlertDialogContent size="sm">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete this chat?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {confirmDelete ? <span className="font-medium text-foreground">“{confirmDelete.title}”</span> : null} will be removed from your list.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() => {
-                const target = confirmDelete;
-                setConfirmDelete(null);
-                if (target) void remove(target.id);
-              }}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

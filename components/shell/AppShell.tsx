@@ -2,7 +2,9 @@ import { cookies } from "next/headers";
 import type { SessionUser } from "@/lib/auth/session";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { getDb } from "@/db/client";
+import { listConversations } from "@/lib/chat/service";
 import { getActiveAnnouncement } from "@/lib/settings";
+import { ChatListProvider } from "./ChatList";
 import { AnnouncementBanner } from "./AnnouncementBanner";
 import { EmailBanner } from "./EmailBanner";
 import { AppSidebar } from "./AppSidebar";
@@ -14,10 +16,12 @@ export async function AppShell({ user, needsEmail = false, children }: { user: S
   const isStaff = user.role === "admin";
   const isAdmin = user.role === "admin";
   const isCustomer = user.role === "customer";
-  const announcement = await getActiveAnnouncement(await getDb());
+  const db = await getDb();
+  const [announcement, chats] = await Promise.all([getActiveAnnouncement(db), listConversations(db, user.id)]);
   const sidebarOpen = (await cookies()).get("sidebar_state")?.value !== "false";
 
   return (
+    <ChatListProvider initial={chats.map(({ id, title, roleUsed, updatedAt }) => ({ id, title, roleUsed, updatedAt: updatedAt.toISOString() }))}>
     <SidebarProvider defaultOpen={sidebarOpen} className="max-md:has-[[data-fit-viewport]]:h-dvh max-md:has-[[data-fit-viewport]]:flex-col">
       <a
         href="#main-content"
@@ -37,5 +41,6 @@ export async function AppShell({ user, needsEmail = false, children }: { user: S
       <MobileTabBar isStaff={isStaff} isCustomer={isCustomer} />
       {!isCustomer && <WelcomeTour userId={user.id} name={user.displayName} />}
     </SidebarProvider>
+    </ChatListProvider>
   );
 }
