@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { Search, SquarePen } from "lucide-react";
+import { ChevronRight, Search, SquarePen } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   Sidebar,
   SidebarContent,
@@ -22,11 +23,26 @@ import { SidebarChats, useChatList } from "./ChatList";
 import { ForceLogo } from "./Logo";
 import { adminItems, isActive, mainNav, type NavItem } from "./nav";
 
+const ADMIN_OPEN_KEY = "kr_sidebar_admin_open";
+
 export function AppSidebar({ isStaff, isAdmin, isCustomer = false }: { isStaff: boolean; isAdmin: boolean; isCustomer?: boolean }) {
   const path = usePathname();
   const { setOpenMobile } = useSidebar();
   const { activeId, resetChat } = useChatList();
   const [search, setSearch] = useState("");
+  // Administration folds away; the choice is remembered per browser.
+  const [adminOpen, setAdminOpen] = useState(true);
+  useEffect(() => {
+    try {
+      setAdminOpen(localStorage.getItem(ADMIN_OPEN_KEY) !== "false");
+    } catch {}
+  }, []);
+  const toggleAdmin = (open: boolean) => {
+    setAdminOpen(open);
+    try {
+      localStorage.setItem(ADMIN_OPEN_KEY, String(open));
+    } catch {}
+  };
   // "New chat" stands in for the Chat tab; the chats themselves are listed under Chats.
   const newChat: NavItem = { href: "/chat", label: "New chat", icon: SquarePen };
   const workspace = [newChat, ...mainNav(isCustomer).filter((i) => i.href !== "/chat")];
@@ -76,12 +92,20 @@ export function AppSidebar({ isStaff, isAdmin, isCustomer = false }: { isStaff: 
           </SidebarGroupContent>
         </SidebarGroup>
         {isStaff && (
-          <SidebarGroup>
-            <SidebarGroupLabel>Administration</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>{renderItems(adminItems(isAdmin))}</SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
+          <Collapsible open={adminOpen} onOpenChange={toggleAdmin} render={<SidebarGroup />}>
+            <SidebarGroupLabel
+              render={<CollapsibleTrigger />}
+              className="group/admin w-full cursor-pointer hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+            >
+              Administration
+              <ChevronRight className="ml-auto transition-transform duration-200 group-data-[panel-open]/admin:rotate-90" />
+            </SidebarGroupLabel>
+            <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-[ending-style]:h-0 data-[starting-style]:h-0">
+              <SidebarGroupContent>
+                <SidebarMenu>{renderItems(adminItems(isAdmin))}</SidebarMenu>
+              </SidebarGroupContent>
+            </CollapsibleContent>
+          </Collapsible>
         )}
         <SidebarGroup>
           <SidebarGroupLabel>Chats</SidebarGroupLabel>
