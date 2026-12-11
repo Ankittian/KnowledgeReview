@@ -37,6 +37,29 @@ server {
         proxy_read_timeout 600s;
     }
 
+    # Qwen model served by llama-server on Vast.ai, published at /qwen4B/... (OpenAI-style /qwen4B/v1/chat/completions,
+    # Anthropic-style /qwen4B/v1/messages). QWEN_ORIGIN is the origin HOST NAME only (no https://, no path); empty = 404.
+    # The origin is resolved at request time (variable in proxy_pass), so an unreachable or changed origin never stops nginx
+    # from starting and never takes the app down. The model's own API key still travels in the caller's Authorization /
+    # x-api-key header; nothing here adds or checks credentials.
+    location = /qwen4B { return 301 /qwen4B/; }
+    location /qwen4B/ {
+        set $qwen_origin "${QWEN_ORIGIN}";
+        if ($qwen_origin = "") { return 404; }
+        resolver 127.0.0.11 valid=30s ipv6=off;
+        rewrite ^/qwen4B/(.*)$ /$1 break;
+        proxy_pass https://$qwen_origin;
+        proxy_ssl_server_name on;
+        proxy_set_header Host $qwen_origin;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_buffering off;
+        proxy_cache off;
+        gzip off;
+        proxy_read_timeout 600s;
+        client_max_body_size 8m;
+    }
+
     location / {
         proxy_pass http://web:${APP_PORT};
         proxy_http_version 1.1;
