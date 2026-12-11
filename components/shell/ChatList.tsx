@@ -179,7 +179,7 @@ export function SidebarChats({ search, showRole }: { search: string; showRole: b
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this chat?</AlertDialogTitle>
             <AlertDialogDescription>
-              {confirmDelete ? <span className="font-medium text-foreground">“{confirmDelete.title}”</span> : null} will be removed from your list.
+              {confirmDelete ? <span className="font-medium text-foreground">“{confirmDelete.title}”</span> : null} and all its messages will be permanently deleted. This can&apos;t be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -270,7 +270,7 @@ export function ClearChatHistory() {
           <AlertDialogHeader>
             <AlertDialogTitle>{pick?.days ? `Delete chats older than ${pick.days} days?` : "Delete all chats?"}</AlertDialogTitle>
             <AlertDialogDescription>
-              {pick?.count === 1 ? "1 chat" : `${pick?.count ?? 0} chats`} will be removed from your list. This can't be undone.
+              {pick?.count === 1 ? "1 chat" : `${pick?.count ?? 0} chats`} will be permanently deleted with all their messages. This can&apos;t be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

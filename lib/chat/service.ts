@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import { query, type DB } from "@/db/client";
-import { chatFeedback, chatMessages, chatToolCalls, conversations, roles, users } from "@/db/schema";
+import { activityLog, chatFeedback, chatMessages, chatToolCalls, conversations, roles, users } from "@/db/schema";
 import { DEFAULT_ANSWER_ROLE, DEFAULT_KB_SOURCE, kgNewConfigured, kgNewCustomerConfigured, type AnswerRole, type KbSource } from "./config";
 import type { ReplayTurn } from "./prompts";
 
@@ -105,25 +105,37 @@ export async function renameConversation(db: DB, userId: string, id: string, tit
   return r.length > 0;
 }
 
-/** Soft delete: hidden from the user, kept for admins and the audit trail (REQ-CHAT-04). */
-export async function softDeleteConversation(db: DB, userId: string, id: string): Promise<boolean> {
-  if (!isUuid(id)) return false;
-  const r = await db
-    .update(conversations)
-    .set({ deletedAt: new Date() })
-    .where(and(eq(conversations.id, id), eq(conversations.userId, userId), isNull(conversations.deletedAt)))
-    .returning({ id: conversations.id });
-  return r.length > 0;
+/**
+ * Permanently delete conversations with their messages, tool calls and feedback. Their activity-log rows stay (the
+ * daily question limit and the audit trail count them) but lose the question text and titles they carried.
+ */
+export async function purgeConversations(db: DB, ids: string[]): Promise<void> {
+  if (!ids.length) return;
+  await db.transaction(async (tx) => {
+    const msgs = tx.select({ id: chatMessages.id }).from(chatMessages).where(inArray(chatMessages.conversationId, ids));
+    await tx.delete(chatFeedback).where(inArray(chatFeedback.messageId, msgs));
+    await tx.delete(chatToolCalls).where(inArray(chatToolCalls.messageId, msgs));
+    await tx.delete(chatMessages).where(inArray(chatMessages.conversationId, ids));
+    await tx.delete(conversations).where(inArray(conversations.id, ids));
+    await tx
+      .update(activityLog)
+      .set({ details: sql`${activityLog.details} - 'text' - 'title'` })
+      .where(and(inArray(activityLog.action, CHAT_EVENTS), inArray(sql`${activityLog.details}->>'conversationId'`, ids)));
+  });
 }
 
-/** Soft-delete all of a user's chats last used before `before` (all of them when null). Returns the ids deleted. */
-export async function softDeleteConversationsBefore(db: DB, userId: string, before: Date | null): Promise<string[]> {
-  const r = await db
-    .update(conversations)
-    .set({ deletedAt: new Date() })
-    .where(and(eq(conversations.userId, userId), isNull(conversations.deletedAt), before ? lt(conversations.updatedAt, before) : undefined))
-    .returning({ id: conversations.id });
-  return r.map((x) => x.id);
+const CHAT_EVENTS = ["chat_prompt", "chat_renamed", "chat_deleted"];
+
+/** Permanently delete a user's chats last used before `before` (all of them when null). Returns the ids deleted. */
+export async function deleteConversationsBefore(db: DB, userId: string, before: Date | null, beforeDelete?: (id: string) => void): Promise<string[]> {
+  const rows = await db
+    .select({ id: conversations.id })
+    .from(conversations)
+    .where(and(eq(conversations.userId, userId), before ? lt(conversations.updatedAt, before) : undefined));
+  const ids = rows.map((r) => r.id);
+  if (beforeDelete) ids.forEach((id) => beforeDelete(id));
+  await purgeConversations(db, ids);
+  return ids;
 }
 
 /** Messages of a conversation with the viewer's feedback. Caller must have checked access to the conversation. */
@@ -164,8 +176,9 @@ export async function insertMessage(db: DB, v: typeof chatMessages.$inferInsert)
 export async function questionsToday(db: DB, userId: string): Promise<number> {
   const [{ n }] = await query<{ n: number }>(
     db,
-    sql`SELECT count(*)::int AS n FROM chat_messages m JOIN conversations c ON c.id = m.conversation_id
-        WHERE c.user_id = ${userId} AND m.sender = 'user' AND m.created_at >= date_trunc('day', now())`,
+    // counted from the activity log, not chat_messages: deleting chats must not hand back today's questions
+    sql`SELECT count(*)::int AS n FROM activity_log
+        WHERE user_id = ${userId} AND action = 'chat_prompt' AND created_at >= date_trunc('day', now())`,
   );
   return n;
 }

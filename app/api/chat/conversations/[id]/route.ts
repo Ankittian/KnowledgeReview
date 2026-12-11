@@ -4,7 +4,7 @@ import { logEvent } from "@/lib/events";
 import { json } from "@/lib/request";
 import { chatCaller, readJson } from "@/lib/chat/http";
 import { stopConversation } from "@/lib/chat/live";
-import { getOwnConversation, kbReadOnly, loadMessages, renameConversation, softDeleteConversation } from "@/lib/chat/service";
+import { getOwnConversation, kbReadOnly, loadMessages, renameConversation, purgeConversations } from "@/lib/chat/service";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -35,16 +35,16 @@ export async function PATCH(req: Request, ctx: Ctx) {
   return json({ ok: true });
 }
 
-/** Soft delete (REQ-CHAT-04): hidden from the user, kept for admins and the audit trail. */
+/** Permanent delete: the chat and its messages are removed from the database. */
 export async function DELETE(req: Request, ctx: Ctx) {
   const caller = await chatCaller(req, { mutating: true });
   if (caller instanceof Response) return caller;
   const db = await getDb();
   const id = (await ctx.params).id;
   const conv = await getOwnConversation(db, caller.session.user.id, id);
-  if (!conv || !(await softDeleteConversation(db, caller.session.user.id, id))) return json({ error: "Not found" }, 404);
-  stopConversation(id);
-  await logEvent(db, { userId: caller.session.user.id, type: "chat_deleted", payload: { conversationId: id, title: conv.title }, ...caller.meta });
+  if (!conv) return json({ error: "Not found" }, 404);
+  stopConversation(id); // before the rows go, so a running answer stops writing to them
+  await purgeConversations(db, [id]);
+  await logEvent(db, { userId: caller.session.user.id, type: "chat_deleted", payload: { conversationId: id }, ...caller.meta });
   return json({ ok: true });
 }
-
