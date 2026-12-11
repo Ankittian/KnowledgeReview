@@ -3,7 +3,7 @@ import { Download, Gauge, Mail, Megaphone, PackageOpen, SlidersHorizontal } from
 import { getDb } from "@/db/client";
 import { saveAnnouncement, saveDailyCardLimit } from "@/app/actions/admin";
 import { surface } from "@/components/admin/bits";
-import { SideTabs } from "@/components/admin/SideTabs";
+import { PageTabs } from "@/components/admin/PageTabs";
 import { Stagger, StaggerItem } from "@/components/common/motion";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -61,7 +61,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const announcement = await getAnnouncement(db);
 
   return (
-    <SideTabs title="Settings" active={tab} items={TABS.map((t) => ({ key: t.key, label: t.label, icon: t.icon, href: `/admin/settings?tab=${t.key}` }))}>
+    <PageTabs title="Settings" active={tab} items={TABS.map((t) => ({ key: t.key, label: t.label, icon: t.icon, href: `/admin/settings?tab=${t.key}` }))}>
       {tab === "general" && (
         <Stagger key="general" className="grid gap-4 xl:grid-cols-2">
         <StaggerItem className={cn(surface, "flex flex-col p-5")}>
@@ -124,6 +124,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </StaggerItem>
         </Stagger>
       )}
-    </SideTabs>
+    </PageTabs>
   );
 }
