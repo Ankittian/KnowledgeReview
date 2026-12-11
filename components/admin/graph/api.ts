@@ -19,8 +19,7 @@ export async function kgGet<T>(path: string, params: Params = {}, signal?: Abort
 }
 
 /** Which graph the explorer is showing; every request carries it as `graph=`. */
-export const GraphContext = createContext<KgGraphName>("old");
-export const GRAPH_LABEL: Record<KgGraphName, string> = { old: "SpectrumERP", new: "SpectrumERP-new" };
+export const GraphContext = createContext<KgGraphName>("new");
 
 /** `kgGet` bound to the current graph. Stable for the life of an explorer, which remounts when the graph changes. */
 export function useKgGet() {

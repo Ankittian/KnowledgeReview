@@ -122,7 +122,7 @@ function JsonTable({ value }: { value: unknown }) {
       <div className="space-y-2">
         {value.map((item, i) => (
           <div key={i}>
-            {value.length > 1 && <div className="mb-0.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">{i + 1} of {value.length}</div>}
+            {value.length > 1 && <div className="mb-0.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">{i + 1} of {value.length}</div>}
             <JsonTable value={item} />
           </div>
         ))}
@@ -152,16 +152,16 @@ function PropValue({ value }: { value: unknown }) {
     const long = s.split("\n").length > 14;
     return (
       <div className="min-w-0 space-y-1">
-        <div className="flex justify-end gap-0.5 text-[10px]">
+        <div className="flex justify-end gap-0.5 text-xs">
           {(["Table", "JSON"] as const).map((m) => (
             <button key={m} onClick={() => setRaw(m === "JSON")} aria-pressed={raw === (m === "JSON")} className={cn("rounded px-1.5 py-0.5 font-medium", raw === (m === "JSON") ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}>{m}</button>
           ))}
         </div>
-        <div className={cn("relative text-[11px] leading-snug", !open && long && "max-h-64 overflow-hidden")}>
+        <div className={cn("relative text-xs leading-snug", !open && long && "max-h-64 overflow-hidden")}>
           {raw ? <pre className="overflow-x-auto rounded bg-muted/60 p-1.5 font-mono whitespace-pre-wrap break-words">{s}</pre> : <JsonTable value={parsed} />}
           {!open && long && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-card to-transparent" />}
         </div>
-        {long && <button onClick={() => setOpen(!open)} className="text-[11px] font-medium text-primary hover:underline">{open ? "Show less" : "Show more"}</button>}
+        {long && <button onClick={() => setOpen(!open)} className="text-xs font-medium text-primary hover:underline">{open ? "Show less" : "Show more"}</button>}
       </div>
     );
   }
@@ -170,11 +170,11 @@ function PropValue({ value }: { value: unknown }) {
   return (
     <div className="min-w-0">
       {code ? (
-        <pre className={cn("overflow-x-auto rounded bg-muted/60 p-1.5 font-mono text-[11px] leading-snug whitespace-pre-wrap break-words", !open && long && "max-h-16 overflow-hidden")}>{s}</pre>
+        <pre className={cn("overflow-x-auto rounded bg-muted/60 p-1.5 font-mono text-xs leading-snug whitespace-pre-wrap break-words", !open && long && "max-h-16 overflow-hidden")}>{s}</pre>
       ) : (
         <p className={cn("text-xs break-words", !open && long && "line-clamp-3")}>{s}</p>
       )}
-      {long && <button onClick={() => setOpen(!open)} className="mt-0.5 text-[11px] font-medium text-primary hover:underline">{open ? "Show less" : "Show more"}</button>}
+      {long && <button onClick={() => setOpen(!open)} className="mt-0.5 text-xs font-medium text-primary hover:underline">{open ? "Show less" : "Show more"}</button>}
     </div>
   );
 }
@@ -260,7 +260,7 @@ function NodePanel({ id, seed, overview, colors, onClose, onOpenNode, onOpenType
     <div className="flex h-full flex-col">
       <Header color={colors.get(label) ?? FALLBACK_COLOR} kicker={label || "Node"} title={node?.name ?? id} onKicker={label ? () => onOpenType(label) : undefined} onClose={onClose}>
         <div className="flex items-center gap-1">
-          <code className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground" title={id}>{id}</code>
+          <code className="min-w-0 flex-1 truncate text-xs text-muted-foreground" title={id}>{id}</code>
           <Button size="icon-xs" variant="ghost" aria-label="Copy id" onClick={copy}>{copied ? <Check /> : <Copy />}</Button>
         </div>
         <Button size="sm" className="w-full" disabled={!node} onClick={() => node && onExplore(node)}><Orbit /> Explore from here</Button>
@@ -293,7 +293,7 @@ function NodePanel({ id, seed, overview, colors, onClose, onOpenNode, onOpenType
               <div>
                 <div className="mb-1 text-xs font-medium text-muted-foreground">Top connections</div>
                 <ul className="space-y-0.5">{[...hints].sort((a, b) => b.count - a.count).slice(0, 4).map(hintRow)}</ul>
-                {hints.length > 4 && <button onClick={() => setTab("rels")} className="mt-1 text-[11px] font-medium text-primary hover:underline">All {hints.length} relationships</button>}
+                {hints.length > 4 && <button onClick={() => setTab("rels")} className="mt-1 text-xs font-medium text-primary hover:underline">All {hints.length} relationships</button>}
               </div>
             )}
           </div>
@@ -302,7 +302,7 @@ function NodePanel({ id, seed, overview, colors, onClose, onOpenNode, onOpenType
             {hints.length === 0 && <p className="text-xs text-muted-foreground">No relationships.</p>}
             {out.length > 0 && <div><div className="mb-1 text-xs font-medium text-muted-foreground">Outgoing</div><ul className="space-y-0.5">{out.map(hintRow)}</ul></div>}
             {inn.length > 0 && <div><div className="mb-1 text-xs font-medium text-muted-foreground">Incoming</div><ul className="space-y-0.5">{inn.map(hintRow)}</ul></div>}
-            <p className="text-[11px] text-muted-foreground">Click a row to add those neighbours to Explore and list their names. <Columns2 className="inline size-3" /> shows every link of that kind side by side.</p>
+            <p className="text-xs text-muted-foreground">Click a row to add those neighbours to Explore and list their names. <Columns2 className="inline size-3" /> shows every link of that kind side by side.</p>
           </div>
         ) : tab === "code" ? (
           <CodePanel id={id} />
@@ -338,7 +338,7 @@ function NeighbourList({ id, rel, dir, total, colors, onOpenNode }: { id: string
   }, [id, rel, dir, kgGet]);
   return (
     <div className="mt-0.5 mb-1.5 ml-5 border-l pl-2">
-      {error ? <p className="text-[11px] text-destructive">{error}</p> : !items ? <Loader2 className="size-3.5 animate-spin text-muted-foreground" /> : (
+      {error ? <p className="text-xs text-destructive">{error}</p> : !items ? <Loader2 className="size-3.5 animate-spin text-muted-foreground" /> : (
         <ul className="space-y-0.5">
           {items.map((n) => (
             <li key={n.id}>
@@ -348,7 +348,7 @@ function NeighbourList({ id, rel, dir, total, colors, onOpenNode }: { id: string
               </button>
             </li>
           ))}
-          {items.length < total && <li className="px-1.5 text-[11px] text-muted-foreground">Showing {items.length} of {total.toLocaleString()}</li>}
+          {items.length < total && <li className="px-1.5 text-xs text-muted-foreground">Showing {items.length} of {total.toLocaleString()}</li>}
         </ul>
       )}
     </div>
@@ -387,11 +387,11 @@ function EdgePanel({ edge, source, target, overview, colors, onClose, onOpenNode
       title={n ? `Open ${n.name}` : id}
       className="flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left enabled:hover:bg-muted"
     >
-      <span className="w-8 shrink-0 text-[11px] text-muted-foreground">{role}</span>
+      <span className="w-8 shrink-0 text-xs text-muted-foreground">{role}</span>
       <span className="size-2 shrink-0 rounded-full" style={{ background: colors.get(n?.label ?? "") ?? FALLBACK_COLOR }} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-xs font-medium">{n?.name ?? id}</span>
-        <span className="block truncate text-[11px] text-muted-foreground">{n?.label ? `${n.label} · ` : ""}{id}</span>
+        <span className="block truncate text-xs text-muted-foreground">{n?.label ? `${n.label} · ` : ""}{id}</span>
       </span>
     </button>
   );
@@ -402,7 +402,7 @@ function EdgePanel({ edge, source, target, overview, colors, onClose, onOpenNode
         {rel?.means && <p className="text-xs text-muted-foreground">{rel.means}</p>}
         <div>
           {end("From", from, edge.source)}
-          <div className="flex items-center gap-1 py-0.5 pl-12 text-[11px] text-muted-foreground"><ArrowDown className="size-3" />{edge.type}</div>
+          <div className="flex items-center gap-1 py-0.5 pl-12 text-xs text-muted-foreground"><ArrowDown className="size-3" />{edge.type}</div>
           {end("To", to, edge.target)}
         </div>
         {from && to && (
@@ -425,7 +425,7 @@ function EdgePanel({ edge, source, target, overview, colors, onClose, onOpenNode
                 </div>
               ))}
             </dl>
-            {detail.omitted?.length ? <p className="text-[11px] text-muted-foreground">Too large to show here: {detail.omitted.join(", ")}.</p> : null}
+            {detail.omitted?.length ? <p className="text-xs text-muted-foreground">Too large to show here: {detail.omitted.join(", ")}.</p> : null}
           </div>
         )}
       </div>
@@ -454,7 +454,7 @@ function TypePanel({ label, overview, colors, onClose, onOpenNode, onOpenRelatio
         <p className="text-xs text-muted-foreground"><span className="font-medium text-foreground tabular-nums">{(info?.count ?? 0).toLocaleString()}</span> nodes{info?.means ? ` · ${info.means}` : ""}</p>
         {info?.keyProps && (
           <div className="flex flex-wrap gap-1">
-            {splitKeyProps(info.keyProps).map((k) => <span key={k} className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">{k}</span>)}
+            {splitKeyProps(info.keyProps).map((k) => <span key={k} className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">{k}</span>)}
           </div>
         )}
       </Header>
@@ -523,7 +523,7 @@ function NodeList({ label, onOpenNode }: { label: string; onOpenNode: (n: KgNode
           <li key={n.id}>
             <button onClick={() => onOpenNode(n)} className="w-full rounded-md px-2 py-1.5 text-left hover:bg-muted">
               <div className="truncate text-xs font-medium">{n.name}</div>
-              {n.summary && <div className="truncate text-[11px] text-muted-foreground">{n.summary}</div>}
+              {n.summary && <div className="truncate text-xs text-muted-foreground">{n.summary}</div>}
             </button>
           </li>
         ))}
@@ -562,17 +562,17 @@ function CodePanel({ id }: { id: string }) {
   return (
     <div className="space-y-2">
       {first && (
-        <p className="break-all font-mono text-[11px] text-muted-foreground" title={first.path}>
+        <p className="break-all font-mono text-xs text-muted-foreground" title={first.path}>
           {first.path}
           {first.startLine != null && <span className="text-foreground">:{first.startLine}{last.endLine != null && last.endLine !== first.startLine ? `–${last.endLine}` : ""}</span>}
           {first.totalLines != null && <span> · {first.totalLines.toLocaleString()} lines</span>}
         </p>
       )}
-      {first?.outline && <p className="text-[11px] text-muted-foreground">Structure of the file (outline), not the full source.</p>}
+      {first?.outline && <p className="text-xs text-muted-foreground">Structure of the file (outline), not the full source.</p>}
       {chunks.map((c, i) => (
-        <pre key={i} tabIndex={0} aria-label="Source code" className="max-h-[60vh] overflow-auto rounded bg-muted/60 p-2 font-mono text-[11px] leading-snug whitespace-pre">{c.code}</pre>
+        <pre key={i} tabIndex={0} aria-label="Source code" className="max-h-[60vh] overflow-auto rounded bg-muted/60 p-2 font-mono text-xs leading-snug whitespace-pre">{c.code}</pre>
       ))}
-      {last?.note && <p className="text-[11px] text-muted-foreground">{last.note}</p>}
+      {last?.note && <p className="text-xs text-muted-foreground">{last.note}</p>}
       {error && <p className="text-xs text-destructive">{error}</p>}
       {loading && <Loader2 className="size-4 animate-spin text-muted-foreground" />}
       {last?.nextStartLine && !loading && <Button size="xs" variant="secondary" className="w-full" onClick={() => void load(last.nextStartLine ?? undefined)}>Load more</Button>}

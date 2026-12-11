@@ -4,8 +4,7 @@ import { getDb } from "@/db/client";
 import { roles, users } from "@/db/schema";
 import { DeleteUserButton } from "@/components/admin/DeleteUserButton";
 import { ResetPasswordButton } from "@/components/admin/ResetPasswordButton";
-import { approveUser, deleteUser, resetUserPassword, setUserAnswerRole, setUserKgNewAccess, setUserRole, setUserStatus } from "@/app/actions/admin";
-import { KB_LABELS } from "@/lib/chat/config";
+import { approveUser, deleteUser, resetUserPassword, setUserAnswerRole, setUserRole, setUserStatus } from "@/app/actions/admin";
 import { defaultAnswerRole } from "@/lib/chat/service";
 import { Empty, TableCard, Tag, surface, tcell, thead } from "@/components/admin/bits";
 import { Stagger, StaggerItem } from "@/components/common/motion";
@@ -14,6 +13,9 @@ import { buttonVariants } from "@/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth/session";
+import { ActionForm, PendingButton } from "@/components/common/ActionForm";
+import { Pager } from "@/components/common/Pager";
+
 import { cn } from "@/lib/utils";
 
 const fmt = (d: Date | null) => (d ? new Date(d).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "–");
@@ -34,7 +36,7 @@ function Initials({ name, className }: { name: string; className?: string }) {
 }
 
 /** People > Users: approve sign-ups, roles, answer style, access, reset / disable / delete. */
-export async function AccountsTab() {
+export async function AccountsTab({ page: wanted = 1, size = 25 }: { page?: number; size?: number }) {
   const { user: me } = await requireRole(["admin"]);
   const db = await getDb();
   const all = await db
@@ -44,6 +46,8 @@ export async function AccountsTab() {
     .orderBy(desc(users.createdAt));
   const pending = all.filter((u) => u.status === "pending");
   const others = all.filter((u) => u.status !== "pending");
+  const page = Math.min(wanted, Math.max(1, Math.ceil(others.length / size)));
+  const pageOthers = others.slice((page - 1) * size, page * size);
 
   return (
     <div className="space-y-8">
@@ -65,22 +69,19 @@ export async function AccountsTab() {
       <section>
         <SectionTitle title="All users" description={`${others.length} account${others.length === 1 ? "" : "s"}`} />
         <TableCard>
-          <Table className="min-w-[1040px]">
+          <Table className="min-w-[900px]">
             <TableHeader className={thead}>
               <TableRow className="hover:bg-transparent">
                 <TableHead>User</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead title="How the assistant writes answers for this user. Admins choose per chat.">Answer style</TableHead>
-                <TableHead title={`Lets this user pick ${KB_LABELS.spectrumerp_new} as the knowledge base for new chats. Admins always can.`}>
-                  Can use {KB_LABELS.spectrumerp_new}
-                </TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Last sign-in</TableHead>
                 <TableHead />
               </TableRow>
             </TableHeader>
             <TableBody>
-              {others.map((u) => (
+              {pageOthers.map((u) => (
                 <TableRow key={u.id}>
                   <TableCell className={tcell}>
                     <div className="flex items-center gap-2.5">
@@ -106,7 +107,7 @@ export async function AccountsTab() {
                         {u.role}
                       </Tag>
                     ) : (
-                      <form action={setUserRole} className="flex gap-1.5">
+                      <ActionForm action={setUserRole} success="Role saved." className="flex gap-1.5">
                         <input type="hidden" name="userId" value={u.id} />
                         <NativeSelect name="role" defaultValue={u.role} size="sm" className="w-28" aria-label={`Role for ${u.username}`}>
                           <NativeSelectOption value="functional">Functional</NativeSelectOption>
@@ -114,8 +115,8 @@ export async function AccountsTab() {
                           <NativeSelectOption value="customer">Customer</NativeSelectOption>
                           <NativeSelectOption value="admin">Admin</NativeSelectOption>
                         </NativeSelect>
-                        <button className={buttonVariants({ variant: "outline", size: "sm" })}>Save</button>
-                      </form>
+                        <PendingButton className={buttonVariants({ variant: "outline", size: "sm" })}>Save</PendingButton>
+                      </ActionForm>
                     )}
                   </TableCell>
                   <TableCell className={cn(tcell, "align-middle")}>
@@ -126,7 +127,7 @@ export async function AccountsTab() {
                     ) : u.role === "admin" ? (
                       <span className="text-xs text-muted-foreground">Chosen per chat</span>
                     ) : (
-                      <form action={setUserAnswerRole} className="flex gap-1.5">
+                      <ActionForm action={setUserAnswerRole} success="Answer style saved." className="flex gap-1.5">
                         <input type="hidden" name="userId" value={u.id} />
                         <NativeSelect
                           key={`${u.id}:${u.answerRole ?? defaultAnswerRole(u.role)}`} // remount so the saved value shows after the form resets
@@ -141,31 +142,8 @@ export async function AccountsTab() {
                           <NativeSelectOption value="functional">Functional</NativeSelectOption>
                           <NativeSelectOption value="product">Product</NativeSelectOption>
                         </NativeSelect>
-                        <button className={buttonVariants({ variant: "outline", size: "sm" })}>Save</button>
-                      </form>
-                    )}
-                  </TableCell>
-                  <TableCell className={cn(tcell, "align-middle")}>
-                    {u.role === "customer" ? (
-                      <span className="text-xs text-muted-foreground">Always (customer token)</span>
-                    ) : u.role === "admin" ? (
-                      <span className="text-xs text-muted-foreground">Always (admin)</span>
-                    ) : (
-                      <form action={setUserKgNewAccess} className="flex items-center gap-2">
-                        <input type="hidden" name="userId" value={u.id} />
-                        <Tag tone={u.canUseKgNew ? "success" : "neutral"} className="w-12 justify-center">
-                          {u.canUseKgNew ? "On" : "Off"}
-                        </Tag>
-                        <button
-                          name="access"
-                          value={u.canUseKgNew ? "off" : "on"}
-                          className={buttonVariants({ variant: "outline", size: "sm" })}
-                          aria-label={`${u.canUseKgNew ? "Revoke" : "Allow"} ${KB_LABELS.spectrumerp_new} for ${u.username}`}
-                          data-testid="kg-new-toggle"
-                        >
-                          {u.canUseKgNew ? "Revoke" : "Allow"}
-                        </button>
-                      </form>
+                        <PendingButton className={buttonVariants({ variant: "outline", size: "sm" })}>Save</PendingButton>
+                      </ActionForm>
                     )}
                   </TableCell>
                   <TableCell className={cn(tcell, "align-middle")}>
@@ -179,16 +157,16 @@ export async function AccountsTab() {
                     {u.id !== me.id && (
                       <div className="flex flex-wrap justify-end gap-1">
                         <ResetPasswordButton action={resetUserPassword} userId={u.id} name={u.displayName} />
-                        <form action={setUserStatus}>
+                        <ActionForm action={setUserStatus} success={u.status === "active" ? "User disabled." : "User enabled."}>
                           <input type="hidden" name="userId" value={u.id} />
-                          <button
+                          <PendingButton
                             name="status"
                             value={u.status === "active" ? "disabled" : "active"}
                             className={cn(buttonVariants({ variant: "ghost", size: "sm" }), u.status === "active" ? "text-destructive hover:bg-destructive/10 hover:text-destructive" : "text-success hover:bg-success/10 hover:text-success")}
                           >
                             {u.status === "active" ? "Disable" : "Enable"}
-                          </button>
-                        </form>
+                          </PendingButton>
+                        </ActionForm>
                         <DeleteUserButton action={deleteUser} userId={u.id} name={u.displayName} username={u.username} />
                       </div>
                     )}
@@ -198,6 +176,7 @@ export async function AccountsTab() {
             </TableBody>
           </Table>
         </TableCard>
+        <Pager basePath="/admin/people" params={{ tab: "accounts" }} page={page} total={others.length} pageSize={size} showSizes label="Users pages" />
       </section>
 
       <section id="pending" className="scroll-mt-24">
@@ -237,7 +216,7 @@ export async function AccountsTab() {
                   </div>
                 </div>
                 <div className="mt-4 flex flex-wrap gap-2 border-t pt-3">
-                  <form action={approveUser} className="flex flex-1 gap-2">
+                  <ActionForm action={approveUser} success="User approved." className="flex flex-1 gap-2">
                     <input type="hidden" name="userId" value={u.id} />
                     <NativeSelect name="role" defaultValue={u.requestedRole ?? "functional"} aria-label="Role" className="w-32">
                       <NativeSelectOption value="functional">Functional</NativeSelectOption>
@@ -245,16 +224,16 @@ export async function AccountsTab() {
                       <NativeSelectOption value="customer">Customer</NativeSelectOption>
                       <NativeSelectOption value="admin">Admin</NativeSelectOption>
                     </NativeSelect>
-                    <button className={cn(buttonVariants(), "flex-1 bg-success/10 text-success hover:bg-success/20")} data-testid="approve">
+                    <PendingButton className={cn(buttonVariants(), "flex-1 bg-success/10 text-success hover:bg-success/20")} data-testid="approve">
                       <Check /> Approve
-                    </button>
-                  </form>
-                  <form action={setUserStatus}>
+                    </PendingButton>
+                  </ActionForm>
+                  <ActionForm action={setUserStatus} success="Sign-up rejected.">
                     <input type="hidden" name="userId" value={u.id} />
-                    <button name="status" value="disabled" className={buttonVariants({ variant: "destructive" })}>
+                    <PendingButton name="status" value="disabled" className={buttonVariants({ variant: "destructive" })}>
                       <UserX /> Reject
-                    </button>
-                  </form>
+                    </PendingButton>
+                  </ActionForm>
                 </div>
               </StaggerItem>
             ))}

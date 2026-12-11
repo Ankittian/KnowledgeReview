@@ -51,46 +51,26 @@ export async function setAnswerRole(db: DB, userId: string, role: AnswerRole): P
   await db.update(users).set({ answerRole: role }).where(eq(users.id, userId));
 }
 
-/**
- * May this user use SpectrumERP-new (D2, D19)? Admins always may; others only when an admin approved them. Always false
- * while the new server is not configured. Checked on the new-chat screen and again on every send/retry (D17).
- */
-export async function canUseKgNew(db: DB, userId: string, isAdmin: boolean): Promise<boolean> {
-  const [r] = await db.select({ allowed: users.canUseKgNew, account: roles.name }).from(users).innerJoin(roles, eq(roles.id, users.roleId)).where(eq(users.id, userId));
-  // Customers always use the new KB; it only needs the customer token (not the technical/functional ones).
-  if (r?.account === "customer") return kgNewCustomerConfigured();
-  if (!kgNewConfigured()) return false;
-  if (isAdmin) return true;
-  return r?.allowed === true;
-}
-
 /** True when the account role is `customer`. */
 export async function isCustomerUser(db: DB, userId: string): Promise<boolean> {
   const [r] = await db.select({ account: roles.name }).from(users).innerJoin(roles, eq(roles.id, users.roleId)).where(eq(users.id, userId));
   return r?.account === "customer";
 }
 
-/** Who changed it is recorded by the admin action's audit event. */
-export async function setCanUseKgNew(db: DB, userId: string, allowed: boolean): Promise<void> {
-  await db.update(users).set({ canUseKgNew: allowed }).where(eq(users.id, userId));
-}
-
 /**
- * Why a conversation can no longer be continued, or null when it can (D17, D19). Only SpectrumERP-new chats can become
- * read-only: "revoked" = the user lost the permission, "unconfigured" = the new server is no longer configured.
+ * Why a conversation can no longer be continued, or null when it can: the KB server (or, for chats opened as a customer,
+ * the customer token) is not configured, or a customer account is looking at a chat it did not open as a customer.
  * The chat stays visible either way; send and retry are refused on the server.
  */
-export async function kbReadOnly(db: DB, conv: Pick<Conversation, "kbSource" | "userId" | "asCustomer">, isAdmin: boolean): Promise<KbReadOnly> {
+export async function kbReadOnly(db: DB, conv: Pick<Conversation, "userId" | "asCustomer">): Promise<KbReadOnly> {
   // A chat opened as a customer keeps the customer token, so it needs that token whoever the user is now.
   if (conv.asCustomer && !kgNewCustomerConfigured()) return "unconfigured";
-  // A customer can only continue chats they opened as a customer: older chats (from before the role change) would run
-  // on the technical/functional token, so they stay read-only.
-  if (await isCustomerUser(db, conv.userId)) return conv.asCustomer && conv.kbSource === "spectrumerp_new" ? null : "unconfigured";
-  if (conv.kbSource !== "spectrumerp_new") return null;
-  if (!kgNewConfigured()) return "unconfigured";
-  return (await canUseKgNew(db, conv.userId, isAdmin)) ? null : "revoked";
+  // A customer can only continue chats they opened as a customer: older chats would run on the technical/functional
+  // token, so they stay read-only.
+  if (await isCustomerUser(db, conv.userId)) return conv.asCustomer ? null : "unconfigured";
+  return kgNewConfigured() ? null : "unconfigured";
 }
-export type KbReadOnly = null | "revoked" | "unconfigured";
+export type KbReadOnly = null | "unconfigured";
 
 export async function listConversations(db: DB, userId: string): Promise<ConversationListItem[]> {
   return db
@@ -254,6 +234,28 @@ export interface AdminChatRow {
 }
 
 export async function adminListChats(db: DB, f: AdminChatFilter): Promise<AdminChatRow[]> {
+  return (await adminChatsQuery(db, f, 300, 0)).rows;
+}
+
+export interface AdminChatTotals {
+  chats: number;
+  questions: number;
+  ups: number;
+  downs: number;
+  tokens: number;
+}
+
+/** One page of the admin chat list, plus totals over every chat the filter matches. */
+export async function adminListChatsPage(db: DB, f: AdminChatFilter, page: number, pageSize: number) {
+  const r = await adminChatsQuery(db, f, pageSize, (page - 1) * pageSize);
+  if (r.rows.length > 0 || page === 1) return { ...r, page };
+  // a page past the end (filters changed): fall back to the last page instead of an empty one
+  const first = await adminChatsQuery(db, f, pageSize, 0);
+  const last = Math.max(1, Math.ceil(first.totals.chats / pageSize));
+  return last === 1 ? { ...first, page: 1 } : { ...(await adminChatsQuery(db, f, pageSize, (last - 1) * pageSize)), page: last };
+}
+
+async function adminChatsQuery(db: DB, f: AdminChatFilter, limit: number, offset: number): Promise<{ rows: AdminChatRow[]; totals: AdminChatTotals }> {
   const conds = [sql`true`];
   if (f.userId && isUuid(f.userId)) conds.push(sql`c.user_id = ${f.userId}`);
   const q = f.q?.trim().slice(0, 100);
@@ -276,7 +278,7 @@ export async function adminListChats(db: DB, f: AdminChatFilter): Promise<AdminC
     : f.feedback === "any" ? sql`WHERE ups + downs > 0`
     : f.feedback === "none" ? sql`WHERE ups + downs = 0`
     : sql``;
-  return query<AdminChatRow>(
+  const raw = await query<AdminChatRow & { total: number; sumQ: number; sumUps: number; sumDowns: number; sumTokens: number }>(
     db,
     sql`WITH m AS (
           SELECT conversation_id,
@@ -303,8 +305,14 @@ export async function adminListChats(db: DB, f: AdminChatFilter): Promise<AdminC
           LEFT JOIN fb ON fb.conversation_id = c.id
           WHERE ${sql.join(conds, sql` AND `)}
         )
-        SELECT * FROM rows ${fbFilter} ORDER BY "updatedAt" DESC LIMIT 300`,
+        SELECT *, count(*) OVER ()::int AS total, coalesce(sum(questions) OVER (), 0)::int AS "sumQ",
+               coalesce(sum(ups) OVER (), 0)::int AS "sumUps", coalesce(sum(downs) OVER (), 0)::int AS "sumDowns",
+               coalesce(sum(tokens) OVER (), 0)::int AS "sumTokens"
+        FROM rows ${fbFilter} ORDER BY "updatedAt" DESC, id LIMIT ${limit} OFFSET ${offset}`,
   );
+  const first = raw[0];
+  const totals = { chats: first?.total ?? 0, questions: first?.sumQ ?? 0, ups: first?.sumUps ?? 0, downs: first?.sumDowns ?? 0, tokens: first?.sumTokens ?? 0 };
+  return { rows: raw.map(({ total: _t, sumQ: _q, sumUps: _u, sumDowns: _d, sumTokens: _k, ...row }) => row), totals };
 }
 
 /** Full transcript for the admin detail view: any conversation, deleted ones included. */

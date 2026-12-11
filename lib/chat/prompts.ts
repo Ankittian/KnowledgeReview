@@ -1,4 +1,4 @@
-import type { AnswerRole } from "./config";
+import type { AnswerRole, KbTokenRole } from "./config";
 
 /**
  * Fixed system instruction (REQ-HARN-09, D11). The same text for every conversation: both knowledge bases, every role.
@@ -27,8 +27,28 @@ me the code"), research it with the knowledge-base tools as usual.`;
 const ROLE_LABEL: Record<AnswerRole, string> = { technical: "Technical", functional: "Functional", product: "Product" };
 export const roleLabel = (r: AnswerRole) => ROLE_LABEL[r];
 
-/** System prompt for one turn: the general instruction only, identical for every KB and role (D4, D11). */
-export const buildSystemPrompt = (): string => SYSTEM_INSTRUCTION;
+/**
+ * Added for runs on the technical token only: says the answer plainly, keeps it to what was asked, and writes every
+ * knowledge-graph object with its node-type prefix so the chat can highlight it (components/chat/Markdown.tsx, GRAPH_KINDS).
+ */
+export const TECHNICAL_INSTRUCTION = `Technical answers:
+- The first sentence is the answer itself, stated plainly: the exact table, column, procedure, method, value or rule
+  asked for. Never leave the answer implied or buried in a description of the steps.
+- Give only what the question needs. No background, overview, related features, suggestions or "things to note"
+  unless asked.
+- Write every knowledge-graph object as inline code prefixed with its node type and a colon, using its
+  schema-qualified name without the database name, for example \`TB:Security.mRoleMaster\`,
+  \`COL:Security.Login.UserType\`, \`SP:Security.CheckFormRights\`, \`VW:CustomerService.vwdpCustomerServiceInvoice\`,
+  \`F:PMCS\`, \`FORM:fLogin\`, \`M:ClsCommonFunction.CheckRights\`, \`CTL:fPrintSearch.ubtnExit\`,
+  \`GD:GlobalData.FormMaster\`, \`RPT:rptWeighmentSlip\`. Write values, literals, enum members, expressions,
+  parameters and file:line references as plain inline code without a prefix.`;
+
+/**
+ * System prompt for one turn: the general instruction (D4, D11), plus the technical instruction when the run uses the
+ * technical token.
+ */
+export const buildSystemPrompt = (tokenRole?: KbTokenRole | null): string =>
+  tokenRole === "technical" ? `${SYSTEM_INSTRUCTION}\n\n${TECHNICAL_INSTRUCTION}` : SYSTEM_INSTRUCTION;
 
 export interface ReplayTurn {
   sender: "user" | "assistant";

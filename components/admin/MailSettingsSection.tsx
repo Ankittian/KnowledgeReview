@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CheckCircle2, Mail, Pencil, Plus, Power, Trash2 } from "lucide-react";
 import { getDb } from "@/db/client";
 import { activateMailConnectionAction, deleteMailConnectionAction } from "@/app/actions/mail-admin";
+import { ActionForm, PendingButton } from "@/components/common/ActionForm";
 import { ConfirmSubmitButton } from "@/components/admin/ConfirmSubmitButton";
 import { MailConnectionForm } from "@/components/admin/MailConnectionForm";
 import { MailTestForm } from "@/components/admin/MailTestForm";
@@ -87,26 +88,27 @@ export async function MailSettingsSection({ userId, edit, saved }: { userId: str
                       <TableCell className={cn(tcell, "text-right")}>
                         <div className="flex flex-wrap justify-end gap-1">
                           {!c.isActive && (
-                            <form action={activateMailConnectionAction}>
+                            <ActionForm action={activateMailConnectionAction} success="Connection activated.">
                               <input type="hidden" name="id" value={c.id} />
-                              <button className={buttonVariants({ variant: "outline", size: "sm" })} aria-label={`Use ${c.name}`}>
+                              <PendingButton className={buttonVariants({ variant: "outline", size: "sm" })} aria-label={`Use ${c.name}`}>
                                 <Power /> Use
-                              </button>
-                            </form>
+                              </PendingButton>
+                            </ActionForm>
                           )}
                           <Link href={`${MAIL_SETTINGS_HREF}?tab=email&edit=${c.id}`} className={buttonVariants({ variant: "ghost", size: "sm" })} aria-label={`Edit ${c.name}`}>
                             <Pencil /> Edit
                           </Link>
-                          <form action={deleteMailConnectionAction}>
+                          <ActionForm action={deleteMailConnectionAction} success="Connection deleted.">
                             <input type="hidden" name="id" value={c.id} />
                             <ConfirmSubmitButton
+                              confirmLabel="Delete"
                               message={c.isActive ? `Delete "${c.name}"? It is the active connection, so no email can be sent until you add or activate another.` : `Delete "${c.name}"?`}
                               className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "text-destructive hover:bg-destructive/10 hover:text-destructive")}
                               aria-label={`Delete ${c.name}`}
                             >
                               <Trash2 />
                             </ConfirmSubmitButton>
-                          </form>
+                          </ActionForm>
                         </div>
                       </TableCell>
                     </TableRow>

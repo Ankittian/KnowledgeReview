@@ -65,7 +65,7 @@ const TYPE_TONE: Record<string, Tone> = {
 
 export function TypePill({ type }: { type: string }) {
   return (
-    <Tag tone={TYPE_TONE[type] ?? "neutral"} className="h-[18px] rounded-md px-1.5 text-[10px] font-semibold tracking-wide uppercase">
+    <Tag tone={TYPE_TONE[type] ?? "neutral"} className="h-[18px] rounded-md px-1.5 text-xs font-semibold tracking-wide uppercase">
       {type === "usercontrol" ? "control" : type}
     </Tag>
   );
@@ -99,5 +99,5 @@ export function Empty({ title, children, icon }: { title: string; children?: Rea
 
 /** Small uppercase label used above text blocks. */
 export function Eyebrow({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <p className={cn("mb-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase", className)}>{children}</p>;
+  return <p className={cn("mb-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase", className)}>{children}</p>;
 }

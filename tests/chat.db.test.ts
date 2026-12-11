@@ -11,6 +11,7 @@ import { REFUSALS, type IntentInput, type IntentResult } from "@/lib/chat/intent
 import { MockRunner, type RunRequest, type RunResult } from "@/lib/chat/runner";
 import {
   adminListChats,
+  adminListChatsPage,
   createConversation,
   getAnswerRole,
   getOwnConversation,
@@ -22,7 +23,6 @@ import {
   replayHistory,
   saveFeedback,
   setAnswerRole,
-  setCanUseKgNew,
   softDeleteConversation,
 } from "@/lib/chat/service";
 
@@ -102,6 +102,15 @@ describe("ownership (general users never see other users' chats)", () => {
     expect(await getOwnConversation(h.db, alice.id, c.id)).toBeNull();
     expect((await adminListChats(h.db, {})).map((r) => r.id)).not.toContain(c.id);
     expect((await adminListChats(h.db, { includeDeleted: true })).map((r) => r.id)).toContain(c.id);
+  });
+  it("pages the admin chat list and totals the whole filtered set", async () => {
+    for (let i = 0; i < 5; i++) await createConversation(h.db, alice.id, `Paged ${i}`, "functional");
+    const p1 = await adminListChatsPage(h.db, { q: "Paged" }, 1, 2);
+    const p3 = await adminListChatsPage(h.db, { q: "Paged" }, 3, 2);
+    expect([p1.rows.length, p3.rows.length, p1.totals.chats]).toEqual([2, 1, 5]);
+    expect(new Set([...p1.rows, ...p3.rows].map((r) => r.id)).size).toBe(3);
+    const past = await adminListChatsPage(h.db, { q: "Paged" }, 99, 2);
+    expect([past.page, past.rows.length]).toEqual([3, 1]);
   });
   it("answer roles: default functional, set by admin", async () => {
     expect(await getAnswerRole(h.db, bob.id)).toBe("functional");
@@ -289,8 +298,7 @@ describe("feedback, limits and admin view (REQ-CHAT-06, 07; REQ-HARN-06)", () =>
 // ---------------------------------------------------------------- SpectrumERP-new (D1, D2, D17, D18, D19, D10)
 
 describe("knowledge base per conversation (docs/plans/PLAN-kg-mcp-new.md)", () => {
-  let carol: { id: string; username: string }; // not approved for SpectrumERP-new
-  let dave: { id: string; username: string }; // approved by an admin
+  let dave: { id: string; username: string };
   const keep = { ...process.env };
 
   /** Signs the given user in for the route handlers (login session row + session object). */
@@ -320,12 +328,9 @@ describe("knowledge base per conversation (docs/plans/PLAN-kg-mcp-new.md)", () =
   const countMessages = async (convId: string) => (await h.db.select().from(chatMessages).where(eq(chatMessages.conversationId, convId))).length;
 
   beforeAll(async () => {
-    carol = await mkUser("carol");
     dave = await mkUser("dave");
-    await setCanUseKgNew(h.db, dave.id, true);
   });
   beforeEach(() => {
-    process.env.KG_MCP_URL = "https://old.example/mcp";
     process.env.KG_NEW_MCP_URL = "https://new.example/mcp-new";
     process.env.KG_NEW_MCP_TOKEN_TECHNICAL = "test-technical";
     process.env.KG_NEW_MCP_TOKEN_FUNCTIONAL = "test-functional";
@@ -336,7 +341,7 @@ describe("knowledge base per conversation (docs/plans/PLAN-kg-mcp-new.md)", () =
     route.session = null;
   });
 
-  it("stores kb_source on the conversation (default SpectrumERP) and never changes it; every turn runs on that KB", async () => {
+  it("stores kb_source on the conversation (always SpectrumERP-new); every turn runs on that KB", async () => {
     const seen: string[] = [];
     setRunner(
       new MockRunner(async (r) => {
@@ -345,47 +350,26 @@ describe("knowledge base per conversation (docs/plans/PLAN-kg-mcp-new.md)", () =
         return { ok: true, tokensIn: 1, tokensOut: 1, numTurns: 1, producedOutput: true };
       }),
     );
-    const oldChat = await createConversation(h.db, alice.id, "Old KB", "functional");
-    const newChat = await createConversation(h.db, alice.id, "New KB", "technical", "spectrumerp_new");
-    expect((await getOwnConversation(h.db, alice.id, oldChat.id))?.kbSource).toBe("spectrumerp");
-    expect((await getOwnConversation(h.db, alice.id, newChat.id))?.kbSource).toBe("spectrumerp_new");
-    expect((await listConversations(h.db, alice.id)).filter((c) => [oldChat.id, newChat.id].includes(c.id)).map((c) => [c.title, c.kbSource]).sort()).toEqual([
-      ["New KB", "spectrumerp_new"],
-      ["Old KB", "spectrumerp"],
-    ]);
-    await ask(alice, newChat.id, "first");
-    await ask(alice, newChat.id, "second");
-    await ask(alice, oldChat.id, "third");
-    expect(seen).toEqual(["spectrumerp_new", "spectrumerp_new", "spectrumerp"]);
-    expect((await getOwnConversation(h.db, alice.id, newChat.id))?.kbSource).toBe("spectrumerp_new");
+    const chat = await createConversation(h.db, alice.id, "New KB", "technical");
+    expect((await getOwnConversation(h.db, alice.id, chat.id))?.kbSource).toBe("spectrumerp_new");
+    expect((await listConversations(h.db, alice.id)).filter((c) => c.id === chat.id).map((c) => [c.title, c.kbSource])).toEqual([["New KB", "spectrumerp_new"]]);
+    await ask(alice, chat.id, "first");
+    await ask(alice, chat.id, "second");
+    expect(seen).toEqual(["spectrumerp_new", "spectrumerp_new"]);
   });
 
-  it("send: kbSource only applies to a new conversation and is ignored for an existing one", async () => {
+  it("send: a new conversation always starts on SpectrumERP-new and keeps it on follow-ups", async () => {
     await signIn(dave);
-    const first = await send({ text: "start on the old KB" });
+    const first = await send({ text: "start a chat" });
     expect(first.status).toBe(200);
-    expect(first.data.conversation.kbSource).toBe("spectrumerp");
-    const again = await send({ conversationId: first.data.conversation.id, text: "follow-up", kbSource: "spectrumerp_new" });
+    expect(first.data.conversation.kbSource).toBe("spectrumerp_new");
+    const again = await send({ conversationId: first.data.conversation.id, text: "follow-up" });
     expect(again.status).toBe(200);
-    expect(again.data.conversation.kbSource).toBe("spectrumerp");
-    expect((await getOwnConversation(h.db, dave.id, first.data.conversation.id))?.kbSource).toBe("spectrumerp");
-    expect((await send({ text: "x", kbSource: "bogus" })).status).toBe(400);
+    expect(again.data.conversation.kbSource).toBe("spectrumerp_new");
+    expect((await getOwnConversation(h.db, dave.id, first.data.conversation.id))?.kbSource).toBe("spectrumerp_new");
   });
 
-  it("refuses SpectrumERP-new to an unapproved user (403 kb_forbidden) before saving anything", async () => {
-    await signIn(carol);
-    const before = (await listConversations(h.db, carol.id)).length;
-    const r = await send({ text: "hello new KB", kbSource: "spectrumerp_new" });
-    expect(r.status).toBe(403);
-    expect(r.data).toMatchObject({ code: "kb_forbidden" });
-    expect(typeof r.data.error).toBe("string");
-    expect((await listConversations(h.db, carol.id)).length).toBe(before);
-    expect(await questionsToday(h.db, carol.id)).toBe(0);
-    // the same user can still use the default KB
-    expect((await send({ text: "hello old KB" })).status).toBe(200);
-  });
-
-  it("allows an approved user and an admin; records the KB in the chat_prompt event", async () => {
+  it("a regular user and an admin both use SpectrumERP-new; records the KB in the chat_prompt event", async () => {
     const seen: string[] = [];
     setRunner(
       new MockRunner(async (r) => {
@@ -395,83 +379,69 @@ describe("knowledge base per conversation (docs/plans/PLAN-kg-mcp-new.md)", () =
       }),
     );
     await signIn(dave);
-    const a = await send({ text: "approved user on new KB", kbSource: "spectrumerp_new", role: "technical" });
+    const a = await send({ text: "regular user on the KB", role: "technical" });
     expect(a.status).toBe(200);
-    expect(a.data.conversation).toMatchObject({ kbSource: "spectrumerp_new", roleUsed: "functional" }); // approved non-admins keep their admin-set role (D18)
+    expect(a.data.conversation).toMatchObject({ kbSource: "spectrumerp_new", roleUsed: "functional" }); // non-admins keep their admin-set role (D18)
     await signIn(admin, "admin");
-    const b = await send({ text: "admin on new KB", kbSource: "spectrumerp_new", role: "product" });
+    const b = await send({ text: "admin on the KB", role: "product" });
     expect(b.status).toBe(200);
     expect(b.data.conversation).toMatchObject({ kbSource: "spectrumerp_new", roleUsed: "product" });
     expect(seen).toEqual(["spectrumerp_new/functional", "spectrumerp_new/product"]);
     const prompts = await h.db.select().from(activityLog).where(eq(activityLog.action, "chat_prompt"));
-    expect(prompts.map((p) => p.details).filter((d) => (d as { text?: string }).text === "admin on new KB")[0]).toMatchObject({ kbSource: "spectrumerp_new", newConversation: true });
+    expect(prompts.map((p) => p.details).filter((d) => (d as { text?: string }).text === "admin on the KB")[0]).toMatchObject({ kbSource: "spectrumerp_new", newConversation: true });
   });
 
-  it("refuses SpectrumERP-new for everyone while the server is not configured (D19)", async () => {
+  it("refuses a new chat for everyone while the server is not configured: 403 kb_read_only unconfigured (D19)", async () => {
     delete process.env.KG_NEW_MCP_TOKEN_FUNCTIONAL;
     await signIn(admin, "admin");
-    const r = await send({ text: "admin, new KB, not configured", kbSource: "spectrumerp_new" });
+    const before = (await listConversations(h.db, admin.id)).length;
+    const r = await send({ text: "admin, KB not configured" });
     expect(r.status).toBe(403);
-    expect(r.data.code).toBe("kb_forbidden");
+    expect(r.data).toMatchObject({ code: "kb_read_only", reason: "unconfigured" });
+    expect((await listConversations(h.db, admin.id)).length).toBe(before); // nothing saved
   });
 
-  it("a user whose access was revoked keeps the chat visible but read-only: send and retry give 403 kb_read_only (D17)", async () => {
+  it("an existing chat becomes read-only while the server is not configured: send and retry give 403 kb_read_only (D17, D19)", async () => {
     setRunner(new MockRunner(async () => ({ ok: false, errorCode: "kb_unavailable", tokensIn: 0, tokensOut: 0, numTurns: 0, producedOutput: false })));
-    await setCanUseKgNew(h.db, dave.id, true);
     await signIn(dave);
-    const started = await send({ text: "will fail", kbSource: "spectrumerp_new" });
+    const started = await send({ text: "will fail" });
     expect(started.status).toBe(200);
     const convId: string = started.data.conversation.id;
     const failedId: number = started.data.assistantMessageId;
     expect(await msg(failedId)).toMatchObject({ status: "error", errorCode: "kb_unavailable" });
     expect((await getConversation(convId)).data.conversation).toMatchObject({ kbSource: "spectrumerp_new", readOnly: null });
+    expect(await kbReadOnly(h.db, (await getOwnConversation(h.db, dave.id, convId))!)).toBeNull();
 
-    await setCanUseKgNew(h.db, dave.id, false);
+    delete process.env.KG_NEW_MCP_URL;
     const messagesBefore = await countMessages(convId);
     const conv = await getConversation(convId);
     expect(conv.status).toBe(200); // still visible
-    expect(conv.data.conversation).toMatchObject({ kbSource: "spectrumerp_new", readOnly: "revoked" });
+    expect(conv.data.conversation.readOnly).toBe("unconfigured");
     expect((await listConversations(h.db, dave.id)).map((c) => c.id)).toContain(convId);
-    expect(await kbReadOnly(h.db, (await getOwnConversation(h.db, dave.id, convId))!, false)).toBe("revoked");
+    expect(await kbReadOnly(h.db, (await getOwnConversation(h.db, dave.id, convId))!)).toBe("unconfigured");
 
-    const s = await send({ conversationId: convId, text: "may I still ask?" });
+    const s = await send({ conversationId: convId, text: "and now?" });
     expect(s.status).toBe(403);
-    expect(s.data).toMatchObject({ code: "kb_read_only", reason: "revoked", error: "You no longer have access to SpectrumERP-new." });
+    expect(s.data).toMatchObject({ code: "kb_read_only", reason: "unconfigured", error: "SpectrumERP-new is not available right now." });
     const r = await retry(failedId);
     expect(r.status).toBe(403);
-    expect(r.data).toMatchObject({ code: "kb_read_only", reason: "revoked", error: "You no longer have access to SpectrumERP-new." });
+    expect(r.data).toMatchObject({ code: "kb_read_only", reason: "unconfigured" });
     expect(await countMessages(convId)).toBe(messagesBefore); // nothing inserted
 
-    // chats on the old KB are unaffected
-    expect((await send({ text: "old KB still works" })).status).toBe(200);
-
-    // access restored: the chat can be continued again (retry works on the failed answer)
-    await setCanUseKgNew(h.db, dave.id, true);
+    // configured again: the chat can be continued (retry works on the failed answer)
+    process.env.KG_NEW_MCP_URL = "https://new.example/mcp-new";
     expect((await getConversation(convId)).data.conversation.readOnly).toBeNull();
     setRunner(new MockRunner());
     const again = await retry(failedId);
     expect(again.status).toBe(200);
     await (getLiveRun(again.data.assistantMessageId) as unknown as { done: Promise<void> }).done;
-
-    // new server no longer configured: read-only for everyone, with the other message
-    delete process.env.KG_NEW_MCP_URL;
-    const gone = await send({ conversationId: convId, text: "and now?" });
-    expect(gone.status).toBe(403);
-    expect(gone.data).toMatchObject({ code: "kb_read_only", reason: "unconfigured", error: "SpectrumERP-new is not available right now." });
-    expect((await getConversation(convId)).data.conversation.readOnly).toBe("unconfigured");
   });
 
-  it("admin list filters by KB and shows each chat's KB (D10)", async () => {
+  it("admin list shows each chat's KB (D10)", async () => {
     const all = await adminListChats(h.db, {});
-    const newOnes = await adminListChats(h.db, { kb: "spectrumerp_new" });
-    const oldOnes = await adminListChats(h.db, { kb: "spectrumerp" });
-    expect(newOnes.length).toBeGreaterThan(0);
-    expect(oldOnes.length).toBeGreaterThan(0);
-    expect(newOnes.every((r) => r.kbSource === "spectrumerp_new")).toBe(true);
-    expect(oldOnes.every((r) => r.kbSource === "spectrumerp")).toBe(true);
-    expect(newOnes.map((r) => r.id).filter((id) => oldOnes.some((o) => o.id === id))).toEqual([]);
-    expect(newOnes.length + oldOnes.length).toBe(all.length);
-    expect(newOnes.map((r) => r.username)).toContain("dave");
+    expect(all.length).toBeGreaterThan(0);
+    expect(all.every((r) => r.kbSource === "spectrumerp_new")).toBe(true);
+    expect(all.map((r) => r.username)).toContain("dave");
   });
 
   describe("intent classifier in the chat path (docs/INTENT-CLASSIFIER.md)", () => {
@@ -488,7 +458,6 @@ describe("knowledge base per conversation (docs/plans/PLAN-kg-mcp-new.md)", () =
 
     beforeAll(async () => {
       erin = await mkUser("erin");
-      await setCanUseKgNew(h.db, erin.id, true);
     });
     beforeEach(async () => {
       for (const k of ["CLASSIFIER_ENABLED", "CLASSIFIER_MODE", "CLASSIFIER_API_KEY"]) delete process.env[k]; // the local .env must not decide
@@ -626,7 +595,7 @@ describe("knowledge base per conversation (docs/plans/PLAN-kg-mcp-new.md)", () =
 
     it("passes the token role, admin flag and the previous 2 user questions (not the current one, not answers)", async () => {
       on("shadow");
-      const first = await send({ text: "q1", kbSource: "spectrumerp_new" });
+      const first = await send({ text: "q1" });
       const cid: string = first.data.conversation.id;
       await send({ conversationId: cid, text: "q2" });
       await send({ conversationId: cid, text: "q3" });
@@ -639,13 +608,11 @@ describe("knowledge base per conversation (docs/plans/PLAN-kg-mcp-new.md)", () =
       expect(inputs[3]).toMatchObject({ latestQuestion: "q4", previousQuestions: ["q2", "q3"] });
     });
 
-    it("the old SpectrumERP KB takes its check role from the answer role; a technical new-KB conversation gets the technical role", async () => {
+    it("a functional conversation gets the functional check role; a technical one gets the technical role", async () => {
       on("shadow");
-      await send({ text: "old kb question" });
-      await send({ text: "new kb question", kbSource: "spectrumerp_new" });
+      await send({ text: "kb question" });
       const inputs = intent.classify.mock.calls.map((c) => c[0] as IntentInput);
       expect(inputs[0]).toMatchObject({ tokenRole: "functional", isAdmin: false });
-      expect(inputs[1]).toMatchObject({ tokenRole: "functional", isAdmin: false });
       const tech = await createConversation(h.db, erin.id, "tech", "technical", "spectrumerp_new");
       await ask(erin, tech.id, "technical question");
       expect(intent.classify.mock.calls.at(-1)![0]).toMatchObject({ tokenRole: "technical", isAdmin: false });
@@ -654,7 +621,7 @@ describe("knowledge base per conversation (docs/plans/PLAN-kg-mcp-new.md)", () =
     it("an admin on the functional token is passed as isAdmin (so the classifier uses the common check set)", async () => {
       on("shadow");
       await signIn(admin, "admin");
-      const r = await send({ text: "which table holds GRN lines?", kbSource: "spectrumerp_new", role: "functional" });
+      const r = await send({ text: "which table holds GRN lines?", role: "functional" });
       expect(r.status).toBe(200);
       expect(intent.classify).toHaveBeenCalledTimes(1);
       expect(intent.classify.mock.calls[0][0]).toMatchObject({ tokenRole: "functional", isAdmin: true, latestQuestion: "which table holds GRN lines?" });
@@ -686,7 +653,7 @@ describe("knowledge base per conversation (docs/plans/PLAN-kg-mcp-new.md)", () =
       on("shadow");
       await signIn(admin, "admin");
       setRunner(new MockRunner(async () => ({ ok: false, errorCode: "error", tokensIn: 0, tokensOut: 0, numTurns: 0, producedOutput: false })));
-      const r = await send({ text: "admin question", kbSource: "spectrumerp_new", role: "functional" });
+      const r = await send({ text: "admin question", role: "functional" });
       setRunner(new MockRunner());
       const again = await retry(r.data.assistantMessageId);
       await (getLiveRun(again.data.assistantMessageId) as unknown as { done: Promise<void> }).done;

@@ -103,7 +103,7 @@ feedback is stored for admins (**Admin → All chats**).
 
 ```
 CHAT_ENABLED=true
-KG_MCP_URL=...              KG_MCP_TOKEN=...             # SpectrumERP
+KG_NEW_MCP_URL=...          KG_NEW_MCP_TOKEN_*=...       # SpectrumERP-new
 KG_NEW_MCP_URL=...          KG_NEW_MCP_TOKEN_TECHNICAL=...  KG_NEW_MCP_TOKEN_FUNCTIONAL=...  KG_NEW_MCP_TOKEN_CUSTOMER=...   # optional SpectrumERP-new (customer token: optional, for the `customer` role)
 ANTHROPIC_API_KEY=...       # or CLAUDE_CODE_OAUTH_TOKEN
 ```
@@ -159,7 +159,7 @@ and recall per check.
 **What it does.** **Admin → Knowledge graph** lets admins search the graph, open nodes, follow relationships, view the
 schema and read linked code.
 
-**Turn it on.** Uses the same `KG_MCP_URL` / `KG_NEW_MCP_*` settings as the chat.
+**Turn it on.** Uses the same `KG_NEW_MCP_*` settings as the chat.
 
 **Code.** `components/admin/graph/`, `lib/kg/`, `app/api/admin/graph/`.
 

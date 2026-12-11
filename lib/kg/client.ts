@@ -7,19 +7,17 @@ export class KgClientError extends Error {
   constructor(public code: KgErrorCode, message: string) { super(message); }
 }
 
-/** Which MCP server a call goes to: "old" = spectrum-kg, "new" = SpectrumERP-new (technical token), or an explicit target. */
+/** Which MCP server a call goes to: "new" = SpectrumERP-new (technical token), or an explicit target. */
 export interface KgTarget { url: string; token: string; /** Open an MCP session (initialize) before tools/call. The new server requires it. */ handshake?: boolean }
-export const kgGraphName = (value: string | null | undefined): KgGraphName => (value === "new" ? "new" : "old");
 
 /** Server-side only: reads the MCP credentials. Null when the graph is not configured. */
-export function kgTarget(graph: KgGraphName | KgTarget = "old"): KgTarget | null {
+export function kgTarget(graph: KgGraphName | KgTarget = "new"): KgTarget | null {
   if (typeof graph === "object") return graph.url ? graph : null;
   const cfg = chatConfig();
-  if (graph === "new") return cfg.kgNewMcpUrl && cfg.kgNewMcpTokenTechnical ? { url: cfg.kgNewMcpUrl, token: cfg.kgNewMcpTokenTechnical, handshake: true } : null;
-  return cfg.kgMcpUrl ? { url: cfg.kgMcpUrl, token: cfg.kgMcpToken } : null;
+  return cfg.kgNewMcpUrl && cfg.kgNewMcpTokenTechnical ? { url: cfg.kgNewMcpUrl, token: cfg.kgNewMcpTokenTechnical, handshake: true } : null;
 }
 
-export const kgConfigured = (graph: KgGraphName = "old") => kgTarget(graph) !== null;
+export const kgConfigured = (graph: KgGraphName = "new") => kgTarget(graph) !== null;
 
 // Read-only tools the explorer may call on the new server. log_qa writes the server's activity log: never sent.
 const NEW_TOOLS = new Set(["describe_graph", "search", "get_nodes", "expand", "run_cypher", "read_code"]);
@@ -62,7 +60,7 @@ function openSession(target: KgTarget, signal: AbortSignal, fresh: boolean): Pro
  */
 export async function callTool<T = Record<string, unknown>>(name: string, args: Record<string, unknown> = {}, options: { timeoutMs?: number; graph?: KgGraphName | KgTarget; raw?: boolean } = {}): Promise<T> {
   if (name === "log_qa") throw new KgClientError("bad_request", "log_qa is not available to the explorer");
-  const target = kgTarget(options.graph ?? "old");
+  const target = kgTarget(options.graph ?? "new");
   if (!target) throw new KgClientError("kg_unconfigured", "Knowledge graph is not configured");
   if (target.handshake && !NEW_TOOLS.has(name)) throw new KgClientError("bad_request", "Tool not allowed");
   const controller = new AbortController();

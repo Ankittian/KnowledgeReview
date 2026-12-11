@@ -121,7 +121,7 @@ export function SchemaView({
                   opacity={dim ? 0.1 : on ? 1 : 0.45}
                 />
                 {(on || (showAllLabels && !dim)) && (
-                  <text x={l.lx} y={l.ly} textAnchor="middle" dy="0.35em" paintOrder="stroke" strokeWidth={4} className="fill-foreground stroke-card text-[11px] font-medium">
+                  <text x={l.lx} y={l.ly} textAnchor="middle" dy="0.35em" paintOrder="stroke" strokeWidth={4} className="fill-foreground stroke-card text-xs font-medium">
                     {l.rel.type}
                     {l.rel.count != null ? ` · ${l.rel.count.toLocaleString()}` : ""}
                   </text>
@@ -147,7 +147,7 @@ export function SchemaView({
                 <rect width={NODE_W} height={NODE_H} rx={9} className={active ? "fill-card stroke-primary" : "fill-card stroke-border"} strokeWidth={active ? 2 : 1} />
                 <rect width={6} height={NODE_H} rx={3} fill={color} />
                 <text x={16} y={NODE_H / 2} dy="0.35em" className="fill-foreground text-[13px] font-medium">{truncate(b.label, 18)}</text>
-                <text x={NODE_W - 10} y={NODE_H / 2} dy="0.35em" textAnchor="end" className="fill-muted-foreground text-[11px] tabular-nums">{b.count.toLocaleString()}</text>
+                <text x={NODE_W - 10} y={NODE_H / 2} dy="0.35em" textAnchor="end" className="fill-muted-foreground text-xs tabular-nums">{b.count.toLocaleString()}</text>
               </g>
             );
           })}

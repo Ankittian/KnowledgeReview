@@ -129,7 +129,7 @@ refusal and `chat_messages.blocked_category`, and the question counts toward the
 
 ## 4. Configuration
 
-See `.env.example` (section "Knowledge Assistant"). Required: `KG_MCP_URL`, `KG_MCP_TOKEN`, and Claude credentials:
+See `.env.example` (section "Knowledge Assistant"). Required: `KG_NEW_MCP_URL`, `KG_NEW_MCP_TOKEN_TECHNICAL`, `KG_NEW_MCP_TOKEN_FUNCTIONAL`, and Claude credentials:
 `ANTHROPIC_API_KEY`, or `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`), or an existing `claude login` of the
 user running the app. `CLAUDE_RUNNER=mock` gives canned answers without Claude (UI work, tests).
 

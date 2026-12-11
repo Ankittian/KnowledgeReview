@@ -1,12 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Columns2, Loader2, Orbit, Search, Share2, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { KgEdge, KgGraphName, KgNode, KgOverview } from "@/lib/kg/types";
-import { FALLBACK_COLOR, GRAPH_LABEL, GraphContext, labelColors, useKgGet } from "./api";
+import { FALLBACK_COLOR, GraphContext, labelColors, useKgGet } from "./api";
 import { ExploreView, type ExploreHandle } from "./ExploreView";
 import { NodeDrawer, type DrawerTarget } from "./NodeDrawer";
 import { RelationshipView, type RelSelection } from "./RelationshipView";
@@ -20,22 +19,18 @@ const VIEWS: { key: View; label: string; icon: typeof Share2; hint: string }[] =
 ];
 
 /**
- * Admin knowledge-graph explorer: graph switcher, toolbar, one of three views, and a details drawer.
- * `graph` comes from `?graph=new` (D12); the explorer remounts when it changes, so selection and expanded nodes reset.
+ * Admin knowledge-graph explorer: toolbar, one of three views, and a details drawer.
  */
-export function GraphExplorer({ graph = "old", newAvailable = false }: { graph?: KgGraphName; newAvailable?: boolean }) {
+export function GraphExplorer({ graph = "new" }: { graph?: KgGraphName }) {
   return (
     <GraphContext.Provider value={graph}>
-      <Explorer key={graph} graph={graph} newAvailable={newAvailable} />
+      <Explorer key={graph} graph={graph} />
     </GraphContext.Provider>
   );
 }
 
-function Explorer({ graph, newAvailable }: { graph: KgGraphName; newAvailable: boolean }) {
+function Explorer({ graph }: { graph: KgGraphName }) {
   const kgGet = useKgGet();
-  const router = useRouter();
-  const [switching, startSwitch] = useTransition();
-  const switchTo = (g: KgGraphName) => startSwitch(() => router.replace(g === "new" ? "/admin/graph" : "/admin/graph?graph=old", { scroll: false }));
   const [overview, setOverview] = useState<KgOverview | null>(null);
   const [view, setView] = useState<View>("schema");
   const [rel, setRel] = useState<RelSelection>({});
@@ -93,27 +88,6 @@ function Explorer({ graph, newAvailable }: { graph: KgGraphName; newAvailable: b
     <div data-fullbleed className="flex h-[calc(100dvh-17rem)] min-h-[520px] flex-col overflow-hidden rounded-xl bg-card shadow-card ring-1 ring-foreground/[0.07]">
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
-        <div role="tablist" aria-label="Knowledge graph" className="flex rounded-lg bg-muted p-0.5">
-          {(["old", "new"] as const).map((g) => {
-            const unavailable = g === "new" && !newAvailable && graph !== "new";
-            return (
-              <button
-                key={g}
-                role="tab"
-                aria-selected={graph === g}
-                disabled={unavailable}
-                title={unavailable ? "SpectrumERP-new is not configured" : undefined}
-                onClick={() => graph !== g && switchTo(g)}
-                className={cn(
-                  "rounded-md px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-                  graph === g ? "bg-card text-foreground shadow-sm" : "text-muted-foreground enabled:hover:text-foreground",
-                )}
-              >
-                {GRAPH_LABEL[g]}
-              </button>
-            );
-          })}
-        </div>
         <div role="tablist" aria-label="Graph view" className="flex rounded-lg bg-muted p-0.5">
           {VIEWS.map((v) => (
             <button
@@ -134,7 +108,7 @@ function Explorer({ graph, newAvailable }: { graph: KgGraphName; newAvailable: b
         </div>
         <SearchBox colors={colors} onPick={pickSearchHit} />
         <div className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
-          {(busy > 0 || switching) && <Loader2 className="size-4 animate-spin" />}
+          {busy > 0 && <Loader2 className="size-4 animate-spin" />}
           {overview && <span className="hidden sm:inline">{overview.labels.length} types · {new Set(overview.relationships.map((r) => r.type)).size} relationships · {overview.totalNodes.toLocaleString()} nodes</span>}
         </div>
       </div>
@@ -275,9 +249,9 @@ ${n.name}`}
                 <span className="size-2 shrink-0 rounded-full" style={{ background: colors.get(n.label) ?? FALLBACK_COLOR }} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-medium">{[parentName(n.name), shortName(n.name)].filter(Boolean).join(".")}</span>
-                  {n.summary && <span className="block truncate text-[11px] text-muted-foreground">{n.summary}</span>}
+                  {n.summary && <span className="block truncate text-xs text-muted-foreground">{n.summary}</span>}
                 </span>
-                <span className="shrink-0 text-[10px] text-muted-foreground">{n.label}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">{n.label}</span>
               </button>
             </li>
           ))}

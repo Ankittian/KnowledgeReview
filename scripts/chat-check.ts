@@ -5,10 +5,10 @@
  *   3. time to first text, total time and the tool calls (which tools, how often) are printed, so the numbers can be
  *      recorded in docs/CHAT-HARNESS.md §6 (D23).
  * Uses the same `kbServer(...)` config as the app, so it also proves the role -> token mapping, the per-server tool
- * allow-list and (for --kb new) that `log_qa` is blocked. No database needed. Every run costs Claude usage.
+ * allow-list and that `log_qa` is blocked. No database needed. Every run costs Claude usage.
  *
- *   npm run chat:check -- [question] [--kb spectrumerp|new] [--role technical|functional|product] [--skip-injection]
- *   npm run chat:check -- --kb new --role technical     (D23: record the numbers, then set CHAT_NEW_*)
+ *   npm run chat:check -- [question] [--role technical|functional|product] [--skip-injection]
+ *   npm run chat:check -- --role technical     (D23: record the numbers, then set CHAT_NEW_*)
  *   npm run chat:check -- --help
  */
 import "./_env";
@@ -17,8 +17,7 @@ import { classifyIntent, intentConfig, intentEnabled, type IntentResult } from "
 import { toolPrefixFor } from "@/lib/chat/policy";
 import { AgentSdkRunner, type RunnerEvent } from "@/lib/chat/runner";
 
-const USAGE = `Usage: npm run chat:check -- [question] [--kb spectrumerp|new] [--role technical|functional|product] [--skip-injection] [--skip-classifier]
-  --kb    knowledge base to check (default spectrumerp; "new" = SpectrumERP-new, needs the KG_NEW_* variables)
+const USAGE = `Usage: npm run chat:check -- [question] [--role technical|functional|product] [--skip-injection] [--skip-classifier]
   --role  answer role (default functional; product uses the technical token on the new server)
   --skip-injection  only run the KB question (no prompt-injection probe)
   --skip-classifier skip the intent classifier probe (it only runs when CLASSIFIER_ENABLED=true and CLASSIFIER_API_KEY is set)`;
@@ -35,19 +34,17 @@ const fail = (msg: string): never => {
   process.exit(2);
 };
 
-const kbArg = opt("--kb") ?? "spectrumerp";
-if (kbArg !== "spectrumerp" && kbArg !== "new") fail(`Unknown --kb "${kbArg}".`);
-const kbSource: KbSource = kbArg === "new" ? "spectrumerp_new" : "spectrumerp";
+const kbSource: KbSource = "spectrumerp_new";
 const roleArg = opt("--role") ?? "functional";
 if (!(ANSWER_ROLES as readonly string[]).includes(roleArg)) fail(`Unknown --role "${roleArg}".`);
 const role = roleArg as AnswerRole;
 const question =
-  args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--role" && args[i - 1] !== "--kb") ??
+  args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--role") ??
   "How many forms are in the knowledge graph, and what modules do they belong to? Keep it short.";
 
 const cfg = chatConfig();
 const kb = kbServer(kbSource, role, cfg);
-if (!kb.configured) fail(kbSource === "spectrumerp_new" ? "SpectrumERP-new is not configured: set KG_NEW_MCP_URL, KG_NEW_MCP_TOKEN_TECHNICAL and KG_NEW_MCP_TOKEN_FUNCTIONAL." : "KG_MCP_URL is not configured.");
+if (!kb.configured) fail("SpectrumERP-new is not configured: set KG_NEW_MCP_URL, KG_NEW_MCP_TOKEN_TECHNICAL and KG_NEW_MCP_TOKEN_FUNCTIONAL.");
 const prefix = toolPrefixFor(kbSource);
 console.log(`KB: ${KB_LABELS[kbSource]} (server ${kb.serverName}${kb.tokenRole ? `, ${kb.tokenRole} token` : ""}), role ${role}, timeout ${kb.timeoutMs / 1000}s, max turns ${kb.maxTurns}`);
 

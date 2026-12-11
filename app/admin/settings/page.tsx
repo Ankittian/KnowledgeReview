@@ -12,6 +12,7 @@ import { AnnouncementForm } from "@/components/admin/AnnouncementForm";
 import { MailSettingsSection } from "@/components/admin/MailSettingsSection";
 import { requireRole } from "@/lib/auth/session";
 import { DAILY_LIMIT_MAX, DAILY_LIMIT_MIN, getAnnouncement, getDailyCardLimit } from "@/lib/settings";
+import { ActionForm, PendingButton } from "@/components/common/ActionForm";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -68,18 +69,18 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             Each sign-in gets a new random set of cards. This is the most cards an employee is shown in one day, across all their sign-ins. It applies right away; cards
             already answered today count toward it.
           </CardHead>
-          <form action={saveDailyCardLimit} className="mt-5 flex items-end gap-2 border-t pt-4">
+          <ActionForm action={saveDailyCardLimit} success="Daily limit saved." className="mt-5 flex items-end gap-2 border-t pt-4">
             <div className="grid gap-1.5">
               <Label htmlFor="dailyLimit">Cards per day</Label>
               <Input id="dailyLimit" name="dailyLimit" type="number" min={DAILY_LIMIT_MIN} max={DAILY_LIMIT_MAX} defaultValue={dailyLimit} className="w-28 tabular-nums" required />
             </div>
-            <button className={buttonVariants()} data-testid="save-daily-limit">
+            <PendingButton className={buttonVariants()} data-testid="save-daily-limit">
               Save
-            </button>
+            </PendingButton>
             <span className="mb-2 ml-auto text-xs text-muted-foreground tabular-nums">
               {DAILY_LIMIT_MIN}–{DAILY_LIMIT_MAX}
             </span>
-          </form>
+          </ActionForm>
         </StaggerItem>
 
         <StaggerItem className={cn(surface, "flex flex-col p-5")}>

@@ -1,8 +1,7 @@
 import { chatCaller } from "@/lib/chat/http";
 import { json } from "@/lib/request";
-import { KgClientError, kgGraphName } from "./client";
-import * as oldGraph from "./graph";
-import * as newGraph from "./graph-new";
+import { KgClientError } from "./client";
+import * as graph from "./graph-new";
 
 type Endpoint = "overview" | "search" | "nodes" | "node" | "expand" | "edges" | "edge" | "paths" | "code";
 const bad = (message: string): never => { throw new KgClientError("bad_request", message); };
@@ -20,8 +19,6 @@ export async function graphRoute(req: Request, endpoint: Endpoint): Promise<Resp
   if (!caller.isAdmin) return json({ error: "Forbidden", code: "forbidden" }, 403);
   try {
     const p = new URL(req.url).searchParams;
-    // `graph=new` reads SpectrumERP-new; anything else or nothing reads the old graph (D12).
-    const isNew = kgGraphName(p.get("graph")) === "new", graph = isNew ? newGraph : oldGraph;
     let result: unknown;
     switch (endpoint) {
       case "overview": result = await graph.overview(); break;
@@ -40,7 +37,7 @@ export async function graphRoute(req: Request, endpoint: Endpoint): Promise<Resp
         const exclude = p.get("excludeDerived") ?? "0"; if (exclude !== "0" && exclude !== "1") bad("Invalid excludeDerived");
         result = await graph.paths(required(p, "from"), required(p, "to"), integer(p, "maxHops", 6), integer(p, "k", 3), exclude === "1"); break;
       }
-      case "code": if (!isNew) bad("Code is only available for graph=new"); result = await newGraph.code(required(p, "id"), p.has("start") ? integer(p, "start", 1) : undefined); break;
+      case "code": result = await graph.code(required(p, "id"), p.has("start") ? integer(p, "start", 1) : undefined); break;
     }
     return json(result);
   } catch (error) {

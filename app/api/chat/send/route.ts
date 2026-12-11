@@ -4,18 +4,17 @@ import { getDb } from "@/db/client";
 import { conversations } from "@/db/schema";
 import { logEvent } from "@/lib/events";
 import { json } from "@/lib/request";
-import { ANSWER_ROLES, chatConfig, DEFAULT_KB_SOURCE, KB_SOURCES } from "@/lib/chat/config";
-import { chatCaller, kbForbidden, kbReadOnlyResponse, readJson, type ChatCaller } from "@/lib/chat/http";
+import { ANSWER_ROLES, chatConfig, DEFAULT_KB_SOURCE, kgNewConfigured, kgNewCustomerConfigured } from "@/lib/chat/config";
+import { chatCaller, kbReadOnlyResponse, readJson, type ChatCaller } from "@/lib/chat/http";
 import { hasActiveRunForConversation, releaseUser, reserveUser, startAnswer } from "@/lib/chat/live";
 import { titleFrom } from "@/lib/chat/prompts";
-import { canUseKgNew, createConversation, getAnswerRole, getOwnConversation, insertMessage, kbReadOnly, questionsToday, type Conversation } from "@/lib/chat/service";
+import { createConversation, getAnswerRole, getOwnConversation, insertMessage, kbReadOnly, questionsToday, type Conversation } from "@/lib/chat/service";
 
 const bodySchema = z.object({
   conversationId: z.uuid().optional().nullable(),
   /** Admins only, and only when starting a new conversation (REQ-CHAT-05). */
   role: z.enum(ANSWER_ROLES).optional().nullable(),
   /** Knowledge base for a NEW conversation only; ignored for an existing one (D1, D18). Default SpectrumERP. */
-  kbSource: z.enum(KB_SOURCES).optional().nullable(),
   text: z.string(),
 });
 
@@ -35,15 +34,15 @@ export async function POST(req: Request) {
   const db = await getDb();
   const { user } = caller.session;
 
-  // KB permission is checked before anything is reserved or saved (D2, D17, D19).
+  // KB availability is checked before anything is reserved or saved.
   let existing: Conversation | null = null;
   if (parsed.data.conversationId) {
     existing = await getOwnConversation(db, user.id, parsed.data.conversationId);
     if (!existing) return json({ error: "Conversation not found" }, 404);
-    const readOnly = await kbReadOnly(db, existing, caller.isAdmin);
+    const readOnly = await kbReadOnly(db, existing);
     if (readOnly) return kbReadOnlyResponse(readOnly);
-  } else if ((caller.isCustomer || parsed.data.kbSource === "spectrumerp_new") && !(await canUseKgNew(db, user.id, caller.isAdmin))) {
-    return kbForbidden();
+  } else if (!(caller.isCustomer ? kgNewCustomerConfigured() : kgNewConfigured())) {
+    return kbReadOnlyResponse("unconfigured");
   }
 
   // One answer at a time per user keeps the shared queue fair.
@@ -68,12 +67,9 @@ async function send(db: Awaited<ReturnType<typeof getDb>>, caller: ChatCaller, d
     conv = existing;
     if (hasActiveRunForConversation(conv.id)) return json({ error: "An answer is still being written in this chat." }, 409);
   } else {
-    // General users always get their assigned role; admins pick one per conversation (REQ-ROLE-04). The KB is chosen
-    // by admins and approved users alike (D18) and fixed for the conversation (D1).
+    // General users always get their assigned role; admins pick one per conversation (REQ-ROLE-04). There is one KB.
     const role = caller.isAdmin ? (data.role ?? (await getAnswerRole(db, user.id))) : await getAnswerRole(db, user.id);
-    // Customers are always on the new KB, whatever the client asked for.
-    const kbSource = caller.isCustomer ? "spectrumerp_new" : (data.kbSource ?? DEFAULT_KB_SOURCE);
-    conv = await createConversation(db, user.id, titleFrom(text), role, kbSource, caller.isCustomer);
+    conv = await createConversation(db, user.id, titleFrom(text), role, DEFAULT_KB_SOURCE, caller.isCustomer);
   }
 
   const question = await insertMessage(db, { conversationId: conv.id, sender: "user", content: text });

@@ -96,7 +96,7 @@ export function FeedbackSheet({ open, originalText, onCancel, onSubmit }: Props)
                         />
                       )}
                       <span className={cn("block text-sm font-medium", on && "text-primary")}>{c.label}</span>
-                      <span className="mt-0.5 block text-[11px] leading-tight text-muted-foreground">{c.hint}</span>
+                      <span className="mt-0.5 block text-xs leading-tight text-muted-foreground">{c.hint}</span>
                     </button>
                   );
                 })}
