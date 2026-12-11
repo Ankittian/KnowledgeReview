@@ -16,9 +16,17 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { SidebarMenu, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
+import { SidebarGroupAction, SidebarMenu, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 
 /** The signed-in user's chats, shared by the sidebar (which lists them) and the chat page (which adds to them). */
 interface ChatListState {
@@ -185,6 +193,90 @@ export function SidebarChats({ search, showRole }: { search: string; showRole: b
               }}
             >
               Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
+const CLEAR_OPTIONS: { days: number | null; label: string }[] = [
+  { days: 30, label: "Older than 30 days" },
+  { days: 90, label: "Older than 90 days" },
+  { days: null, label: "All chats" },
+];
+
+/** "Delete old chats" menu for the Chats heading: removes chats not used for a while, or all of them. */
+export function ClearChatHistory() {
+  const { convs, setConvs, activeId } = useChatList();
+  const [pick, setPick] = useState<{ days: number | null; count: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const countOlder = (days: number | null) => {
+    if (days === null) return convs.length;
+    const cutoff = Date.now() - days * 86_400_000;
+    return convs.filter((c) => Date.parse(c.updatedAt) < cutoff).length;
+  };
+
+  async function clear() {
+    if (!pick) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/chat/conversations", {
+        method: "DELETE",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ olderThanDays: pick.days }),
+      });
+      if (res.status === 401) window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
+      const data = (await res.json().catch(() => ({}))) as { deleted?: string[]; error?: string };
+      if (!res.ok) throw new Error(data.error ?? `Request failed (${res.status})`);
+      const gone = new Set(data.deleted ?? []);
+      setConvs((cs) => cs.filter((c) => !gone.has(c.id)));
+      toast.success(gone.size === 1 ? "Deleted 1 chat." : `Deleted ${gone.size} chats.`);
+      setPick(null);
+      if (activeId && gone.has(activeId)) window.location.href = "/chat";
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't delete chats.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<SidebarGroupAction aria-label="Delete old chats" title="Delete old chats" />}>
+          <MoreHorizontal />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side="right" align="start" className="w-52">
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Delete chats</DropdownMenuLabel>
+            {CLEAR_OPTIONS.map((o) => {
+              const count = countOlder(o.days);
+              return (
+                <DropdownMenuItem key={o.label} variant="destructive" disabled={count === 0} onClick={() => setPick({ days: o.days, count })}>
+                  <Trash2 /> {o.label}
+                  <span className="ml-auto text-xs text-muted-foreground tabular-nums">{count}</span>
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <AlertDialog open={!!pick} onOpenChange={(o) => !o && !busy && setPick(null)}>
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{pick?.days ? `Delete chats older than ${pick.days} days?` : "Delete all chats?"}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pick?.count === 1 ? "1 chat" : `${pick?.count ?? 0} chats`} will be removed from your list. This can't be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" disabled={busy} onClick={() => void clear()}>
+              {busy ? "Deleting…" : "Delete"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

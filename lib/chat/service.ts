@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import { query, type DB } from "@/db/client";
 import { chatFeedback, chatMessages, chatToolCalls, conversations, roles, users } from "@/db/schema";
 import { DEFAULT_ANSWER_ROLE, DEFAULT_KB_SOURCE, kgNewConfigured, kgNewCustomerConfigured, type AnswerRole, type KbSource } from "./config";
@@ -114,6 +114,16 @@ export async function softDeleteConversation(db: DB, userId: string, id: string)
     .where(and(eq(conversations.id, id), eq(conversations.userId, userId), isNull(conversations.deletedAt)))
     .returning({ id: conversations.id });
   return r.length > 0;
+}
+
+/** Soft-delete all of a user's chats last used before `before` (all of them when null). Returns the ids deleted. */
+export async function softDeleteConversationsBefore(db: DB, userId: string, before: Date | null): Promise<string[]> {
+  const r = await db
+    .update(conversations)
+    .set({ deletedAt: new Date() })
+    .where(and(eq(conversations.userId, userId), isNull(conversations.deletedAt), before ? lt(conversations.updatedAt, before) : undefined))
+    .returning({ id: conversations.id });
+  return r.map((x) => x.id);
 }
 
 /** Messages of a conversation with the viewer's feedback. Caller must have checked access to the conversation. */
