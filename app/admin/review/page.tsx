@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { sql } from "drizzle-orm";
 import { Filter, ShieldCheck, TriangleAlert } from "lucide-react";
 import { getDb, query } from "@/db/client";
-import { SideTabs } from "@/components/admin/SideTabs";
+import { PageTabs } from "@/components/admin/PageTabs";
 import { SectionTitle } from "@/components/common/PageHeader";
 import { ITEM_TYPES, ItemsTab, type ItemType } from "@/components/admin/review/ItemsTab";
 import { OverviewTab } from "@/components/admin/review/OverviewTab";
@@ -34,7 +34,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   const [[{ n: open }], moduleNames] = await Promise.all([query<{ n: number }>(db, sql`SELECT count(*)::int AS n FROM card_feedback WHERE status = 'open'`), getModuleNames(db)]);
 
   return (
-    <SideTabs
+    <PageTabs
       title="Card Feedbacks"
       active={tab}
       items={[
@@ -80,6 +80,6 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
           </div>
         )}
       </div>
-    </SideTabs>
+    </PageTabs>
   );
 }

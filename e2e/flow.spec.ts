@@ -44,7 +44,7 @@ test("sign-up → approval → daily deck → feedback → traceable 'needs chan
   const admin = await adminCtx.newPage();
   await login(admin, ADMIN.username, ADMIN.password);
   await expect(admin).toHaveURL(/\/today/);
-  await admin.goto("/admin/users");
+  await admin.goto("/admin/people");
   const card = admin.getByTestId("pending-user").filter({ hasText: username });
   await card.getByTestId("approve").click();
   await expect(admin.getByTestId("pending-user").filter({ hasText: username })).toHaveCount(0);

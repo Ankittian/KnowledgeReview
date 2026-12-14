@@ -34,7 +34,7 @@ export const mainNav = (isCustomer: boolean) => (isCustomer ? MAIN_NAV.filter((i
 
 /** Admin + reviewer sections. `adminOnly` items are hidden from reviewers. */
 export const ADMIN_NAV: (NavItem & { adminOnly?: boolean })[] = [
-  { href: "/admin/people", label: "People", icon: Users, adminOnly: true, description: "Accounts, roles and what each employee knows" },
+  { href: "/admin/people", label: "People", icon: Users, adminOnly: true, description: "Accounts, roles and access" },
   { href: "/admin/chats", label: "All chats", icon: MessagesSquare, adminOnly: true, description: "Every assistant conversation" },
   { href: "/admin/review", label: "Card Feedbacks", icon: GalleryHorizontalEnd, description: "Flagged cards and suggested corrections, worst first" },
   { href: "/admin/graph", label: "Knowledge graph", icon: Network, adminOnly: true, description: "Explore the Neo4j knowledge graph" },

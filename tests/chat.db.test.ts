@@ -23,7 +23,8 @@ import {
   replayHistory,
   saveFeedback,
   setAnswerRole,
-  softDeleteConversation,
+  deleteConversationsBefore,
+  purgeConversations,
 } from "@/lib/chat/service";
 
 // The chat routes are called directly. The database is the test database; the signed-in user is chosen per call.
@@ -95,13 +96,25 @@ describe("ownership (general users never see other users' chats)", () => {
     expect((await listConversations(h.db, bob.id)).map((x) => x.id)).not.toContain(c.id);
     expect(await getOwnConversation(h.db, alice.id, "not-a-uuid")).toBeNull();
   });
-  it("soft delete hides the chat from its owner but keeps it for admins", async () => {
+  it("delete removes the chat and its messages from the database", async () => {
     const c = await createConversation(h.db, alice.id, "To delete", "product");
-    expect(await softDeleteConversation(h.db, bob.id, c.id)).toBe(false);
-    expect(await softDeleteConversation(h.db, alice.id, c.id)).toBe(true);
+    await insertMessage(h.db, { conversationId: c.id, sender: "user", content: "secret question" });
+    await purgeConversations(h.db, [c.id]);
     expect(await getOwnConversation(h.db, alice.id, c.id)).toBeNull();
-    expect((await adminListChats(h.db, {})).map((r) => r.id)).not.toContain(c.id);
-    expect((await adminListChats(h.db, { includeDeleted: true })).map((r) => r.id)).toContain(c.id);
+    expect((await adminListChats(h.db, { includeDeleted: true })).map((r) => r.id)).not.toContain(c.id);
+    expect(await h.db.select().from(chatMessages).where(eq(chatMessages.conversationId, c.id))).toHaveLength(0);
+  });
+  it("clearing history only touches the owner's older chats", async () => {
+    const old = await createConversation(h.db, alice.id, "Old", "product");
+    const fresh = await createConversation(h.db, alice.id, "Fresh", "product");
+    const bobs = await createConversation(h.db, bob.id, "Bob old", "product");
+    const past = new Date(Date.now() - 40 * 86_400_000);
+    for (const id of [old.id, bobs.id]) await h.db.update(conversations).set({ updatedAt: past }).where(eq(conversations.id, id));
+    const ids = await deleteConversationsBefore(h.db, alice.id, new Date(Date.now() - 30 * 86_400_000));
+    expect(ids).toContain(old.id);
+    expect(ids).not.toContain(fresh.id);
+    expect(ids).not.toContain(bobs.id);
+    expect(await getOwnConversation(h.db, bob.id, bobs.id)).not.toBeNull();
   });
   it("pages the admin chat list and totals the whole filtered set", async () => {
     for (let i = 0; i < 5; i++) await createConversation(h.db, alice.id, `Paged ${i}`, "functional");
@@ -278,7 +291,9 @@ describe("feedback, limits and admin view (REQ-CHAT-06, 07; REQ-HARN-06)", () =>
   it("counts today's questions per user", async () => {
     const n = await questionsToday(h.db, alice.id);
     const c = await createConversation(h.db, alice.id, "Count", "functional");
-    await insertMessage(h.db, { conversationId: c.id, sender: "user", content: "x" });
+    await h.db.insert(activityLog).values({ userId: alice.id, action: "chat_prompt", details: { conversationId: c.id, text: "x" } });
+    expect(await questionsToday(h.db, alice.id)).toBe(n + 1);
+    await purgeConversations(h.db, [c.id]); // deleting the chat does not give the question back
     expect(await questionsToday(h.db, alice.id)).toBe(n + 1);
   });
   it("admin list filters by user, role and feedback", async () => {

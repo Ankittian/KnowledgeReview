@@ -6,13 +6,14 @@ import { hashPassword } from "@/lib/auth/password";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { cardFeedback, roleIdOf, roles, users } from "@/db/schema";
+import { cardFeedback, conversations, roleIdOf, roles, users } from "@/db/schema";
 import { requireRole, revokeUserSessions } from "@/lib/auth/session";
 import { audit } from "@/lib/events";
 import { loadFlaggers } from "@/lib/reports";
 import { ANNOUNCEMENT_MAX_LENGTH, ANNOUNCEMENT_TONES, DAILY_LIMIT_MAX, DAILY_LIMIT_MIN, getAnnouncement, setAnnouncement, setDailyCardLimit } from "@/lib/settings";
 import { ANSWER_ROLES } from "@/lib/chat/config";
-import { setAnswerRole } from "@/lib/chat/service";
+import { stopConversation } from "@/lib/chat/live";
+import { purgeConversations, setAnswerRole } from "@/lib/chat/service";
 
 const uuid = z.uuid();
 
@@ -192,4 +193,17 @@ export async function saveAnnouncement(fd: FormData) {
   await setAnnouncement(db, { id: crypto.randomUUID(), message: message || prev?.message || "", tone, active: publish });
   await audit(db, actor.id, "setting_changed", "setting", "announcement", { active: publish, tone, message });
   revalidatePath("/", "layout");
+}
+
+/** Permanently deletes any user's chat with its messages, tool calls and feedback. */
+export async function deleteChat(fd: FormData) {
+  const { user: actor } = await requireRole(["admin"]);
+  const id = uuid.parse(fd.get("conversationId"));
+  const db = await getDb();
+  const [c] = await db.select({ userId: conversations.userId }).from(conversations).where(eq(conversations.id, id));
+  if (!c) return;
+  stopConversation(id);
+  await purgeConversations(db, [id]);
+  await audit(db, actor.id, "chat_deleted_by_admin", "conversation", id, { ownerId: c.userId });
+  revalidatePath("/admin/chats");
 }

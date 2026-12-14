@@ -68,7 +68,7 @@ test("add email with a code → sign in with it → change password by code → 
   const admin = await adminCtx.newPage();
   await login(admin, ADMIN.username, ADMIN.password);
   await expect(admin).toHaveURL(/\/(today|chat)/);
-  await admin.goto("/admin/users");
+  await admin.goto("/admin/people");
   await dismissTour(admin);
   await admin.getByTestId("pending-user").filter({ hasText: username }).getByTestId("approve").click();
   await expect(admin.getByTestId("pending-user").filter({ hasText: username })).toHaveCount(0);
@@ -159,7 +159,7 @@ test("add email with a code → sign in with it → change password by code → 
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 
   // 5. admin fallback: a temporary password signs the user out and works once set
-  await admin.goto("/admin/users");
+  await admin.goto("/admin/people");
   await admin.getByRole("row").filter({ hasText: username }).getByRole("button", { name: /Reset password/ }).click();
   await admin.getByTestId("confirm-reset-password").click();
   const temp = (await admin.getByTestId("temp-password").textContent())?.trim() ?? "";

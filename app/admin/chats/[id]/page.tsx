@@ -7,6 +7,7 @@ import { getDb } from "@/db/client";
 import { Markdown } from "@/components/chat/Markdown";
 import { Tag, surface } from "@/components/admin/bits";
 import { CopyButton } from "@/components/admin/CopyButton";
+import { DeleteChatButton } from "@/components/admin/DeleteChatButton";
 import { FadeIn, Stagger, StaggerItem } from "@/components/common/motion";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { requireRole } from "@/lib/auth/session";
@@ -52,6 +53,9 @@ export default async function AdminChatPage({ params }: { params: Promise<{ id: 
                 {blockedCount} blocked
               </Tag>
             )}
+            <div className="ml-auto">
+              <DeleteChatButton id={c.id} title={c.title} owner={data.displayName} goTo="/admin/chats" />
+            </div>
           </div>
           <p className="mt-1.5 text-sm text-muted-foreground">
             {data.displayName} ({data.username}) · started {fmt(c.createdAt)}

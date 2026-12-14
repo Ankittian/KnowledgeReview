@@ -5,6 +5,7 @@ import { asc } from "drizzle-orm";
 import { MessagesSquare, Search, ShieldAlert, SlidersHorizontal, ThumbsDown, ThumbsUp } from "lucide-react";
 import { getDb } from "@/db/client";
 import { users } from "@/db/schema";
+import { DeleteChatButton } from "@/components/admin/DeleteChatButton";
 import { Empty, TableCard, Tag, surface, tcell, thead } from "@/components/admin/bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -158,7 +159,10 @@ export default async function AllChatsPage({ searchParams }: { searchParams: Pro
                 <span>{r.tokens.toLocaleString()} tokens</span>
                 {r.blocked > 0 && <span className="text-destructive">{r.blocked} blocked</span>}
               </p>
-              <p className="mt-1 text-xs text-muted-foreground">{fmt(r.updatedAt)}</p>
+              <div className="mt-1 flex items-center justify-between gap-2">
+                <p className="text-xs text-muted-foreground">{fmt(r.updatedAt)}</p>
+                <DeleteChatButton id={r.id} title={r.title} owner={r.displayName} compact />
+              </div>
             </li>
           ))}
         </ul>
@@ -177,6 +181,9 @@ export default async function AllChatsPage({ searchParams }: { searchParams: Pro
                 </TableHead>
                 <TableHead className="text-right">Tokens</TableHead>
                 <TableHead>Last activity</TableHead>
+                <TableHead className="w-10">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -213,6 +220,9 @@ export default async function AllChatsPage({ searchParams }: { searchParams: Pro
                   </TableCell>
                   <TableCell className={cn(tcell, "text-right font-mono text-xs tabular-nums")}>{r.tokens.toLocaleString()}</TableCell>
                   <TableCell className={cn(tcell, "text-xs whitespace-nowrap text-muted-foreground")}>{fmt(r.updatedAt)}</TableCell>
+                  <TableCell className={cn(tcell, "text-right")}>
+                    <DeleteChatButton id={r.id} title={r.title} owner={r.displayName} compact />
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
