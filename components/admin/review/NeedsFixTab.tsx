@@ -146,6 +146,7 @@ export async function NeedsFixTab({ status, card, module, page: wanted = 1 }: { 
           </Link>
         </p>
       )}
+      <Pager basePath="/admin/review" params={{ tab: "fix", status, card, module: module || undefined }} page={page} total={total} pageSize={FIX_PAGE_SIZE} label="Suggestions pages" part="links" />
       {all.length === 0 ? (
         <Empty title={status === "open" ? "No open suggestions" : `No ${status === "all" ? "" : status} suggestions`} icon={<MessageSquareQuote />}>
           Cards marked “Needs fix” and suggestions from the daily decks and Browse cards show up here, worst first.
@@ -288,7 +289,7 @@ export async function NeedsFixTab({ status, card, module, page: wanted = 1 }: { 
           })}
         </Stagger>
       )}
-      <Pager basePath="/admin/review" params={{ tab: "fix", status, card, module: module || undefined }} page={page} total={total} pageSize={FIX_PAGE_SIZE} label="Suggestions pages" />
+      <Pager basePath="/admin/review" params={{ tab: "fix", status, card, module: module || undefined }} page={page} total={total} pageSize={FIX_PAGE_SIZE} label="Suggestions pages" part="info" />
     </div>
   );
 }

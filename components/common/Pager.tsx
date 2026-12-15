@@ -29,6 +29,7 @@ export function Pager({
   pageSize,
   label = "Pagination",
   showSizes = false,
+  part = "all",
 }: {
   basePath: string;
   /** current filters, kept on every page link */
@@ -39,10 +40,14 @@ export function Pager({
   label?: string;
   /** offer a "Rows per page" choice (the page reads it back with parsePageSize) */
   showSizes?: boolean;
+  /** "links" = just the page buttons (render above the list); "info" = range + rows-per-page (below); "all" = both */
+  part?: "all" | "links" | "info";
 }) {
   const router = useRouter();
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
-  if (pageCount <= 1 && !(showSizes && total > PAGE_SIZES[0])) return null;
+  if (part === "links" ? pageCount <= 1 : pageCount <= 1 && !(showSizes && total > PAGE_SIZES[0])) return null;
+  const showInfo = part !== "links";
+  const showLinks = part !== "info";
   const current = Math.min(page, pageCount);
   const from = (current - 1) * pageSize + 1;
   const to = Math.min(current * pageSize, total);
@@ -64,12 +69,14 @@ export function Pager({
   };
 
   return (
-    <div className="flex flex-col items-center justify-between gap-3 pt-2 sm:flex-row">
+    <div className={part === "links" ? "flex justify-end" : "flex flex-col items-center justify-between gap-3 pt-2 sm:flex-row"}>
+      {showInfo && (
       <p className="text-sm text-muted-foreground tabular-nums">
         Showing <span className="font-medium text-foreground">{from.toLocaleString()}–{to.toLocaleString()}</span> of{" "}
         <span className="font-medium text-foreground">{total.toLocaleString()}</span>
       </p>
-      {showSizes && (
+      )}
+      {showInfo && showSizes && (
         <label className="flex items-center gap-2 text-sm text-muted-foreground">
           Rows per page
           <select
@@ -85,7 +92,7 @@ export function Pager({
           </select>
         </label>
       )}
-      {pageCount > 1 && (
+      {showLinks && pageCount > 1 && (
       <Pagination aria-label={label} pageCount={pageCount} page={current} getHref={getHref}>
         <PaginationList className="flex items-center gap-1">
           {({ items }) => (

@@ -19,7 +19,7 @@ import { ANSWER_ROLES, type AnswerRole } from "@/lib/chat/config";
 import { adminListChatsPage, BLOCKED_FILTERS, isBlockedFilter, type AdminChatFilter } from "@/lib/chat/service";
 import { FilterForm } from "@/components/common/FilterForm";
 import { Pager } from "@/components/common/Pager";
-import { parsePage, parsePageSize } from "@/lib/pagination";
+import { PAGE_SIZES, parsePage, parsePageSize } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "All chats" };
@@ -70,7 +70,7 @@ export default async function AllChatsPage({ searchParams }: { searchParams: Pro
         </span>
       </p>
 
-      <FilterForm autoSubmit={["user", "feedback", "blocked", "from", "to", "deleted"]} className={cn(surface, "grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-7")} method="get" role="search">
+      <FilterForm autoSubmit={["user", "feedback", "blocked", "from", "to", "deleted", "size"]} className={cn(surface, "grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-7")} method="get" role="search">
         <div className="sm:col-span-2 lg:col-span-7">
           <InputGroup className="h-10">
             <InputGroupAddon>
@@ -117,6 +117,17 @@ export default async function AllChatsPage({ searchParams }: { searchParams: Pro
           <label className="flex items-center gap-2 text-sm text-muted-foreground">
             <input type="checkbox" name="deleted" value="1" defaultChecked={filter.includeDeleted} className="size-4 rounded border-input accent-primary" /> Include deleted chats
           </label>
+          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+            Rows per page
+            <NativeSelect name="size" defaultValue={String(size)} size="sm" aria-label="Rows per page">
+              {PAGE_SIZES.map((n) => (
+                <NativeSelectOption key={n} value={String(n)}>
+                  {n}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </label>
+          <Pager basePath="/admin/chats" params={keep} page={page} total={totals.chats} pageSize={size} part="links" />
           <div className="ml-auto flex gap-2">
             <Link href="/admin/chats" className={buttonVariants({ variant: "ghost" })}>
               Reset
@@ -224,7 +235,6 @@ export default async function AllChatsPage({ searchParams }: { searchParams: Pro
         </TableCard>
         </>
       )}
-      <Pager basePath="/admin/chats" params={keep} page={page} total={totals.chats} pageSize={size} showSizes />
     </div>
   );
 }

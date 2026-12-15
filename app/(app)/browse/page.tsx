@@ -129,6 +129,16 @@ export default async function BrowsePage({
         )}
       </div>
 
+      <Pager
+        basePath="/browse"
+        params={{ q, module, kind, form: formId ? String(formId) : undefined, level, audience: sp.audience && canSwitchSets(user.role) ? sp.audience : undefined }}
+        page={Math.min(page, pages)}
+        total={Number(n)}
+        pageSize={PAGE}
+        label="Card pages"
+        part="links"
+      />
+
       {rows.length === 0 ? (
         <Empty className="rounded-xl border border-dashed py-14">
           <EmptyHeader>
@@ -165,6 +175,7 @@ export default async function BrowsePage({
         total={Number(n)}
         pageSize={PAGE}
         label="Card pages"
+        part="info"
       />
     </div>
   );

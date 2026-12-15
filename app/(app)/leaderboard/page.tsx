@@ -127,6 +127,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
           </CardDescription>
         </CardHeader>
         <CardContent>
+          <Pager basePath="/leaderboard" params={{ period: period === "all" ? "all" : undefined, module: module ?? undefined }} page={page} total={rows.length} pageSize={size} label="Leaderboard pages" part="links" />
           {rows.length === 0 ? (
             <Empty className="border border-dashed py-10">
               <EmptyHeader>
@@ -171,7 +172,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
               })}
             </ol>
           )}
-          <Pager basePath="/leaderboard" params={{ period: period === "all" ? "all" : undefined, module: module ?? undefined }} page={page} total={rows.length} pageSize={size} showSizes label="Leaderboard pages" />
+          <Pager basePath="/leaderboard" params={{ period: period === "all" ? "all" : undefined, module: module ?? undefined }} page={page} total={rows.length} pageSize={size} showSizes label="Leaderboard pages" part="info" />
         </CardContent>
       </Card>
     </div>

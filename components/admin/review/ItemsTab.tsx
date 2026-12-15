@@ -45,6 +45,7 @@ export async function ItemsTab({ type, module, page: wanted = 1, size = 25 }: { 
   if (!rows.length) return <Empty title="No verdicts yet">Rows appear once employees have reviewed related cards.</Empty>;
   return (
     <div className="space-y-3">
+    <Pager basePath="/admin/review" params={{ tab: "overview", type, module: module || undefined }} page={page} total={n} pageSize={size} label="Items pages" part="links" />
     <ul className="space-y-2 sm:hidden" aria-label={`${one}s`}>
       {rows.map((r) => (
         <li key={`${r.type}:${r.key}`} className="rounded-xl bg-card p-3 shadow-card ring-1 ring-foreground/[0.07]">
@@ -99,7 +100,7 @@ export async function ItemsTab({ type, module, page: wanted = 1, size = 25 }: { 
         </TableBody>
       </Table>
     </TableCard>
-    <Pager basePath="/admin/review" params={{ tab: "overview", type, module: module || undefined }} page={page} total={n} pageSize={size} showSizes label="Items pages" />
+    <Pager basePath="/admin/review" params={{ tab: "overview", type, module: module || undefined }} page={page} total={n} pageSize={size} showSizes label="Items pages" part="info" />
     </div>
   );
 }

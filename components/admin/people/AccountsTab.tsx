@@ -68,6 +68,9 @@ export async function AccountsTab({ page: wanted = 1, size = 25 }: { page?: numb
 
       <section>
         <SectionTitle title="All users" description={`${others.length} account${others.length === 1 ? "" : "s"}`} />
+        <div className="mb-3">
+          <Pager basePath="/admin/people" params={{ tab: "accounts" }} page={page} total={others.length} pageSize={size} label="Users pages" part="links" />
+        </div>
         <TableCard>
           <Table className="min-w-[900px]">
             <TableHeader className={thead}>
@@ -176,7 +179,7 @@ export async function AccountsTab({ page: wanted = 1, size = 25 }: { page?: numb
             </TableBody>
           </Table>
         </TableCard>
-        <Pager basePath="/admin/people" params={{ tab: "accounts" }} page={page} total={others.length} pageSize={size} showSizes label="Users pages" />
+        <Pager basePath="/admin/people" params={{ tab: "accounts" }} page={page} total={others.length} pageSize={size} showSizes label="Users pages" part="info" />
       </section>
 
       <section id="pending" className="scroll-mt-24">
