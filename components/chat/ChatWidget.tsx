@@ -365,7 +365,7 @@ export function ChatWidget({ myRole }: { myRole: AnswerRole }) {
               className="shrink-0 border-t px-3 py-2.5"
               onSubmit={(e) => { e.preventDefault(); void send(); }}
             >
-              <div className="flex items-end gap-2 rounded-xl border border-input bg-background p-1.5 pl-3 shadow-sm transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30 dark:bg-input/20">
+              <div className="flex items-end gap-2 rounded-3xl border border-input bg-background p-1.5 pl-4 shadow-sm transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30 dark:bg-input/20">
                 <textarea
                   ref={inputRef}
                   rows={1}
@@ -390,13 +390,13 @@ export function ChatWidget({ myRole }: { myRole: AnswerRole }) {
                 <AnimatePresence mode="popLayout" initial={false}>
                   {live ? (
                     <motion.div key="stop" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }}>
-                      <Button type="button" variant="outline" size="icon" className="size-8 rounded-lg" onClick={() => void stop()} aria-label="Stop">
+                      <Button type="button" variant="outline" size="icon" className="size-8 rounded-full" onClick={() => void stop()} aria-label="Stop">
                         <Square className="size-3.5 fill-current" />
                       </Button>
                     </motion.div>
                   ) : (
                     <motion.div key="send" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }}>
-                      <Button type="submit" size="icon" className="size-8 rounded-lg" disabled={!input.trim() || sending || !!readOnly} aria-label="Send">
+                      <Button type="submit" size="icon" className="size-8 rounded-full" disabled={!input.trim() || sending || !!readOnly} aria-label="Send">
                         <ArrowUp className="size-3.5" />
                       </Button>
                     </motion.div>

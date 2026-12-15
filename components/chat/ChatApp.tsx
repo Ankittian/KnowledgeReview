@@ -454,7 +454,7 @@ export function ChatApp({ active: initialActive, messages: initialMessages, flas
           )}
           <form
             className={cn(
-              "mx-auto flex max-w-3xl items-end gap-2 rounded-2xl border border-input bg-background p-1.5 pl-3.5 shadow-card transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30 dark:bg-input/20",
+              "mx-auto flex max-w-3xl items-end gap-2 rounded-[28px] border border-input bg-background p-2 pl-5 shadow-card transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30 dark:bg-input/20",
               readOnly && "opacity-60",
             )}
             onSubmit={(e) => {
@@ -502,13 +502,13 @@ export function ChatApp({ active: initialActive, messages: initialMessages, flas
             <AnimatePresence mode="popLayout" initial={false}>
               {live ? (
                 <motion.div key="stop" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }}>
-                  <Button type="button" variant="outline" size="icon" className="size-10 rounded-xl" onClick={() => void stop()} aria-label="Stop answer" title="Stop answer" data-testid="stop">
+                  <Button type="button" variant="outline" size="icon" className="size-10 rounded-full" onClick={() => void stop()} aria-label="Stop answer" title="Stop answer" data-testid="stop">
                     <Square className="fill-current" />
                   </Button>
                 </motion.div>
               ) : (
                 <motion.div key="send" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }}>
-                  <Button type="submit" size="icon" className="size-10 rounded-xl" disabled={!input.trim() || sending || !!readOnly} aria-label="Send" data-testid="send">
+                  <Button type="submit" size="icon" className="size-10 rounded-full" disabled={!input.trim() || sending || !!readOnly} aria-label="Send" data-testid="send">
                     <ArrowUp />
                   </Button>
                 </motion.div>
