@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { desc, eq, getTableColumns } from "drizzle-orm";
-import { ArrowDown, Check, Clock, UserCheck, UserX } from "lucide-react";
+import { ArrowDown, Check, Clock, Search, UserCheck, UserX } from "lucide-react";
 import { getDb } from "@/db/client";
 import { roles, users } from "@/db/schema";
 import { DeleteUserButton } from "@/components/admin/DeleteUserButton";
@@ -14,6 +15,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth/session";
 import { ActionForm, PendingButton } from "@/components/common/ActionForm";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Pager } from "@/components/common/Pager";
 
 import { cn } from "@/lib/utils";
@@ -36,7 +38,7 @@ function Initials({ name, className }: { name: string; className?: string }) {
 }
 
 /** People > Users: approve sign-ups, roles, answer style, access, reset / disable / delete. */
-export async function AccountsTab({ page: wanted = 1, size = 25 }: { page?: number; size?: number }) {
+export async function AccountsTab({ page: wanted = 1, size = 25, q = "" }: { page?: number; size?: number; q?: string }) {
   const { user: me } = await requireRole(["admin"]);
   const db = await getDb();
   const all = await db
@@ -45,7 +47,10 @@ export async function AccountsTab({ page: wanted = 1, size = 25 }: { page?: numb
     .innerJoin(roles, eq(roles.id, users.roleId))
     .orderBy(desc(users.createdAt));
   const pending = all.filter((u) => u.status === "pending");
-  const others = all.filter((u) => u.status !== "pending");
+  const needle = q.toLowerCase();
+  const others = all
+    .filter((u) => u.status !== "pending")
+    .filter((u) => !needle || [u.displayName, u.username, u.email, u.department].some((v) => v?.toLowerCase().includes(needle)));
   const page = Math.min(wanted, Math.max(1, Math.ceil(others.length / size)));
   const pageOthers = others.slice((page - 1) * size, page * size);
 
@@ -68,8 +73,20 @@ export async function AccountsTab({ page: wanted = 1, size = 25 }: { page?: numb
 
       <section>
         <SectionTitle title="All users" description={`${others.length} account${others.length === 1 ? "" : "s"}`} />
+        <form method="get" role="search" className="mb-3 flex max-w-md items-center gap-2">
+          {size !== 25 && <input type="hidden" name="size" value={size} />}
+          <InputGroup className="flex-1">
+            <InputGroupAddon>
+              <Search />
+            </InputGroupAddon>
+            <InputGroupInput name="q" defaultValue={q} placeholder="Search users…" aria-label="Search users" maxLength={100} />
+          </InputGroup>
+          <Link href="/admin/people" className={buttonVariants({ variant: "ghost" })}>
+            Reset
+          </Link>
+        </form>
         <div className="mb-3">
-          <Pager basePath="/admin/people" params={{ tab: "accounts" }} page={page} total={others.length} pageSize={size} label="Users pages" part="links" />
+          <Pager basePath="/admin/people" params={{ tab: "accounts", q: q || undefined }} page={page} total={others.length} pageSize={size} label="Users pages" part="links" />
         </div>
         <TableCard>
           <Table className="min-w-[900px]">
@@ -179,7 +196,7 @@ export async function AccountsTab({ page: wanted = 1, size = 25 }: { page?: numb
             </TableBody>
           </Table>
         </TableCard>
-        <Pager basePath="/admin/people" params={{ tab: "accounts" }} page={page} total={others.length} pageSize={size} showSizes label="Users pages" part="info" />
+        <Pager basePath="/admin/people" params={{ tab: "accounts", q: q || undefined }} page={page} total={others.length} pageSize={size} showSizes label="Users pages" part="info" />
       </section>
 
       <section id="pending" className="scroll-mt-24">
