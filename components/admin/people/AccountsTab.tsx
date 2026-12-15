@@ -3,6 +3,7 @@ import { desc, eq, getTableColumns } from "drizzle-orm";
 import { ArrowDown, Check, Clock, Search, UserCheck, UserX } from "lucide-react";
 import { getDb } from "@/db/client";
 import { roles, users } from "@/db/schema";
+import { CreateUserButton } from "@/components/admin/CreateUserButton";
 import { DeleteUserButton } from "@/components/admin/DeleteUserButton";
 import { ResetPasswordButton } from "@/components/admin/ResetPasswordButton";
 import { approveUser, deleteUser, resetUserPassword, setUserAnswerRole, setUserRole, setUserStatus } from "@/app/actions/admin";
@@ -73,7 +74,8 @@ export async function AccountsTab({ page: wanted = 1, size = 25, q = "" }: { pag
 
       <section>
         <SectionTitle title="All users" description={`${others.length} account${others.length === 1 ? "" : "s"}`} />
-        <form method="get" role="search" className="mb-3 flex max-w-md items-center gap-2">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+        <form method="get" role="search" className="flex min-w-60 max-w-md flex-1 items-center gap-2">
           {size !== 25 && <input type="hidden" name="size" value={size} />}
           <InputGroup className="flex-1">
             <InputGroupAddon>
@@ -85,6 +87,10 @@ export async function AccountsTab({ page: wanted = 1, size = 25, q = "" }: { pag
             Reset
           </Link>
         </form>
+        <div className="ml-auto">
+          <CreateUserButton />
+        </div>
+        </div>
         <div className="mb-3">
           <Pager basePath="/admin/people" params={{ tab: "accounts", q: q || undefined }} page={page} total={others.length} pageSize={size} label="Users pages" part="links" />
         </div>

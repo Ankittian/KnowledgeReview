@@ -11,6 +11,7 @@ import { requireRole, revokeUserSessions } from "@/lib/auth/session";
 import { audit } from "@/lib/events";
 import { loadFlaggers } from "@/lib/reports";
 import { ANNOUNCEMENT_MAX_LENGTH, ANNOUNCEMENT_TONES, DAILY_LIMIT_MAX, DAILY_LIMIT_MIN, getAnnouncement, setAnnouncement, setDailyCardLimit } from "@/lib/settings";
+import { normalizeUsername, passwordSchema, usernameSchema } from "@/lib/validation";
 import { ANSWER_ROLES } from "@/lib/chat/config";
 import { stopConversation } from "@/lib/chat/live";
 import { purgeConversations, setAnswerRole } from "@/lib/chat/service";
@@ -206,4 +207,36 @@ export async function deleteChat(fd: FormData) {
   await purgeConversations(db, [id]);
   await audit(db, actor.id, "chat_deleted_by_admin", "conversation", id, { ownerId: c.userId });
   revalidatePath("/admin/chats");
+}
+
+export type CreateUserState = { ok?: boolean; error?: string; fieldErrors?: Record<string, string> };
+
+/** Admin creates an account directly: it is active at once, with the role and password the admin chose. */
+export async function createUser(_prev: CreateUserState, fd: FormData): Promise<CreateUserState> {
+  const { user: actor } = await requireRole(["admin"]);
+  const parsed = z
+    .object({
+      username: z.string().transform(normalizeUsername).pipe(usernameSchema),
+      displayName: z.string().trim().min(2, "Enter a name.").max(80),
+      department: z.string().trim().max(80).optional().transform((v) => v || null),
+      role: z.enum(["admin", "functional", "technical", "customer"]),
+      password: passwordSchema,
+    })
+    .safeParse(Object.fromEntries(["username", "displayName", "department", "role", "password"].map((k) => [k, String(fd.get(k) ?? "")])));
+  if (!parsed.success) {
+    const fieldErrors: Record<string, string> = {};
+    for (const i of parsed.error.issues) fieldErrors[String(i.path[0])] ??= i.message;
+    return { fieldErrors };
+  }
+  const d = parsed.data;
+  const db = await getDb();
+  const [created] = await db
+    .insert(users)
+    .values({ username: d.username, passwordHash: await hashPassword(d.password), displayName: d.displayName, department: d.department, roleId: roleIdOf(d.role), status: "active" })
+    .onConflictDoNothing()
+    .returning({ id: users.id });
+  if (!created) return { fieldErrors: { username: "That username is taken." } };
+  await audit(db, actor.id, "user_created", "user", created.id, { username: d.username, role: d.role });
+  revalidatePath("/admin/people");
+  return { ok: true };
 }
