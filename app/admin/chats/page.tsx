@@ -5,6 +5,7 @@ import { asc } from "drizzle-orm";
 import { MessagesSquare, Search, ShieldAlert, SlidersHorizontal, ThumbsDown, ThumbsUp } from "lucide-react";
 import { getDb } from "@/db/client";
 import { users } from "@/db/schema";
+import { UserCombobox } from "@/components/admin/UserCombobox";
 import { DeleteChatButton } from "@/components/admin/DeleteChatButton";
 import { Empty, TableCard, Tag, surface, tcell, thead } from "@/components/admin/bits";
 import { buttonVariants } from "@/components/ui/button";
@@ -80,14 +81,7 @@ export default async function AllChatsPage({ searchParams }: { searchParams: Pro
         </div>
         <div className="grid gap-1.5 lg:col-span-2">
           <Label htmlFor="f-user">User</Label>
-          <NativeSelect id="f-user" name="user" defaultValue={filter.userId ?? ""} className="w-full">
-            <NativeSelectOption value="">Everyone</NativeSelectOption>
-            {people.map((p) => (
-              <NativeSelectOption key={p.id} value={p.id}>
-                {p.displayName} ({p.username})
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+          <UserCombobox id="f-user" name="user" people={people} defaultValue={filter.userId} />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="f-feedback">Feedback</Label>
