@@ -37,7 +37,7 @@ function PasswordLoginForm({ next, notice, onSwitch }: { next: string; notice?: 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
           <Label htmlFor="password">Password</Label>
-          <Link href="/forgot-password" className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+          <Link href="/forgot-password" tabIndex={-1} className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
             Forgot password?
           </Link>
         </div>
