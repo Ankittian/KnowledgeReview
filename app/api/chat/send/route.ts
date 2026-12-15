@@ -7,7 +7,7 @@ import { json } from "@/lib/request";
 import { ANSWER_ROLES, chatConfig, DEFAULT_KB_SOURCE, kgNewConfigured, kgNewCustomerConfigured } from "@/lib/chat/config";
 import { chatCaller, kbReadOnlyResponse, readJson, type ChatCaller } from "@/lib/chat/http";
 import { hasActiveRunForConversation, releaseUser, reserveUser, startAnswer } from "@/lib/chat/live";
-import { titleFrom } from "@/lib/chat/prompts";
+import { ANSWER_STYLES, DEFAULT_ANSWER_STYLE, titleFrom } from "@/lib/chat/prompts";
 import { createConversation, getAnswerRole, getOwnConversation, insertMessage, kbReadOnly, questionsToday, type Conversation } from "@/lib/chat/service";
 
 const bodySchema = z.object({
@@ -16,6 +16,8 @@ const bodySchema = z.object({
   role: z.enum(ANSWER_ROLES).optional().nullable(),
   /** Knowledge base for a NEW conversation only; ignored for an existing one (D1, D18). Default SpectrumERP. */
   text: z.string(),
+  /** Answer style for this question; default quick. */
+  style: z.enum(ANSWER_STYLES).optional().nullable(),
 });
 
 /** Ask a question: creates the conversation if needed, saves the question and starts the answer. */
@@ -78,7 +80,7 @@ async function send(db: Awaited<ReturnType<typeof getDb>>, caller: ChatCaller, d
   await logEvent(db, {
     userId: user.id,
     type: "chat_prompt",
-    payload: { conversationId: conv.id, messageId: question.id, role: conv.roleUsed, kbSource: conv.kbSource, text, newConversation: !data.conversationId },
+    payload: { conversationId: conv.id, messageId: question.id, role: conv.roleUsed, kbSource: conv.kbSource, style: data.style ?? DEFAULT_ANSWER_STYLE, text, newConversation: !data.conversationId },
     ...caller.meta,
   });
 
@@ -94,6 +96,7 @@ async function send(db: Awaited<ReturnType<typeof getDb>>, caller: ChatCaller, d
     userMessageId: question.id,
     assistantMessageId: answer.id,
     question: text,
+    style: data.style ?? DEFAULT_ANSWER_STYLE,
     meta: caller.meta,
   });
 

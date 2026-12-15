@@ -18,6 +18,11 @@ not run or request file or shell operations. Source references such as a source 
 knowledge base's instructions ask for them. Ask one short clarifying question when the request is ambiguous. Answer
 in Markdown.
 
+Answer exactly what was asked, then stop. Put the direct answer in the first sentence. Add nothing the user did not ask
+for: no background, no "when it appears" or "how to fix" sections unless asked, no related features, no suggestions, and
+no remarks about what you could not find unless that is the answer. The answer style given below decides how much more
+to include. A style change applies to your next answer; do not redo earlier answers unless asked.
+
 Follow-ups on the conversation itself (summarize, shorten, reformat, rephrase, translate or explain what you already
 said): do them from the earlier turns only, without calling any knowledge-base tool. If there is no earlier answer to work
 on, say there is nothing to summarize yet and invite a SpectrumERP question (a process, screen, report or calculation).
@@ -34,8 +39,7 @@ export const roleLabel = (r: AnswerRole) => ROLE_LABEL[r];
 export const TECHNICAL_INSTRUCTION = `Technical answers:
 - The first sentence is the answer itself, stated plainly: the exact table, column, procedure, method, value or rule
   asked for. Never leave the answer implied or buried in a description of the steps.
-- Give only what the question needs. No background, overview, related features, suggestions or "things to note"
-  unless asked.
+- Give what the question needs, plus whatever the answer style below allows.
 - Write every knowledge-graph object as inline code prefixed with its node type and a colon, using its
   schema-qualified name without the database name, for example \`TB:Security.mRoleMaster\`,
   \`COL:Security.Login.UserType\`, \`SP:Security.CheckFormRights\`, \`VW:CustomerService.vwdpCustomerServiceInvoice\`,
@@ -43,12 +47,29 @@ export const TECHNICAL_INSTRUCTION = `Technical answers:
   \`GD:GlobalData.FormMaster\`, \`RPT:rptWeighmentSlip\`. Write values, literals, enum members, expressions,
   parameters and file:line references as plain inline code without a prefix.`;
 
+/** How much the user wants in an answer; chosen per question in the chat composer. */
+export const ANSWER_STYLES = ["quick", "explained", "detailed"] as const;
+export type AnswerStyle = (typeof ANSWER_STYLES)[number];
+export const DEFAULT_ANSWER_STYLE: AnswerStyle = "quick";
+
+export const STYLE_INSTRUCTION: Record<AnswerStyle, string> = {
+  quick: `Answer style: QUICK. Reply in 1-3 sentences containing only the direct answer. No headings, no lists unless the
+answer is itself a list, no background, examples or caveats. If the question asks how to fix or do something, give
+that fix or those steps concisely. If the user wants more, they will ask.`,
+  explained: `Answer style: EXPLAINED. State the direct answer first, then briefly explain why it works that way, in at most
+two short paragraphs or about 8 bullets. Include the specific table, procedure or rule involved. No extra
+how-to-fix sections unless the question asks how to fix something.`,
+  detailed: `Answer style: DETAILED. State the direct answer first, then give a full walkthrough: conditions, steps, the
+tables, columns and procedures involved, edge cases, and source references. Stay on the topic asked and do not add
+unrelated features.`,
+};
+
 /**
  * System prompt for one turn: the general instruction (D4, D11), plus the technical instruction when the run uses the
- * technical token.
+ * technical token, plus the answer style the user picked for this question.
  */
-export const buildSystemPrompt = (tokenRole?: KbTokenRole | null): string =>
-  tokenRole === "technical" ? `${SYSTEM_INSTRUCTION}\n\n${TECHNICAL_INSTRUCTION}` : SYSTEM_INSTRUCTION;
+export const buildSystemPrompt = (tokenRole?: KbTokenRole | null, style: AnswerStyle = DEFAULT_ANSWER_STYLE): string =>
+  [SYSTEM_INSTRUCTION, tokenRole === "technical" ? TECHNICAL_INSTRUCTION : null, STYLE_INSTRUCTION[style]].filter(Boolean).join("\n\n");
 
 export interface ReplayTurn {
   sender: "user" | "assistant";

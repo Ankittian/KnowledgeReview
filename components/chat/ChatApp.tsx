@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { CHAT_ERROR_TEXT, type ChatErrorCode } from "@/lib/chat/errors";
+import { DEFAULT_ANSWER_STYLE, type AnswerStyle } from "@/lib/chat/prompts";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -101,6 +102,8 @@ export function ChatApp({ active: initialActive, messages: initialMessages, flas
   const [messages, setMessages] = useState<Msg[]>(initialMessages);
   const [input, setInput] = useState("");
   const [newRole, setNewRole] = useState<AnswerRole>(myRole);
+  const [style, setStyle] = useState<AnswerStyle>(DEFAULT_ANSWER_STYLE);
+  const changeStyle = setStyle; // per chat only: every new chat starts on Quick answer
   const [readOnly, setReadOnly] = useState<KbReadOnlyState | null>(readOnlyState(initialActive?.readOnly));
   const [live, setLive] = useState<Live | null>(null);
   const [sending, setSending] = useState(false);
@@ -191,10 +194,11 @@ export function ChatApp({ active: initialActive, messages: initialMessages, flas
         assistantMessageId: number;
       }>("/api/chat/send", {
         method: "POST",
-        json: { conversationId: active?.id ?? null, role: active ? null : newRole, text },
+        json: { conversationId: active?.id ?? null, role: active ? null : newRole, text, style },
       });
       const conversation = r.conversation;
       setInput("");
+      if (inputRef.current) inputRef.current.style.height = "auto"; // shrink the box back after a multi-line question
       stickToBottom.current = true;
       setMessages((ms) => [
         ...ms,
@@ -264,7 +268,9 @@ export function ChatApp({ active: initialActive, messages: initialMessages, flas
     setActive(null);
     setReadOnly(null);
     setMessages([]);
+    setStyle(DEFAULT_ANSWER_STYLE);
     setInput("");
+    if (inputRef.current) inputRef.current.style.height = "auto";
     setBanner(null);
     setSending(false);
     window.history.replaceState(null, "", "/chat");
@@ -478,6 +484,21 @@ export function ChatApp({ active: initialActive, messages: initialMessages, flas
               aria-label="Your question"
               data-testid="chat-input"
             />
+            <Select items={STYLE_OPTIONS.map((s) => ({ value: s.value, label: s.label }))} value={style} onValueChange={(v) => v && changeStyle(v as AnswerStyle)}>
+              <SelectTrigger size="sm" className="mb-1 data-[size=sm]:h-8 shrink-0 rounded-full border-transparent bg-muted/70 px-3 text-muted-foreground shadow-none hover:bg-muted dark:bg-muted/50" data-testid="style-select" aria-label="How long the answer should be">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="end" side="top" alignItemWithTrigger={false} className="w-64 rounded-2xl p-1.5">
+                {STYLE_OPTIONS.map((s) => (
+                  <SelectItem key={s.value} value={s.value} className="rounded-xl py-2 pl-2.5">
+                    <span className="flex flex-col">
+                      <span className="text-sm">{s.label}</span>
+                      <span className="text-xs text-muted-foreground">{s.hint}</span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <AnimatePresence mode="popLayout" initial={false}>
               {live ? (
                 <motion.div key="stop" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }}>
@@ -502,6 +523,12 @@ export function ChatApp({ active: initialActive, messages: initialMessages, flas
     </div>
   );
 }
+
+const STYLE_OPTIONS: { value: AnswerStyle; label: string; hint: string }[] = [
+  { value: "quick", label: "Quick answer", hint: "Just the answer, in a sentence or two" },
+  { value: "explained", label: "Explained", hint: "The answer plus why" },
+  { value: "detailed", label: "Detailed", hint: "Full walkthrough with steps and references" },
+];
 
 const SUGGESTIONS = [
   { q: "What is the GRN form used for?", icon: BookOpenText },

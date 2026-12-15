@@ -6,7 +6,7 @@ import { chatConfig, intentRoleFor, kbServer, tokenRoleFor, type AnswerRole, typ
 import { looksLikeResumeFailure, type ChatErrorCode } from "./errors";
 import { blockedCategoryOf, checkSetFor, classifyIntent, intentConfig, intentEnabled, REFUSALS, type IntentResult } from "./intent";
 import { toolActivityLabel } from "./policy";
-import { buildReplayPrompt } from "./prompts";
+import { buildReplayPrompt, type AnswerStyle } from "./prompts";
 import { SlotQueue } from "./queue";
 import { createRunner, type ClaudeRunner, type RunResult, type RunUser } from "./runner";
 import { insertToolCalls, replayHistory } from "./service";
@@ -106,6 +106,8 @@ export interface StartAnswerInput {
   /** The assistant placeholder row (status 'streaming') this run fills in. */
   assistantMessageId: number;
   question: string;
+  /** Answer style picked for this question (quick / explained / detailed). */
+  style?: AnswerStyle;
   meta?: { sessionId?: string | null; ip?: string | null; userAgent?: string | null };
 }
 
@@ -348,6 +350,7 @@ async function execute(run: LiveRun, input: StartAnswerInput) {
         kbSource: input.kbSource,
         user: input.user,
         isCustomer: input.isCustomer,
+        style: input.style,
         resumeSessionId,
         signal: run.abort.signal,
         onEvent: (e) => {
@@ -457,6 +460,7 @@ async function execute(run: LiveRun, input: StartAnswerInput) {
       role: input.role,
       kbSource: input.kbSource,
       tokenRole: kb.tokenRole,
+      style: input.style ?? null,
       status,
       errorCode,
       errorDetail: result?.errorDetail ?? null,
