@@ -5,10 +5,17 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci && npm cache clean --force
 
+# Production-only node_modules, installed on its own so the runtime image never carries (or prunes) a second full copy.
+FROM node:24-bookworm-slim AS prod-deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+
 FROM deps AS build
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN npm run build && npm prune --omit=dev
+# .next/cache (turbopack) is GBs and not needed at runtime: drop it in the same layer so it is never stored or copied.
+RUN npm run build && rm -rf .next/cache
 
 # One-shot setup run by docker compose before the web app starts (`npm run deploy:init`): creates the tables on an empty
 # database, creates the first admin, loads the knowledge base and pushes the flashcards. Needs tsx and the scripts, so it
@@ -29,7 +36,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 WORKDIR /app
 # App files are owned by root and read-only for the runtime user (REQ-NFR-05).
 COPY --from=build /app/package.json /app/next.config.ts ./
-COPY --from=build /app/node_modules ./node_modules
+COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/.next ./.next
 COPY --from=build /app/public ./public
 COPY --from=build /app/db ./db

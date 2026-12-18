@@ -3,8 +3,7 @@
  * graph explorer UI (app/admin/graph, components/admin/graph/*).
  *
  * The app never talks to Neo4j directly: every read goes through the SpectrumERP-new MCP server, streamable HTTP:
- * KG_NEW_MCP_URL + KG_NEW_MCP_TOKEN_TECHNICAL; tools search, get_nodes, expand, run_cypher, read_code
- * (describe_graph when the server exposes it)  (lib/kg/graph-new.ts).
+ * KG_NEW_MCP_URL + KG_NEW_MCP_TOKEN_TECHNICAL; tools search, get_nodes, expand, run_cypher, read_code (lib/kg/graph-new.ts).
  * The backend normalises those tool results into the shapes below.
  *
  * All endpoints are GET, admin only, JSON, under /api/admin/graph:
@@ -70,7 +69,7 @@ export interface KgLabelInfo {
   label: string;
   count: number;
   layer: KgLayer;
-  /** What the label means (from describe_graph). */
+  /** What the label means (not read from the server yet). */
   means?: string;
   /** Comma separated key properties. */
   keyProps?: string;

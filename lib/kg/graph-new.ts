@@ -2,7 +2,7 @@ import { callTool, KgClientError, kgConfigured } from "./client";
 import type { KgCode, KgEdge, KgEdgeDetail, KgGraph, KgHopHint, KgLabelInfo, KgNode, KgNodeDetail, KgNodePage, KgOverview, KgRelInfo } from "./types";
 
 /**
- * Explorer adapter for SpectrumERP-new (D12, D14-D16), behind the same contract as graph.ts. Read-only: describe_graph,
+ * Explorer adapter for SpectrumERP-new (D12, D14-D16), behind the same contract as graph.ts. Read-only:
  * search, get_nodes, expand, run_cypher (read queries) and read_code, with the technical token. Node `label` is the
  * graph's own type name (Neo4j label: SP, Table, FormClass, Method...); ids carry a prefix (SP:, TB:, F:, FORM:, M:...).
  */
@@ -61,17 +61,8 @@ interface TypeRow { type: string; prefix: string; count: number; withCode: numbe
 interface Pattern { src: string; rel: string; dst: string; n: number; derived: number }
 let cached: { value: KgOverview; until: number } | undefined;
 
-/** Types and relationship patterns: describe_graph when the server exposes it, else the same facts read with run_cypher. */
+/** Types and relationship patterns, read with read-only Cypher. */
 async function schema(): Promise<{ types: TypeRow[]; patterns: Pattern[] }> {
-  try {
-    const [map, rels] = await Promise.all([call<Row>("describe_graph"), call<Row>("describe_graph", { section: "relationships" })]);
-    return {
-      types: records(map.types).map(r => ({ type: String(r.type), prefix: String(r.prefix ?? "").replace(/:$/, ""), count: Number(r.count) || 0, withCode: Number(r.with_code) || 0 })),
-      patterns: records(rels).map(r => ({ src: String(r.src), rel: String(r.rel), dst: String(r.dst), n: Number(r.n) || 0, derived: Number(r.derived) || 0 })),
-    };
-  } catch (error) {
-    if (!(error instanceof KgClientError && error.missingTool)) throw error;
-  }
   const [counts, rels] = await Promise.all([
     cypher("MATCH (n) RETURN labels(n)[0] AS type, count(*) AS count, count(n.file_path) AS with_code ORDER BY count DESC"),
     // One row holding every pattern: the server trims long row lists, not a single row.

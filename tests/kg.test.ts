@@ -11,12 +11,18 @@ const rpc = (result: unknown, headers: Record<string, string> = {}) => new Respo
 const toolReply = (payload: unknown) => rpc({ content: [{ type: "text", text: JSON.stringify(payload, null, 2) }], isError: false });
 const types = { cols: ["type", "prefix", "count", "with_code"], rows: [["Form", "F:", 10, 0], ["FormClass", "FORM:", 8, 8], ["Method", "M:", 50, 50], ["SP", "SP:", 20, 19], ["Table", "TB:", 5, 0], ["Widget", "WID:", 1, 0]] };
 const patterns = { cols: ["src", "rel", "dst", "n", "derived"], rows: [["FormClass", "IMPLEMENTS_FORM", "Form", 8, 0], ["Form", "USES_SP", "SP", 12, 0], ["SP", "READS", "Table", 9, 0], ["FormClass", "READS", "Table", 3, 3], ["SP", "CALLS_SP", "SP", 4, 4]] };
-const describe_ = (args: Record<string, unknown>) => args.section === "relationships" ? patterns : { model: "x", types, relationships: ["READS: SP->Table 9"], workflow: [] };
+/** The overview reads the schema with two read-only Cypher queries; answer them here so every test gets the same graph. */
+const overviewReply = (name: string, args: Record<string, any>): unknown => {
+  if (name !== "run_cypher" || typeof args.query !== "string") return undefined;
+  if (args.query.includes("collect(")) return { rows: [{ patterns: patterns.rows }] };
+  if (args.query.includes("labels(n)[0]")) return { rows: types.rows.map(([type, , count, with_code]) => ({ type, count, with_code })) };
+  return undefined;
+};
 
 type Call = { name: string; args: Record<string, any> };
 /** Mock SpectrumERP-new: initialize handshake + tools/call, recording what was sent. */
 function newServer(handle: (name: string, args: Record<string, any>, n: number) => unknown, opts: { dropSessionOnce?: boolean } = {}) {
-  const calls: Call[] = [], log: { method: string; url: string; headers: Record<string, string> }[] = [];
+  const calls: Call[] = [], overviewCalls: Call[] = [], log: { method: string; url: string; headers: Record<string, string> }[] = [];
   let sessions = 0, dropped = false;
   const fetcher = vi.fn(async (url: string, init: RequestInit) => {
     const body = JSON.parse(String(init.body)), headers = init.headers as Record<string, string>;
@@ -24,14 +30,16 @@ function newServer(handle: (name: string, args: Record<string, any>, n: number) 
     if (body.method === "initialize") return rpc({ protocolVersion: "2025-06-18", capabilities: {} }, { "mcp-session-id": `session-${++sessions}` });
     if (body.method === "notifications/initialized") return new Response(null, { status: 202 });
     if (opts.dropSessionOnce && !dropped) { dropped = true; return new Response('{"error":{"message":"Missing session ID"}}', { status: 400 }); }
+    const seen = overviewReply(body.params.name, body.params.arguments);
+    if (seen !== undefined) { overviewCalls.push({ name: body.params.name, args: body.params.arguments }); return toolReply(seen); }
     calls.push({ name: body.params.name, args: body.params.arguments });
     const out = handle(body.params.name, body.params.arguments, calls.length);
     return out instanceof Response ? out : toolReply(out);
   });
   vi.stubGlobal("fetch", fetcher);
-  return { calls, log, fetcher, cypher: () => calls.filter(c => c.name === "run_cypher") };
+  return { calls, overviewCalls, log, fetcher, cypher: () => calls.filter(c => c.name === "run_cypher") };
 }
-const standard = (name: string, args: Record<string, any>): unknown => name === "describe_graph" ? describe_(args) : { error: `unexpected ${name}` };
+const standard = (name: string, _args?: Record<string, any>): unknown => ({ error: `unexpected ${name}` });
 const load = async () => { vi.resetModules(); return { client: await import("@/lib/kg/client"), g: await import("@/lib/kg/graph-new"), http: await import("@/lib/kg/http") }; };
 const configure = () => { vi.stubEnv("KG_NEW_MCP_URL", NEW_URL); vi.stubEnv("KG_NEW_MCP_TOKEN_TECHNICAL", "technical-token"); vi.stubEnv("KG_NEW_MCP_TOKEN_FUNCTIONAL", "functional-token"); };
 
@@ -78,7 +86,7 @@ describe("SpectrumERP-new client", () => {
 });
 
 describe("SpectrumERP-new overview", () => {
-  it("builds layers and types from describe_graph; unmapped types go to Other", async () => {
+  it("builds layers and types from read-only Cypher; unmapped types go to Other", async () => {
     configure(); const { g } = await load(); const s = newServer(standard);
     const o = await g.overview();
     expect(o.layers.map(l => l.name)).toEqual(["Menu", "Screens", "Application code", "Database logic", "Data", "Lookups", "Other"]);
@@ -88,18 +96,7 @@ describe("SpectrumERP-new overview", () => {
     expect(o.totalNodes).toBe(94);
     // one entry per (relationship, from, to) pattern; derived when every edge of the pattern is a shortcut
     expect(o.relationships).toEqual(expect.arrayContaining([expect.objectContaining({ type: "READS", from: ["SP"], to: ["Table"], count: 9, derived: false }), expect.objectContaining({ type: "READS", from: ["FormClass"], to: ["Table"], derived: true })]));
-    await g.overview(); expect(s.calls.filter(c => c.name === "describe_graph")).toHaveLength(2); // cached: no second round
-  });
-  it("falls back to read-only Cypher when the server has describe_graph switched off", async () => {
-    configure(); const { g } = await load();
-    const s = newServer((name, args) => {
-      if (name === "describe_graph") return rpc({ content: [{ type: "text", text: `Unknown tool: ${name}` }], isError: true });
-      return args.query.includes("collect(") ? { rows: [{ patterns: [["SP", "READS", "Table", 9, 0], ["SP", "CALLS_SP", "SP", 4, 4]] }] } : { rows: [{ type: "SP", count: 20, with_code: 19 }, { type: "Table", count: 5, with_code: 0 }, { type: "Widget", count: 1, with_code: 0 }] };
-    });
-    const o = await g.overview();
-    expect(o.labels.map(l => [l.label, l.layer, Boolean(l.hasCode)])).toEqual([["SP", "database", true], ["Table", "data", false], ["Widget", "other", false]]);
-    expect(o.relationships.map(r => [r.type, r.count, r.derived])).toEqual([["READS", 9, false], ["CALLS_SP", 4, true]]);
-    expect(s.cypher()).toHaveLength(2); expect(s.cypher().every(c => /^MATCH \(\w\)/.test(c.args.query) && !/\b(CREATE|MERGE|DELETE|SET|REMOVE)\b/.test(c.args.query))).toBe(true);
+    await g.overview(); expect(s.overviewCalls).toHaveLength(2); // cached: no second round
   });
 });
 

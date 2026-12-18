@@ -2,7 +2,7 @@ import { chatConfig } from "@/lib/chat/config";
 import type { KgErrorCode, KgGraphName } from "./types";
 
 export class KgClientError extends Error {
-  /** The server does not expose this tool (e.g. describe_graph is switched off on SpectrumERP-new). */
+  /** The server does not expose this tool. */
   missingTool = false;
   constructor(public code: KgErrorCode, message: string) { super(message); }
 }
@@ -20,7 +20,7 @@ export function kgTarget(graph: KgGraphName | KgTarget = "new"): KgTarget | null
 export const kgConfigured = (graph: KgGraphName = "new") => kgTarget(graph) !== null;
 
 // Read-only tools the explorer may call on the new server. log_qa writes the server's activity log: never sent.
-const NEW_TOOLS = new Set(["describe_graph", "search", "get_nodes", "expand", "run_cypher", "read_code"]);
+const NEW_TOOLS = new Set(["search", "get_nodes", "expand", "run_cypher", "read_code"]);
 const SESSION_TTL_MS = 600_000;
 // JSON-RPC ids must be unique within a session: two concurrent calls sharing an id make the server drop one reply.
 let nextRequestId = 100;

@@ -26,12 +26,11 @@ new server's two token roles. The admin graph explorer also gets a view of the n
 | What the role changes | **Only the server instructions sent at `initialize`** (`VOICE_TECHNICAL` / `VOICE_FUNCTIONAL` + shared system map and rules). Tools are **not** gated by role | `kg/instructions.py` |
 | Technical voice | Name exact tables, columns, procedures, methods, node ids; **cite `file:line`**; be open about which tools were used | `VOICE_TECHNICAL` |
 | Functional voice | Everyday business language; **no** graph, KB, MCP or tool references; no file paths, code, classes, tables | `VOICE_FUNCTIONAL` |
-| Tools | `search`, `get_nodes`, `expand`, `run_cypher` (read-only, max 200 rows), `describe_graph`, `read_code`, `log_qa` | `tools/*.py` |
+| Tools | `search`, `get_nodes`, `expand`, `run_cypher` (read-only, max 200 rows), `read_code`, `log_qa` | `tools/*.py` |
 | `log_qa` | Instructions tell Claude to call `log_qa(question, answer)` after every answer; writes the full Q&A to the server's activity log | `tools/log_qa.py`, `kg/instructions.py` |
 | Instruction size | Kept under Claude Code's 4,096-character server-instruction limit | `kg/instructions.py` |
 | Identity headers | The server does not read `X-App-User-*` headers today | n/a |
 | Handshake (found during build) | A bare `tools/call` gets 400 "Missing session ID": clients must `initialize`, send `notifications/initialized`, then call tools with `Mcp-Session-Id`, and use a distinct JSON-RPC id per request (concurrent calls sharing an id hang). The Claude SDK does this itself; the explorer client (`lib/kg/client.ts`) does it for the new graph | deployed server, 2026-11-24 |
-| `describe_graph` (found during build) | **Disabled on the deployed server** (`tools/enabled.py`; not in `tools/list`). The explorer adapter tries it and falls back to two read-only `run_cypher` queries (label counts, relationship patterns) | deployed server, 2026-11-24 |
 
 ### 1.1 Differences that matter for the graph explorer (`lib/kg/graph.ts`)
 
@@ -40,7 +39,6 @@ new server's two token roles. The admin graph explorer also gets a view of the n
 | `get_node(id, detail)` | `get_nodes(ids=[...], profile)` (up to 25 per call) |
 | `find_paths(from_id, to_id, …)` | **No equivalent tool** |
 | `:Searchable` label + `kind` property in Cypher | Typed labels (`SP`, `Table`, `Form`, …) and prefixed ids (`F:`, `FORM:`, `M:`, `CTL:`, `SP:`, `TB:`, `COL:`, `VW:`, `FN:`, `TR:`, `GD:`, `EV:`, `RPT:`, `CLS:`, `MOD:`) |
-| `describe_graph` returns `labels[]` with `layer`/`means`, `relationships[]` objects | Returns a `types` table (`type, prefix, count, with_code`) and relationships as text lines (structured data via `section=`) |
 | `run_cypher(…, profile)` | `run_cypher(query, params, limit)` |
 | no code access | `read_code` (nodes hold the file location, never the source) |
 
@@ -184,7 +182,7 @@ old graph keeps its four layers through the same field.
 ### 4.4 Graph explorer (D7, D12–D16)
 
 - `lib/kg/client.ts`: `callTool(server, …)` taking URL + token per graph (new graph: technical token).
-- `lib/kg/graph-new.ts`: adapter to the `lib/kg/types.ts` contract: overview from `describe_graph` + counts per label;
+- `lib/kg/graph-new.ts`: adapter to the `lib/kg/types.ts` contract: overview from two read-only `run_cypher` queries (label counts, relationship patterns);
   search via `search(query, types)`; node via `get_nodes`; expand via `expand(ids, rel_types, target_types, …)`; edges
   and paths via `run_cypher`; code via `read_code`. Label/relationship validation against the new schema before any
   value reaches Cypher (same rule as `graph.ts`).
