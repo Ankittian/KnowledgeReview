@@ -2,6 +2,7 @@ import {
   BarChart3,
   Database,
   Layers,
+  LifeBuoy,
   MessageSquare,
   MessagesSquare,
   Search,
@@ -23,6 +24,7 @@ export interface NavItem {
 
 export const MAIN_NAV: NavItem[] = [
   { href: "/chat", label: "Chat", icon: MessageSquare, description: "Ask questions about SpectrumERP" },
+  { href: "/support", label: "Support", icon: LifeBuoy, description: "Answer a support ticket with the knowledge base" },
   { href: "/today", label: "Today", icon: Layers, description: "Review today’s flashcards" },
   { href: "/progress", label: "Progress", icon: BarChart3, description: "Your streak and knowledge by area" },
   { href: "/leaderboard", label: "Leaderboard", icon: Trophy, description: "Points from correct answers" },

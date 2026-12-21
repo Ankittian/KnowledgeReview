@@ -16,7 +16,7 @@ export async function loadChatPage(session: Session, conversationId: string | nu
   const readOnly = conv ? await kbReadOnly(db, conv) : null;
   const messages: Msg[] = conv ? (await loadMessages(db, conv.id, userId)).map(({ createdAt: _c, ...m }) => m) : [];
   return {
-    active: conv ? { id: conv.id, title: conv.title, roleUsed: conv.roleUsed, kbSource: conv.kbSource, readOnly } : null,
+    active: conv ? { id: conv.id, title: conv.title, roleUsed: conv.roleUsed, kbSource: conv.kbSource, ticketNo: conv.ticketNo, readOnly } : null,
     messages,
     isAdmin,
     myRole,

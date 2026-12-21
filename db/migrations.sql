@@ -76,3 +76,9 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS requested_role text;
 -- Chats opened by a customer account keep the customer token for their whole life, even if the user's role changes later
 -- (an MCP session stays bound to the token that opened it).
 ALTER TABLE conversations ADD COLUMN IF NOT EXISTS as_customer boolean DEFAULT false NOT NULL;
+
+-- Support Assistant: a conversation bound to one support ticket (yearly document number, the cleaned ticket text sent to
+-- Claude, and the attachment list so a retry can reload the screenshots).
+ALTER TABLE conversations ADD COLUMN IF NOT EXISTS ticket_no text;
+ALTER TABLE conversations ADD COLUMN IF NOT EXISTS ticket_context text;
+ALTER TABLE conversations ADD COLUMN IF NOT EXISTS ticket_files jsonb;

@@ -383,6 +383,9 @@ export const conversations = pgTable(
     roleUsed: answerRole("role_used").notNull(), // fixed for the whole conversation
     kbSource: kbSource("kb_source").notNull().default("spectrumerp_new"), // fixed for the whole conversation
     asCustomer: boolean("as_customer").notNull().default(false), // opened by a customer account: runs on the customer token for its whole life, even if the user's role changes later
+    ticketNo: text("ticket_no"), // Support Assistant: yearly document number of the ticket this chat is about
+    ticketContext: text("ticket_context"), // cleaned ticket text pinned to the chat
+    ticketFiles: jsonb("ticket_files").$type<{ name: string; url: string; size?: number | null }[]>(),
     claudeSessionId: text("claude_session_id"),
     createdAt: createdAt(),
     updatedAt: ts("updated_at").notNull().defaultNow(),

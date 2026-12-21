@@ -22,6 +22,10 @@ export interface RunRequest {
   isCustomer?: boolean;
   /** Answer style picked for this question; defaults to quick. */
   style?: AnswerStyle;
+  /** Support Assistant chat: use the ticket instruction instead of the answer style. */
+  support?: boolean;
+  /** Screenshots shown to Claude with the prompt (first turn of a support chat only). */
+  images?: { mediaType: string; data: string }[];
   /** Claude session to continue (REQ-HARN-04). */
   resumeSessionId?: string | null;
   signal: AbortSignal;
@@ -130,6 +134,21 @@ const unconfiguredDetail = (_kb: KbSource) =>
 
 // ---------------------------------------------------------------- Claude Agent SDK runner
 
+/** One user message with the text followed by image blocks, as the SDK's streaming-input form. */
+async function* imagePrompt(text: string, images: { mediaType: string; data: string }[]) {
+  yield {
+    type: "user" as const,
+    message: {
+      role: "user" as const,
+      content: [
+        { type: "text" as const, text },
+        ...images.map((i) => ({ type: "image" as const, source: { type: "base64" as const, media_type: i.mediaType as "image/png" | "image/jpeg" | "image/gif" | "image/webp", data: i.data } })),
+      ],
+    },
+    parent_tool_use_id: null,
+  };
+}
+
 const KG_DOWN_STATUSES = new Set(["failed", "needs-auth", "disabled"]);
 
 export class AgentSdkRunner implements ClaudeRunner {
@@ -154,7 +173,7 @@ export class AgentSdkRunner implements ClaudeRunner {
 
     try {
       const q = query({
-        prompt: req.prompt,
+        prompt: req.images?.length ? imagePrompt(req.prompt, req.images) : req.prompt,
         options: {
           cwd: cfg.harnessDir,
           model: cfg.model,
@@ -163,7 +182,7 @@ export class AgentSdkRunner implements ClaudeRunner {
           abortController: abort,
           // Only the harness project's settings; never the server user's ~/.claude settings (REQ-HARN-02).
           settingSources: ["project"],
-          systemPrompt: { type: "custom", prompt: buildSystemPrompt(kb.tokenRole, req.style) },
+          systemPrompt: { type: "custom", prompt: buildSystemPrompt(kb.tokenRole, req.style, req.support === true) },
           tools: builtinTools(cfg.allowWeb),
           disallowedTools: disallowedToolsFor(kb.kb),
           // No allow rules: every tool call goes through canUseTool, which is the single gate (REQ-HARN-01).

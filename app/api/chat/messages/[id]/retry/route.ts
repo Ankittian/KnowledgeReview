@@ -6,6 +6,7 @@ import { json } from "@/lib/request";
 import { chatConfig } from "@/lib/chat/config";
 import { chatCaller, kbReadOnlyResponse, parseId } from "@/lib/chat/http";
 import { hasActiveRunForConversation, releaseUser, reserveUser, startAnswer } from "@/lib/chat/live";
+import { supportOf } from "@/lib/support/conv";
 import { getOwnMessage, insertMessage, kbReadOnly, questionsToday } from "@/lib/chat/service";
 
 /**
@@ -62,6 +63,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       userMessageId: question.id,
       assistantMessageId: answer.id,
       question: question.content,
+      support: supportOf(own.conversation),
       meta: caller.meta,
     });
     return json({ assistantMessageId: answer.id });

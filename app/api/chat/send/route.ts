@@ -8,6 +8,7 @@ import { ANSWER_ROLES, chatConfig, DEFAULT_KB_SOURCE, kgNewConfigured, kgNewCust
 import { chatCaller, kbReadOnlyResponse, readJson, type ChatCaller } from "@/lib/chat/http";
 import { hasActiveRunForConversation, releaseUser, reserveUser, startAnswer } from "@/lib/chat/live";
 import { ANSWER_STYLES, DEFAULT_ANSWER_STYLE, titleFrom } from "@/lib/chat/prompts";
+import { supportOf } from "@/lib/support/conv";
 import { createConversation, getAnswerRole, getOwnConversation, insertMessage, kbReadOnly, questionsToday, type Conversation } from "@/lib/chat/service";
 
 const bodySchema = z.object({
@@ -97,6 +98,7 @@ async function send(db: Awaited<ReturnType<typeof getDb>>, caller: ChatCaller, d
     assistantMessageId: answer.id,
     question: text,
     style: data.style ?? DEFAULT_ANSWER_STYLE,
+    support: supportOf(conv),
     meta: caller.meta,
   });
 

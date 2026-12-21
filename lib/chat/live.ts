@@ -6,7 +6,9 @@ import { chatConfig, intentRoleFor, kbServer, tokenRoleFor, type AnswerRole, typ
 import { looksLikeResumeFailure, type ChatErrorCode } from "./errors";
 import { blockedCategoryOf, checkSetFor, classifyIntent, intentConfig, intentEnabled, REFUSALS, type IntentResult } from "./intent";
 import { toolActivityLabel } from "./policy";
-import { buildReplayPrompt, type AnswerStyle } from "./prompts";
+import { buildReplayPrompt, SUPPORT_FIRST_QUESTION, withTicket, type AnswerStyle } from "./prompts";
+import { loadImages } from "@/lib/support/attachments";
+import type { TicketFile } from "@/lib/support/ticket";
 import { SlotQueue } from "./queue";
 import { createRunner, type ClaudeRunner, type RunResult, type RunUser } from "./runner";
 import { insertToolCalls, replayHistory } from "./service";
@@ -108,6 +110,8 @@ export interface StartAnswerInput {
   question: string;
   /** Answer style picked for this question (quick / explained / detailed). */
   style?: AnswerStyle;
+  /** Support Assistant chat: the cleaned ticket text and its files. Sent with the first prompt of the Claude session. */
+  support?: { context: string; files: TicketFile[] };
   meta?: { sessionId?: string | null; ip?: string | null; userAgent?: string | null };
 }
 
@@ -313,7 +317,8 @@ async function execute(run: LiveRun, input: StartAnswerInput) {
   };
 
   // Intent check (only when the layer is on): a blocked question never waits for or takes a Claude slot.
-  if (intentEnabled()) {
+  // The automatic first message of a support chat is a fixed phrase, not user text; the ticket itself is never classified.
+  if (intentEnabled() && !(input.support && input.question === SUPPORT_FIRST_QUESTION)) {
     // Checks follow the conversation's role on BOTH knowledge bases: the new KB's token role, or for the old single-token
     // KB the role the answer role would map to (functional stays functional; technical and product are technical).
     const checkRole = kb.tokenRole ? intentRoleFor(kb.tokenRole) : tokenRoleFor(input.role);
@@ -343,9 +348,13 @@ async function execute(run: LiveRun, input: StartAnswerInput) {
     }, kb.timeoutMs);
     flushTimer = setInterval(flush, 1500);
 
+    // A support chat carries the ticket in its first prompt; a resumed session already has it (replay re-adds it).
+    const images = input.support && !input.claudeSessionId ? await loadImages(input.support.files).catch(() => []) : [];
     const attempt = (prompt: string, resumeSessionId: string | null) =>
       runner().run({
-        prompt,
+        prompt: input.support && !resumeSessionId ? withTicket(input.support.context, prompt) : prompt,
+        support: !!input.support,
+        images: input.support && !resumeSessionId ? images : undefined,
         role: input.role,
         kbSource: input.kbSource,
         user: input.user,

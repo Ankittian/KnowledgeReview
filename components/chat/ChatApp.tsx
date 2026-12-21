@@ -8,6 +8,7 @@ import {
   BookOpenText,
   Database,
   GitBranch,
+  LifeBuoy,
   MessageSquarePlus,
   RotateCcw,
   ShieldCheck,
@@ -50,7 +51,7 @@ export interface Msg {
 }
 
 interface Props {
-  active: { id: string; title: string; roleUsed: AnswerRole; readOnly: KbReadOnly | null } | null;
+  active: { id: string; title: string; roleUsed: AnswerRole; ticketNo?: string | null; readOnly: KbReadOnly | null } | null;
   messages: Msg[];
   flashcardWidget: ReactNode;
   isAdmin: boolean;
@@ -300,6 +301,11 @@ export function ChatApp({ active: initialActive, messages: initialMessages, flas
           </h1>
           {active ? (
             <div className="flex min-w-0 shrink items-center gap-1.5">
+              {active.ticketNo && (
+                <Badge variant="outline" className="gap-1 font-normal" data-testid="chat-ticket">
+                  <LifeBuoy className="size-3" aria-hidden /> Ticket {active.ticketNo}
+                </Badge>
+              )}
               <Tooltip>
                 <TooltipTrigger render={<Badge variant="secondary" className="font-normal" data-testid="chat-role" />}>{isCustomer ? "Customer" : roleLabel(active.roleUsed)}</TooltipTrigger>
                 <TooltipContent>Answer style for this chat</TooltipContent>
@@ -484,7 +490,7 @@ export function ChatApp({ active: initialActive, messages: initialMessages, flas
               aria-label="Your question"
               data-testid="chat-input"
             />
-            <Select items={STYLE_OPTIONS.map((s) => ({ value: s.value, label: s.label }))} value={style} onValueChange={(v) => v && changeStyle(v as AnswerStyle)}>
+            {!active?.ticketNo && <Select items={STYLE_OPTIONS.map((s) => ({ value: s.value, label: s.label }))} value={style} onValueChange={(v) => v && changeStyle(v as AnswerStyle)}>
               <SelectTrigger size="sm" className="mb-1 data-[size=sm]:h-8 shrink-0 rounded-full border-transparent bg-muted/70 px-3 text-muted-foreground shadow-none hover:bg-muted dark:bg-muted/50" data-testid="style-select" aria-label="How long the answer should be">
                 <SelectValue />
               </SelectTrigger>
@@ -498,7 +504,7 @@ export function ChatApp({ active: initialActive, messages: initialMessages, flas
                   </SelectItem>
                 ))}
               </SelectContent>
-            </Select>
+            </Select>}
             <AnimatePresence mode="popLayout" initial={false}>
               {live ? (
                 <motion.div key="stop" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }}>
