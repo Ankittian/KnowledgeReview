@@ -25,6 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { TicketCard, type TicketView } from "@/components/support/TicketCard";
 import { KgLoader } from "./KgLoader";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { LogoMark } from "@/components/shell/Logo";
@@ -53,6 +54,8 @@ export interface Msg {
 interface Props {
   active: { id: string; title: string; roleUsed: AnswerRole; ticketNo?: string | null; readOnly: KbReadOnly | null } | null;
   messages: Msg[];
+  /** Support Assistant chat: the ticket card shown above the messages. */
+  ticket?: TicketView | null;
   flashcardWidget: ReactNode;
   isAdmin: boolean;
   myRole: AnswerRole;
@@ -97,7 +100,7 @@ async function api<T>(url: string, init?: RequestInit & { json?: unknown }): Pro
 }
 
 
-export function ChatApp({ active: initialActive, messages: initialMessages, flashcardWidget, isAdmin, myRole, isCustomer = false }: Props) {
+export function ChatApp({ active: initialActive, messages: initialMessages, ticket, flashcardWidget, isAdmin, myRole, isCustomer = false }: Props) {
   const { convs, setConvs, setActiveId, resetChat } = useChatList();
   const [active, setActive] = useState(initialActive);
   const [messages, setMessages] = useState<Msg[]>(initialMessages);
@@ -342,6 +345,7 @@ export function ChatApp({ active: initialActive, messages: initialMessages, flas
         </header>
 
         <div ref={scrollRef} onScroll={onScroll} className="thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-6 md:px-6 [@media(max-height:450px)]:pb-0" data-testid="messages">
+          {ticket && <TicketCard ticket={ticket} />}
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-1.5 pt-1 @lg/chat-pane:gap-x-4">
             <div className={cn(
               "relative z-10 col-start-2 row-start-1 h-0 w-11 @lg/chat-pane:w-12",

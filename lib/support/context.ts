@@ -99,3 +99,34 @@ export function ticketTitle(ticket: FlatTicket, docNo: string): string {
   const subject = clean(first(ticket, FIELDS.subject), 80).replace(/\s+/g, " ");
   return subject ? `Ticket ${docNo} · ${subject}` : `Ticket ${docNo}`;
 }
+
+const LABELS: Record<string, string> = {
+  ticket_id: "Ticket",
+  subject: "Subject",
+  description: "Description",
+  product: "Product",
+  module: "Module",
+  screen: "Screen",
+  issue_type: "Issue type",
+  version: "Version",
+  priority: "Priority",
+  status: "Status",
+  stage: "Stage",
+  reopen_reason: "Reopen reason",
+  solution: "Solution",
+  error_text: "Error",
+  steps: "Steps",
+};
+
+/** The pinned ticket text as label/value rows for the ticket card: the same masked fields the model sees, nothing more. */
+export function ticketFields(context: string): { label: string; value: string }[] {
+  const rows: { key: string; value: string }[] = [];
+  for (const line of context.split("\n")) {
+    if (line === "<ticket>") continue;
+    if (!line.trim() || line.startsWith("conversation (") || line.startsWith("attachments (") || line === "</ticket>") break;
+    const m = /^([a-z_]+): ?(.*)$/.exec(line);
+    if (m && m[1] in LABELS) rows.push({ key: m[1], value: m[2] });
+    else if (rows.length) rows[rows.length - 1].value += `\n${line}`; // a multi-line value
+  }
+  return rows.map((r) => ({ label: LABELS[r.key], value: r.value }));
+}

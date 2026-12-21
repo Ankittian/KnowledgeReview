@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildContext, clean, ticketTitle } from "@/lib/support/context";
+import { buildContext, clean, ticketFields, ticketTitle } from "@/lib/support/context";
 import { filesOf, flatten, getTicket, isDocNo, TicketError } from "@/lib/support/ticket";
 import { loadAttachments } from "@/lib/support/attachments";
 import { buildSystemPrompt, withTicket } from "@/lib/chat/prompts";
@@ -45,6 +45,14 @@ describe("ticket context", () => {
   it("titles a chat with the number and subject", () => {
     expect(ticketTitle(flatten(summary, detail), "211226001")).toBe("Ticket 211226001 · Cannot save invoice");
     expect(ticketTitle({}, "211226001")).toBe("Ticket 211226001");
+  });
+
+  it("turns the pinned text into card rows without anything extra", () => {
+    const rows = ticketFields(buildContext(flatten(summary, detail)));
+    expect(rows.find((r) => r.label === "Ticket")?.value).toBe("211226001");
+    expect(rows.find((r) => r.label === "Screen")?.value).toBe("Supplier Invoice");
+    expect(rows.find((r) => r.label === "Description")?.value).toContain("[phone]");
+    expect(rows.map((r) => r.label)).not.toContain("attachments");
   });
 
   it("accepts digits only as a document number", () => {
