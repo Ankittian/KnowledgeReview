@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildContext, clean, ticketTitle } from "@/lib/support/context";
 import { filesOf, flatten, getTicket, isDocNo, TicketError } from "@/lib/support/ticket";
-import { loadImages } from "@/lib/support/attachments";
+import { loadAttachments } from "@/lib/support/attachments";
 import { buildSystemPrompt, withTicket } from "@/lib/chat/prompts";
 
 const summary = {
@@ -105,16 +105,24 @@ describe("portal fetch", () => {
 describe("attachments", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("downloads only images from the portal host over https", async () => {
-    const fetchMock = vi.fn(async () => new Response(new Uint8Array([1, 2, 3])));
+  it("downloads only images and PDFs from the portal host over https", async () => {
+    const pdf = new TextEncoder().encode("%PDF-1.4 x");
+    const fetchMock = vi.fn(async (u: URL) => new Response(String(u).endsWith(".pdf") ? pdf : new Uint8Array([1, 2, 3])));
     vi.stubGlobal("fetch", fetchMock);
-    const out = await loadImages([
+    const out = await loadAttachments([
       { name: "a.png", url: "https://api.forceintellect.com/f/a.png" },
       { name: "b.png", url: "https://evil.example/b.png" },
       { name: "c.png", url: "http://api.forceintellect.com/c.png" },
       { name: "d.pdf", url: "https://api.forceintellect.com/d.pdf" },
+      { name: "e.xlsx", url: "https://api.forceintellect.com/e.xlsx" },
+      { name: "f.docx", url: "https://api.forceintellect.com/f.docx" },
     ]);
-    expect(out).toEqual([{ mediaType: "image/png", data: "AQID" }]);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(out.map((o) => [o.kind, o.mediaType])).toEqual([["image", "image/png"], ["pdf", "application/pdf"]]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("skips a .pdf that is not a PDF", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("<html>")));
+    expect(await loadAttachments([{ name: "x.pdf", url: "https://api.forceintellect.com/x.pdf" }])).toEqual([]);
   });
 });

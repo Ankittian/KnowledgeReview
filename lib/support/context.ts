@@ -89,7 +89,7 @@ export function buildContext(ticket: FlatTicket): string {
     lines.push("", "conversation (oldest to newest):");
     for (const m of v.thread) lines.push(`[${m.from}] ${m.text}`);
   }
-  if (v.attachmentNames.length) lines.push("", `attachments (screenshots are shown to you with this message): ${v.attachmentNames.join(", ")}`);
+  if (v.attachmentNames.length) lines.push("", `attachments (images and PDFs are shown to you with this message; other files are listed by name only): ${v.attachmentNames.join(", ")}`);
   lines.push("</ticket>");
   return lines.join("\n");
 }

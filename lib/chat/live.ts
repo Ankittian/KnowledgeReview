@@ -7,7 +7,7 @@ import { looksLikeResumeFailure, type ChatErrorCode } from "./errors";
 import { blockedCategoryOf, checkSetFor, classifyIntent, intentConfig, intentEnabled, REFUSALS, type IntentResult } from "./intent";
 import { toolActivityLabel } from "./policy";
 import { buildReplayPrompt, SUPPORT_FIRST_QUESTION, withTicket, type AnswerStyle } from "./prompts";
-import { loadImages } from "@/lib/support/attachments";
+import { loadAttachments } from "@/lib/support/attachments";
 import type { TicketFile } from "@/lib/support/ticket";
 import { SlotQueue } from "./queue";
 import { createRunner, type ClaudeRunner, type RunResult, type RunUser } from "./runner";
@@ -349,12 +349,12 @@ async function execute(run: LiveRun, input: StartAnswerInput) {
     flushTimer = setInterval(flush, 1500);
 
     // A support chat carries the ticket in its first prompt; a resumed session already has it (replay re-adds it).
-    const images = input.support && !input.claudeSessionId ? await loadImages(input.support.files).catch(() => []) : [];
+    const attachments = input.support && !input.claudeSessionId ? await loadAttachments(input.support.files).catch(() => []) : [];
     const attempt = (prompt: string, resumeSessionId: string | null) =>
       runner().run({
         prompt: input.support && !resumeSessionId ? withTicket(input.support.context, prompt) : prompt,
         support: !!input.support,
-        images: input.support && !resumeSessionId ? images : undefined,
+        attachments: input.support && !resumeSessionId ? attachments : undefined,
         role: input.role,
         kbSource: input.kbSource,
         user: input.user,

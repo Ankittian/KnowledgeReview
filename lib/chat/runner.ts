@@ -1,6 +1,7 @@
 import { chatConfig, kbServer, type AnswerRole, type ChatConfig, type KbServer, type KbSource } from "./config";
 import { codeForAssistantError, codeForMessage, type ChatErrorCode } from "./errors";
 import { builtinTools, disallowedToolsFor, isToolAllowed } from "./policy";
+import type { AttachmentBlock } from "@/lib/support/attachments";
 import { buildSystemPrompt, type AnswerStyle } from "./prompts";
 
 /**
@@ -24,8 +25,8 @@ export interface RunRequest {
   style?: AnswerStyle;
   /** Support Assistant chat: use the ticket instruction instead of the answer style. */
   support?: boolean;
-  /** Screenshots shown to Claude with the prompt (first turn of a support chat only). */
-  images?: { mediaType: string; data: string }[];
+  /** Ticket screenshots and PDFs shown to Claude with the prompt (first turn of a support chat only). */
+  attachments?: AttachmentBlock[];
   /** Claude session to continue (REQ-HARN-04). */
   resumeSessionId?: string | null;
   signal: AbortSignal;
@@ -134,15 +135,19 @@ const unconfiguredDetail = (_kb: KbSource) =>
 
 // ---------------------------------------------------------------- Claude Agent SDK runner
 
-/** One user message with the text followed by image blocks, as the SDK's streaming-input form. */
-async function* imagePrompt(text: string, images: { mediaType: string; data: string }[]) {
+/** One user message with the text followed by image and PDF blocks, as the SDK's streaming-input form. */
+async function* attachmentPrompt(text: string, files: AttachmentBlock[]) {
   yield {
     type: "user" as const,
     message: {
       role: "user" as const,
       content: [
         { type: "text" as const, text },
-        ...images.map((i) => ({ type: "image" as const, source: { type: "base64" as const, media_type: i.mediaType as "image/png" | "image/jpeg" | "image/gif" | "image/webp", data: i.data } })),
+        ...files.map((f) =>
+          f.kind === "pdf"
+            ? { type: "document" as const, source: { type: "base64" as const, media_type: "application/pdf" as const, data: f.data } }
+            : { type: "image" as const, source: { type: "base64" as const, media_type: f.mediaType as "image/png" | "image/jpeg" | "image/gif" | "image/webp", data: f.data } },
+        ),
       ],
     },
     parent_tool_use_id: null,
@@ -173,7 +178,7 @@ export class AgentSdkRunner implements ClaudeRunner {
 
     try {
       const q = query({
-        prompt: req.images?.length ? imagePrompt(req.prompt, req.images) : req.prompt,
+        prompt: req.attachments?.length ? attachmentPrompt(req.prompt, req.attachments) : req.prompt,
         options: {
           cwd: cfg.harnessDir,
           model: cfg.model,
